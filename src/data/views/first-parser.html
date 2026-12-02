@@ -86,6 +86,70 @@
           </div>
         </section>
 
+        <!-- The PARG path: your first parser as an artifact -->
+        <section id="parg-first" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
+            Your first parser, the artifact way (PARG)
+          </h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-6">
+            Today's recommended path is <strong>PARG</strong>: write the grammar as text, compile it
+            once into a checksummed artifact, and parse it on any tier — Ruby, Rust, wasm (the
+            browser), TypeScript, or Python. Tests ride inside the artifact, so your first parser is
+            already verified. Start here; the combinator DSL below is the Ruby-tier alternative when
+            you want everything in one Ruby file.
+          </p>
+          <div class="card mb-6 overflow-x-auto">
+            <pre class="text-xs text-gray-100 overflow-x-auto"><code># demo.parg — one text file: rules, tests, entry point
+grammar Settings version "1.0.0" edition "v2" {
+  pq = *( " " )
+  stage = ( 1*( %x41-5A ) ) as stage
+  code = ( 1*( %x30-39 ) ) as code
+  pair = pq stage pq ":" pq code pq
+
+  test {
+    accept "ISO:42"
+    capture "IEEE:7" { stage: "IEEE", code: "7" }
+  }
+
+  entry identifier: pair
+}</code></pre>
+          </div>
+          <div class="grid lg:grid-cols-2 gap-6 not-prose">
+            <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6">
+              <h3 class="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">1 · Compile (verify + bake)</h3>
+              <div class="mt-3 bg-gray-900 dark:bg-gray-950 rounded p-3">
+                <pre class="text-xs text-gray-100 overflow-x-auto"><code>$ parg compile demo.parg -o demo.artifact.json
+demo.artifact.json  sha256:e6b5…  warnings=0</code></pre>
+              </div>
+              <p class="text-sm text-blue-800 dark:text-blue-200 mt-3">
+                The compiler runs the in-file tests, lints order dependence, and stamps the
+                checksum + the validated receipt. A failing test fails the bake.
+              </p>
+            </div>
+            <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6">
+              <h3 class="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">2 · Parse (any tier, same tree)</h3>
+              <div class="mt-3 bg-gray-900 dark:bg-gray-950 rounded p-3">
+                <pre class="text-xs text-gray-100 overflow-x-auto"><code>require "parsanol"
+artifact = Parsanol::PARG::Artifact.load("demo.artifact.json")
+artifact.parse("identifier", "IEEE:7")
+# => {stage: "IEEE"@0, code: "7"@5} — edition 2 keeps every
+#    non-captured reference named in the tree</code></pre>
+              </div>
+              <p class="text-sm text-blue-800 dark:text-blue-200 mt-3">
+                The same artifact loads in Rust, the browser (this site's playground), TypeScript,
+                and Python — byte-identical trees, enforced by the conformance corpus.
+              </p>
+            </div>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400 mt-6">
+            From here: <a href="/parg/language" class="text-primary-600 dark:text-primary-400 hover:underline">the language tour</a>
+            for the whole syntax, the <a href="/parg/playbook" class="text-primary-600 dark:text-primary-400 hover:underline">playbook</a>
+            for rules and recipes (bindings, preprocess, recovery, render), and the
+            <a href="/playground" class="text-primary-600 dark:text-primary-400 hover:underline">playground</a>
+            to try an artifact in your browser — no install at all.
+          </p>
+        </section>
+
         <!-- Anatomy of a Parser -->
         <section id="anatomy-parser" class="mb-16">
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
@@ -94,8 +158,9 @@
 
           <div class="prose dark:prose-invert max-w-none mb-6">
             <p class="text-gray-600 dark:text-gray-400">
-              A parser in Parsanol is built from <strong>atoms</strong> (basic matching units) combined
-              with <strong>combinators</strong> (composition operators).
+              The Ruby-tier alternative: a parser built from <strong>atoms</strong> (basic matching
+              units) combined with <strong>combinators</strong> (composition operators) — all in one
+              Ruby file, no artifact step. This is the DSL path for parsers that live and die in Ruby.
             </p>
           </div>
 
