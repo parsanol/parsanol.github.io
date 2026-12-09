@@ -85,3 +85,6 @@ jobs:
           PARSANOL_RS_DIR: ./parsanol-rs
           PARSANOL_RUBY_DIR: ./parsanol-ruby
           PARSANOL_VERSION: ${{ steps.version.outputs.version }}
+
+      - name: Verify NewsML-G2 feed
+        run: test -s dist/news-data/newsml.xml
