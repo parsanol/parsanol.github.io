@@ -1,0 +1,5 @@
+id: parsanol
+name: Parsanol
+base: https://www.parsanol.org
+contentDir: src/data/news-manifest.json
+outDir: dist/news-data
