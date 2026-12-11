@@ -58,6 +58,111 @@ const abilities = [
     links: [{ href: '/playground', label: 'Open the playground' }],
   },
 ]
+
+// Restored from the pre-migration Vue home (e2686b9^:src/views/Home.vue):
+// the four "Why Parsanol?" cards and the nine production-feature cards
+// have no equivalent in the new marketing home.
+const whyParsanol = [
+  {
+    icon: 'lightning',
+    title: 'O(n) Guaranteed',
+    body: 'Packrat memoization guarantees linear parsing complexity. No exponential backtracking, ever.',
+  },
+  {
+    icon: 'puzzle',
+    title: 'Composable',
+    body: 'Build complex parsers from simple, reusable components. Combine parsers using familiar operators.',
+  },
+  {
+    icon: 'cube',
+    title: 'Type-Safe',
+    body: "Leverage Rust's type system for compile-time error detection. Derive macros for automatic AST conversion.",
+  },
+  {
+    icon: 'exclamation',
+    title: 'Rich Errors',
+    body: 'Detailed, tree-structured parse errors with source context. Help users understand what went wrong.',
+  },
+]
+
+const productionFeatures = [
+  {
+    icon: 'stream',
+    title: 'Streaming Parsing',
+    body: 'Parse large files without loading into memory. Configurable chunk sizes and sliding window backtracking.',
+    link: { href: '/rust#streaming', label: 'Streaming guide' },
+  },
+  {
+    icon: 'sync',
+    title: 'Incremental Parsing',
+    body: 'Editor integration with cache invalidation. Only re-parse affected regions after edits.',
+    link: { href: '/performance#keystroke-scale-incremental-editing', label: 'Incremental receipts' },
+  },
+  {
+    icon: 'layers',
+    title: 'Parallel Processing',
+    body: 'Multi-file parsing with rayon work-stealing. Linear speedup up to CPU core count.',
+    link: { href: '/architecture', label: 'Architecture' },
+  },
+  {
+    icon: 'gem',
+    title: 'Ruby Bindings',
+    body: 'Up to 1300x faster than pure Ruby. Parslet-compatible API for easy migration. Slice objects with position info.',
+    link: { href: '/ruby-bindings', label: 'Ruby bindings' },
+  },
+  {
+    icon: 'globe',
+    title: 'WebAssembly',
+    body: 'Parse in the browser with full feature parity. JSON, flat array, and JavaScript object outputs.',
+    link: { href: '/playground', label: 'Try the playground' },
+  },
+  {
+    icon: 'capture',
+    title: 'Captures',
+    body: 'Extract named values from your input. Zero-copy string access for immediate processing.',
+    link: { href: '/captures-guide', label: 'Captures guide' },
+  },
+  {
+    icon: 'scope',
+    title: 'Scopes',
+    body: 'Isolated capture contexts for nested parsing without capture pollution.',
+    link: { href: '/captures-guide', label: 'Scopes guide' },
+  },
+  {
+    icon: 'dynamic',
+    title: 'Dynamic Parsing',
+    body: 'Context-sensitive parsing at runtime. Callbacks can access captures for decisions.',
+    link: { href: '/parsers', label: 'Parser reference' },
+  },
+  {
+    icon: 'code',
+    title: 'Complete Examples',
+    body: 'Complete examples for JSON, CSV, XML, TOML, YAML, Markdown, URL, Email, expressions, and more.',
+    link: { href: '/examples', label: 'Browse examples' },
+  },
+]
+
+// Restored "Optimization Techniques" from the old home. The current
+// /architecture page covers the compile pipeline and engines; this is the
+// implementation-level companion, so it stays as a summary with a link.
+const optimizations = [
+  {
+    title: 'Arena Allocation',
+    body: 'All AST nodes allocated in a single arena. Zero individual allocations, perfect cache locality, instant cleanup. Pre-sized based on input length.',
+  },
+  {
+    title: 'Packrat Memoization',
+    body: 'Dense cache with position-based lookups using AHash. O(n) parsing complexity guaranteed. Cache invalidation support for incremental parsing.',
+  },
+  {
+    title: 'SIMD Acceleration',
+    body: 'memchr for fast substring search, SmallVec for stack-allocated small collections, pre-computed character class tables for O(1) lookup.',
+  },
+  {
+    title: 'Zero-Copy Slices',
+    body: 'InputRef nodes return slice references with offset/length instead of copying strings. Preserves source position information for IDEs and linters.',
+  },
+]
 ---
 <Layout title="Parsanol">
   <Hero />
@@ -100,6 +205,141 @@ const abilities = [
             icon={ability.icon}
             links={ability.links}
           />
+        ))}
+      </div>
+    </section>
+
+    <section class="mb-16">
+      <h2 class="text-2xl font-semibold mb-4">Why Parsanol?</h2>
+      <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-2xl">
+        A modern parser combinator library that combines power, flexibility, and ease of use.
+      </p>
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {whyParsanol.map((feature) => (
+          <FeatureCard
+            title={feature.title}
+            description={feature.body}
+            icon={feature.icon}
+          />
+        ))}
+      </div>
+    </section>
+
+    <section class="mb-16">
+      <h2 class="text-2xl font-semibold mb-4">Production-Ready Features</h2>
+      <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-2xl">
+        Built for real-world applications with streaming, incremental parsing, and multi-language support.
+      </p>
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {productionFeatures.map((feature) => (
+          <FeatureCard
+            title={feature.title}
+            description={feature.body}
+            icon={feature.icon}
+            links={[feature.link]}
+          />
+        ))}
+      </div>
+    </section>
+
+    <section class="mb-16">
+      <h2 class="text-2xl font-semibold mb-4">Performance that matters</h2>
+      <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-3xl">
+        Packrat parsing with an O(n) guarantee, a zero-copy fast path, and a
+        native engine that shares the grammar across runtimes. The dated,
+        reproducible receipts — throughput, recovery, incremental editing, and
+        the artifact economics — live on
+        <a href="/performance" class="text-primary-600 dark:text-primary-400 hover:underline">Performance</a>;
+        the engine-by-engine throughput matrix lives on
+        <a href="/backends" class="text-primary-600 dark:text-primary-400 hover:underline">Backends</a>.
+      </p>
+
+      <h3 class="text-lg font-semibold mb-3">How Parsanol compares</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full max-w-4xl">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-700">
+              <th class="text-left py-4 px-6 font-semibold text-gray-900 dark:text-white">Feature</th>
+              <th class="text-center py-4 px-6 font-semibold text-gray-900 dark:text-white">Parsanol</th>
+              <th class="text-center py-4 px-6 font-semibold text-gray-500 dark:text-gray-400">Parslet</th>
+              <th class="text-center py-4 px-6 font-semibold text-gray-500 dark:text-gray-400">Pest</th>
+              <th class="text-center py-4 px-6 font-semibold text-gray-500 dark:text-gray-400">Nom</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            <tr>
+              <td class="py-4 px-6 text-gray-700 dark:text-gray-300">Multi-language (Rust + Ruby + WASM)</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-gray-400">Ruby only</td>
+              <td class="text-center py-4 px-6 text-gray-400">Rust only</td>
+              <td class="text-center py-4 px-6 text-gray-400">Rust only</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-6 text-gray-700 dark:text-gray-300">Tree transforms</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-gray-400">Limited</td>
+              <td class="text-center py-4 px-6 text-gray-400">Limited</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-6 text-gray-700 dark:text-gray-300">Streaming parsing</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-6 text-gray-700 dark:text-gray-300">Incremental parsing</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-6 text-gray-700 dark:text-gray-300">Parallel parsing</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-6 text-gray-700 dark:text-gray-300">Infix expressions</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-6 text-gray-700 dark:text-gray-300">Derive macros</td>
+              <td class="text-center py-4 px-6 text-green-600 dark:text-green-400">✓</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+              <td class="text-center py-4 px-6 text-gray-400">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-4">
+        Engine-level matrices: <a href="/feature-comparison" class="text-primary-600 dark:text-primary-400 hover:underline">tree-sitter/ANTLR/pest/Lark/Lezer</a>,
+        <a href="/rust-comparison" class="text-primary-600 dark:text-primary-400 hover:underline">nom/chumsky/pest/lalrpop</a>, and
+        <a href="/ruby-comparison" class="text-primary-600 dark:text-primary-400 hover:underline">Parslet/Racc/RLTK</a>.
+        Ruby benchmark details live on <a href="/ruby-bindings" class="text-primary-600 dark:text-primary-400 hover:underline">Ruby Bindings</a>.
+      </p>
+    </section>
+
+    <section class="mb-16">
+      <h2 class="text-2xl font-semibold mb-4">Optimization Techniques</h2>
+      <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-2xl">
+        Every layer is optimized for speed and memory efficiency. The compile
+        pipeline and engine contracts are documented on
+        <a href="/architecture" class="text-primary-600 dark:text-primary-400 hover:underline">Architecture</a>.
+      </p>
+      <div class="grid md:grid-cols-2 gap-4">
+        {optimizations.map((item) => (
+          <div class="card p-5">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">{item.title}</h3>
+            <p class="text-gray-600 dark:text-gray-400 text-sm">{item.body}</p>
+          </div>
         ))}
       </div>
     </section>
