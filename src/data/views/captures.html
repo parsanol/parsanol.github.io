@@ -91,8 +91,17 @@
 
         <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-6">Captures, Scopes, and Dynamic Atoms</h1>
 
-        <div class="flex flex-wrap gap-2 mb-8">
-          <span class="px-3 py-1 text-sm font-medium rounded-full bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">New in 0.3.0</span>
+        <div class="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/40 rounded-xl p-5 mb-10">
+          <p class="text-primary-900 dark:text-primary-200 font-medium">
+            This page is the Ruby tier's capture surface. On the
+            <a href="/parg" class="underline">PARG</a> path, captures are declared in the grammar
+            itself — <code class="bg-white/60 dark:bg-black/20 px-1 rounded">as name</code> with a
+            type and preprocess, binding into a typed map at parse time on every runtime — and the
+            language server (<code class="bg-white/60 dark:bg-black/20 px-1 rounded">parsanol-lsp</code>)
+            surfaces the same capture tree as hovers and a parse-tree preview
+            (<a href="/api#parg-api" class="underline">API</a>, the
+            <a href="/parg/playbook" class="underline">playbook</a>).
+          </p>
         </div>
 
         <!-- When to Use Each Feature -->

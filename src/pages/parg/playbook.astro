@@ -72,6 +72,17 @@ b.packed?                               # => true
 b.parse("value", %q({"a":1}))          # identical trees; bodies decode on first use
 b.semantics_hash == a.semantics_hash    # => true — same behavior, smaller load`
 
+const recipesG = `$ cargo install parsanol-lsp    # crates.io — the server rides the engine's train
+
+# any LSP client over stdio:  command "parsanol-lsp", language "parg"
+#   diagnostics at the failing position (the structured failure wire)
+#   hover from doc comments · go-to-definition · find-references
+#   completion (trigger characters "_" and "-") · document symbols
+#   the parse-tree preview (experimental: parg/treePreview)
+
+# the self-host receipt: parsanol-lsp runs over the engine's own
+# grammar source at ~147 ms with zero diagnostics`
+
 const shippingRules = `$ parg fmt grammar.parg -i              # canonical style before commit
 $ parg lint grammar.parg --captures    # dead captures, on demand
 $ parg compile grammar.parg -o a.json  # bake (a failing test fails the bake)
@@ -199,6 +210,15 @@ const sections = [
         packing is a distribution choice, not a second contract. The wasm tier mirrors the doors
         (<code>packArtifact</code>, <code>packedArtifactFromBytes</code> — the
         <a href="/api#parg-api">API reference</a>).
+      </p>
+
+      <h3>Edit the grammar with the language server</h3>
+      <pre class="text-sm"><code>{recipesG}</code></pre>
+      <p>
+        The language server is parsanol parsing PARG — the strongest receipt the project has.
+        Its diagnostics come off the same structured failure wire the recovering parse returns,
+        so the editor's red squiggle and the runtime's failure agree by construction. Full
+        text-document sync over stdio; any LSP client that can launch a command can run it.
       </p>
 
       <h2 id="shipping">Shipping rules</h2>
