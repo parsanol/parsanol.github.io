@@ -4,7 +4,16 @@
       Complete reference for all Parsanol functions and types.
     </p>
 
-    <SearchBox />
+    <form action="/search" method="get" role="search" class="relative max-w-md mb-8">
+      <label for="api-search" class="sr-only">Search documentation</label>
+      <input
+        id="api-search"
+        name="q"
+        type="search"
+        placeholder="Search documentation..."
+        class="w-full px-4 py-2 bg-gray-100 dark:bg-gray-800 border border-transparent focus:border-primary-500 rounded-lg text-gray-900 dark:text-white placeholder-gray-500 outline-none transition-colors"
+      />
+    </form>
 
     <div class="mt-8 space-y-12">
       <!-- The PARG artifact API -->
