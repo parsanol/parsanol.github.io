@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro'
+import PrevNext from '../components/PrevNext.astro'
+import DocsShell from '../components/DocsShell.astro'
+import content from '../data/views/migration.html?raw'
+---
+<Layout title="Migrating from Parslet — Parsanol" description="Migrate existing Parslet parsers to Parsanol: the API-compatibility table, new features, common patterns, and troubleshooting.">
+  <DocsShell showSections={['guides', 'docs']} content={content} />
+  <PrevNext />
+</Layout>

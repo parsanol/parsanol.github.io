@@ -230,8 +230,33 @@ const getShortTitle = (title: string): string =>
         <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Guides</h3>
         <ul class="space-y-1">
           <li>
+            <a href="/migration" class:list={['nav-link text-sm', { active: pathname === '/migration' }]} aria-current={pathname === '/migration' ? 'page' : undefined}>
+              Migrating from Parslet
+            </a>
+          </li>
+          <li>
+            <a href="/rust" class:list={['nav-link text-sm', { active: pathname === '/rust' }]} aria-current={pathname === '/rust' ? 'page' : undefined}>
+              Rust Guide
+            </a>
+          </li>
+          <li>
+            <a href="/rust-comparison" class:list={['nav-link text-sm', { active: pathname === '/rust-comparison' }]} aria-current={pathname === '/rust-comparison' ? 'page' : undefined}>
+              Rust Parser Comparison
+            </a>
+          </li>
+          <li>
+            <a href="/rust-migration" class:list={['nav-link text-sm', { active: pathname === '/rust-migration' }]} aria-current={pathname === '/rust-migration' ? 'page' : undefined}>
+              Migrating Rust Parsers
+            </a>
+          </li>
+          <li>
+            <a href="/ruby-comparison" class:list={['nav-link text-sm', { active: pathname === '/ruby-comparison' }]} aria-current={pathname === '/ruby-comparison' ? 'page' : undefined}>
+              Ruby Parser Comparison
+            </a>
+          </li>
+          <li>
             <a href="/captures-guide" class:list={['nav-link text-sm', { active: pathname === '/captures-guide' }]} aria-current={pathname === '/captures-guide' ? 'page' : undefined}>
-              Captures, Scopes & Dynamic
+              Captures, Scopes &amp; Dynamic
             </a>
           </li>
         </ul>

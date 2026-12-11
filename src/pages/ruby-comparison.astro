@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro'
+import PrevNext from '../components/PrevNext.astro'
+import DocsShell from '../components/DocsShell.astro'
+import content from '../data/views/ruby-comparison.html?raw'
+---
+<Layout title="Ruby Parser Comparison — Parsanol" description="Parsanol-Ruby compared with Parslet, Racc, and RLTK: API compatibility, performance modes, and migration guidance.">
+  <DocsShell showSections={['guides', 'docs']} content={content} />
+  <PrevNext />
+</Layout>

@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro'
+import PrevNext from '../components/PrevNext.astro'
+import DocsShell from '../components/DocsShell.astro'
+import content from '../data/views/rust-migration.html?raw'
+---
+<Layout title="Migrating Rust parsers to Parsanol" description="Quick migration tips for moving parsers from nom, combine, chumsky, or pest to Parsanol.">
+  <DocsShell showSections={['guides', 'docs']} content={content} />
+  <PrevNext />
+</Layout>

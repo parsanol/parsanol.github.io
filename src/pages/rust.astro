@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro'
+import PrevNext from '../components/PrevNext.astro'
+import DocsShell from '../components/DocsShell.astro'
+import content from '../data/views/rust-guide.html?raw'
+---
+<Layout title="Rust Guide — Parsanol" description="The Parsanol Rust guide: installation, combinators, zero-copy parsing, slices, error handling, streaming, and feature flags.">
+  <DocsShell showSections={['guides', 'docs']} content={content} />
+  <PrevNext />
+</Layout>

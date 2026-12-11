@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro'
+import PrevNext from '../components/PrevNext.astro'
+import DocsShell from '../components/DocsShell.astro'
+import content from '../data/views/rust-comparison.html?raw'
+---
+<Layout title="Rust Parser Comparison — Parsanol" description="Parsanol compared with nom, chumsky, pest, and lalrpop: features, error messages, zero-copy behaviour, and when to choose each.">
+  <DocsShell showSections={['guides', 'docs']} content={content} />
+  <PrevNext />
+</Layout>
