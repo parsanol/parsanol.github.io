@@ -1,5 +1,56 @@
 [
   {
+    "id": "train-1-7-5",
+    "date": "2026-12-12T10:00:00Z",
+    "title": "The 1.7.5 train: the sealed artifact speaks normative ABNF and EBNF",
+    "summary": "The Rust crate 1.7.5 renders a verified artifact as deterministic RFC 5234 ABNF or W3C EBNF text \u2014 checksum-pinned header, doc comments carried, loud rejections for unlowerable constructs \u2014 with the deep-derivation stack fix and apply_bindings on the C ABI riding along.",
+    "tags": [
+      "release",
+      "parg",
+      "artifact",
+      "export",
+      "rust"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "The 1.7.5 train (crates.io `parsanol` and `parsanol-lsp` 1.7.5, RubyGems 1.7.5.0, npm `@parsanol/wasm` and `parsanol` 1.7.50, PyPI 1.7.5.0) ships three things:"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Normative text export (the Rust crate)"
+      },
+      {
+        "type": "paragraph",
+        "text": "`PargArtifact::export_text` renders a verified artifact as grammar text \u2014 **RFC 5234/7405 ABNF or W3C XML-notation EBNF** \u2014 as a pure function of the verified envelope: the same artifact bytes render byte-identical text. A header pins the artifact checksum, grammar name, version, and declared entries; the envelope's `##` doc comments travel as comment lines; the skip declaration appears in the rule list; atomic annotations carry. Constructs a context-free text cannot state (every predicate shape beyond negative-lookahead-before-a-char, `%p{...}` categories, non-ASCII folds, table-driven alternatives) are **rejected by name, never silently** \u2014 37 of the 49 conformance grammars export in both dialects, and the 12 rejections each name their construct. Packed and JSON artifacts render identically; the constrained-decoding exporter is untouched."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Deep derivations on the engine's parser stack"
+      },
+      {
+        "type": "paragraph",
+        "text": "Windows main threads get 1 MiB, and the named-dispatch recursion's per-level frames outgrew that budget in 1.7.x \u2014 a deep EXPRESS schema killed the process with `STATUS_STACK_OVERFLOW` before any typed guard could fire. Deep derivations now run on the engine's own parser stack, sized below Rust's 2 MiB spawned-thread default on every target \u2014 the crash class is gone without shrinking the budget for everyone else."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "`apply_bindings` through the C ABI"
+      },
+      {
+        "type": "paragraph",
+        "text": "The binding application step now crosses the C ABI, so foreign embedders can bind without re-implementing the preprocess vocabulary. The wasm and TypeScript tiers are unchanged on the wire (1.7.50's `.d.ts` carries no new names)."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides the train: all 46 playground artifacts re-baked at 1.7.5.0 with **zero semantic drift** (`semantics_hash` stable across all of them), demos verified in the browser on wasm 1.7.50."
+      }
+    ]
+  },
+  {
     "id": "receipts-1-7-ahead",
     "date": "2026-12-11T12:00:00Z",
     "title": "The 1.7 receipts: ahead of tree-sitter on throughput, with the losses published",

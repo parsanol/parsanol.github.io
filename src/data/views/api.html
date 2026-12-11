@@ -21,7 +21,7 @@
         <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">The PARG artifact API</h2>
         <p class="text-gray-600 dark:text-gray-400 mb-6">
           The artifact is the product: one checksummed file that every tier loads. These are its
-          surfaces — signatures verified against the shipped 1.7.4 engines. The combinator
+          surfaces — signatures verified against the shipped 1.7.5 engines. The combinator
           sections below are the Ruby-tier DSL.
         </p>
 
@@ -53,6 +53,13 @@
             <div class="text-sm text-gray-600 dark:text-gray-300 space-y-2">
               <p>The npm <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parsanol</code> package ships <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">PargRuntime</code> for Node and bundlers — the same artifact, the same trees.</p>
               <p><code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parg compile FILE [-o out.json] [--bindings TARGET|all] [--model-bindings FILE]</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">bindings FILE</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">test FILE</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parse FILE [--entry E] INPUT</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">check --source x.parg --artifact y.json</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">repl FILE [--entry E]</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">doc FILE [rule]</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">lint FILE [--captures] [--suggest-upgrades]</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">fmt FILE [--check] | --stdin</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">diff</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">export FILE --target xgrammar|llguidance [--recovery]</code> · <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">generate FILE --variant V --model MODEL.json</code>. The language server is the separate <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parsanol-lsp</code> crate, not a CLI subcommand.</p>
+            </div>
+          </div>
+
+          <div class="card p-5">
+            <h3 class="text-lg font-mono font-semibold text-gray-900 dark:text-white mb-3">Rust — the normative text export (crate 1.7.5)</h3>
+            <div class="text-sm text-gray-600 dark:text-gray-300 space-y-2">
+              <p>The export lane's text half: <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">PargArtifact::export_text(TextFormat)</code> (and <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">export_text_envelope(envelope, format)</code> over a raw envelope) renders a verified artifact as deterministic <strong>RFC 5234/7405 ABNF</strong> or <strong>W3C XML-notation EBNF</strong> — a pure function of the verified envelope, so the same artifact bytes render byte-identical text. The header pins the artifact checksum, grammar name, version, and declared entries; <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">##</code> doc comments travel as comment lines, the skip declaration sits in the rule list, atomic annotations carry. Constructs a context-free text cannot state are rejected by name, never silently. Packed and JSON artifacts render identically; the constrained-decoding exporter (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">--target xgrammar|llguidance</code> above) is untouched. This door is crate-level today — the Ruby CLI and wasm lanes carry the decoder targets only.</p>
             </div>
           </div>
         </div>
