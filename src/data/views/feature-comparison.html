@@ -49,7 +49,7 @@
                   <td class="px-4 py-3 text-center text-gray-400">— (JS only)</td>
                 </tr>
                 <tr>
-                  <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Recovery declared as data (resync spans; 0/60 null recoveries; structure recall 67.5%)</td>
+                  <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Recovery declared as data (resync spans; suffix 97.3%, diagnostics ±14.2 KB, zero null recoveries)</td>
                   <td class="px-4 py-3 text-center text-green-600 dark:text-green-400 font-semibold">✓ (resync policies)</td>
                   <td class="px-4 py-3 text-center text-yellow-500">~ (implicit ERROR regions)</td>
                   <td class="px-4 py-3 text-center text-yellow-500">~ (rule-based, in-grammar)</td>
@@ -69,6 +69,15 @@
                 <tr>
                   <td class="px-4 py-3 text-gray-800 dark:text-gray-200">LLM constrained decoding from the artifact: export + per-token mask oracle (100% validity, free backtracking)</td>
                   <td class="px-4 py-3 text-center text-green-600 dark:text-green-400 font-semibold">✓</td>
+                  <td class="px-4 py-3 text-center text-gray-400">—</td>
+                  <td class="px-4 py-3 text-center text-gray-400">—</td>
+                  <td class="px-4 py-3 text-center text-gray-400">—</td>
+                  <td class="px-4 py-3 text-center text-gray-400">—</td>
+                  <td class="px-4 py-3 text-center text-gray-400">—</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Constrained decoding: per-token mask throughput at Llama scale (compiled matchers)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">~ (receipted loss: ~6–8.6 ms/token at 128k vs xgrammar 1.25 µs)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -112,8 +121,8 @@
                   <td class="px-4 py-3 text-center text-yellow-500">~</td>
                 </tr>
                 <tr>
-                  <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Incremental editing (spliced keystrokes, 800/800 tree identity)</td>
-                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ spliced (2.1–16.6× vs own fresh; ts faster in absolute terms)</td>
+                  <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Incremental editing (spliced keystrokes, zero tree divergence — identity checked per step)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (p50 at ts's receipted medians; boundary-edit tail is the disclosed cost)</td>
                   <td class="px-4 py-3 text-center text-green-600 dark:text-green-400 font-semibold">✓ (the category leader)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -133,8 +142,87 @@
             </table>
           </div>
           <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
-            ✓ = ships in the artifact/engine contract · ~ = partial, implicit, or one-runtime · — = not in the architecture.
-            Rows reflect the shipped 1.5-era engines; the honest column is part of the claim.
+            ✓ = ships in the artifact/engine contract · ~ = partial, implicit, one-runtime, or a receipted loss · — = not in the architecture.
+            Rows reflect the shipped 1.7-era engines; the honest column is part of the claim.
+          </p>
+        </section>
+
+        <!-- How each architecture works -->
+        <section id="architectures" class="mb-12">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">How each architecture works</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-6">
+            A fair comparison starts with each system stated the way it states itself. One paragraph
+            each — the mechanism, what you ship, and the tree you get:
+          </p>
+          <div class="space-y-4 not-prose">
+            <div class="card">
+              <div class="font-semibold mb-1">PARG (parsanol)</div>
+              <p class="text-sm text-gray-600 dark:text-gray-300">
+                A PEG-family grammar language compiled once into a checksummed artifact — the wire
+                contract, not generated code. Five runtimes (Ruby, Rust, wasm, TypeScript, Python)
+                load the same file, verify two digests plus a behavior fingerprint, replay the
+                grammar's embedded tests, and parse byte-identically: a memoized PEG interpreter for
+                reference semantics, a bytecode VM for throughput (the artifact lane), and native
+                bindings over the same core. Trees are typed capture trees with spans; recovery is
+                declared in the grammar as resync policies and rides a replaying spine; the artifact
+                also drives render/derive, schema emission, LSP, decoder export, and the mask oracle.
+              </p>
+            </div>
+            <div class="card">
+              <div class="font-semibold mb-1">tree-sitter</div>
+              <p class="text-sm text-gray-600 dark:text-gray-300">
+                Grammars compile to C — an error-tolerant LR-family automaton with GLR-style
+                conflict handling — consumed through bindings over the C core from dozens of
+                languages. Built for editors first: the signature feature is incremental reparsing
+                (the old tree guides the new parse), with error recovery as ERROR nodes punched into
+                a flat concrete tree where every token is a leaf. One core, one behavior; the
+                distribution unit is the generated C source per grammar. <span class="text-gray-400">(<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://tree-sitter.github.io/tree-sitter/" rel="noopener">tree-sitter.github.io</a>)</span></p>
+            </div>
+            <div class="card">
+              <div class="font-semibold mb-1">ANTLR 4</div>
+              <p class="text-sm text-gray-600 dark:text-gray-300">
+                Grammars compile to generated recursive-descent parsers in your target language
+                (Java, Python, C#, Go, …), guided at runtime by ALL(*) adaptive prediction over the
+                grammar's ATN; left recursion is rewritten to precedence tiers at generation time.
+                Recovery is the built-in DefaultErrorStrategy (token insertion/deletion and
+                follow-set sync), surfacing as ErrorNodes; tree walks are listeners/visitors. The
+                distribution unit is generated code per target — multi-language support means
+                regenerating per language, and targets have historically drifted in behavior.
+                <span class="text-gray-400">(<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://www.antlr.org/" rel="noopener">antlr.org</a>)</span></p>
+            </div>
+            <div class="card">
+              <div class="font-semibold mb-1">pest</div>
+              <p class="text-sm text-gray-600 dark:text-gray-300">
+                Pure PEG for Rust: <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">.pest</code> grammar files compile into the Rust
+                build (proc macro), producing zero-copy parse trees with ordered-choice PEG
+                semantics — no ambiguity, no GLR. Errors are the PEG failure report (position plus
+                expected set); there is no automatic error recovery. Excellent when the consumer is
+                one Rust binary and the grammar is internal. <span class="text-gray-400">(<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://pest.rs/" rel="noopener">pest.rs</a>)</span></p>
+            </div>
+            <div class="card">
+              <div class="font-semibold mb-1">Lark</div>
+              <p class="text-sm text-gray-600 dark:text-gray-300">
+                A Python parsing toolkit where one grammar selects among runtime algorithms — Earley
+                (handles ambiguity), LALR(1) (fast), CYK — with tree-shaping policies to collapse
+                the parse forest. Errors raise UnexpectedInput; recovery beyond that is the
+                interactive parser's manual resume loop, i.e. your algorithm on Lark's puppet. The
+                distribution unit is the grammar text; the runtime is Python.
+                <span class="text-gray-400">(<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://lark-parser.readthedocs.io/" rel="noopener">lark-parser.readthedocs.io</a>)</span></p>
+            </div>
+            <div class="card">
+              <div class="font-semibold mb-1">Lezer</div>
+              <p class="text-sm text-gray-600 dark:text-gray-300">
+                CodeMirror's parser system: LR-style tables compiled to JavaScript, designed around
+                incremental parsing of editor buffers with built-in error tolerance (skipping to
+                recovery points). The tree is a lightweight, node-type-tagged CST consumed by
+                CodeMirror's highlighting and folding. One runtime (JavaScript), one host
+                application family. <span class="text-gray-400">(<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://lezer.codemirror.net/" rel="noopener">lezer.codemirror.net</a>)</span></p>
+            </div>
+          </div>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mt-4">
+            The structural contrast, in one sentence: every other system ships generated code or a
+            single-runtime grammar; PARG ships verified data, and the five-runtime identity, the
+            freshness gate, and the receipted head-to-heads are consequences of that choice.
           </p>
         </section>
 
@@ -149,20 +237,20 @@
             <div class="card">
               <div class="font-semibold mb-2 text-green-700 dark:text-green-400">tree-sitter wins</div>
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
-                <li>Raw throughput on deterministic grammars: still 1.35× ahead (C automaton 0.031 µs/byte vs the VM's 0.0418) — the gap closed from 37× at the 1.5.1 baseline, published with every step</li>
-                <li>Incremental editing: faster in absolute terms (µs-scale), where parsanol's splice wins 2.1–16.6× against its own fresh parse</li>
-                <li>Windowed nTED on the corruption site: 0.023 vs 0.059 (the ERROR-node-hole-punch shape)</li>
-                <li>The editor-integration ecosystem (the category it defined)</li>
+                <li>Structure recall on corrupted input: 97.2% vs 91.5% under the ok-row protocol — its named-node density emits every intermediate span; parsanol's shape wire draws capture-tree boundaries (the lever is owner-gated on the wrapper form)</li>
+                <li>Incremental totals: the per-step medians are now at parity (14.3 µs vs 12.6–14.7 µs on doc0), but the boundary-edit tail and the editor-integration ecosystem — the category it defined — stay its ground</li>
+                <li>Grammar load: 18.7 ms vs parsanol's 42.3 ms (parsanol's load <em>is</em> the checksummed verification)</li>
+                <li>Constrained decoding per token: 1.25 µs at 128k vs parsanol's 6–8.6 ms (via xgrammar, its ecosystem neighbour)</li>
               </ul>
             </div>
             <div class="card">
               <div class="font-semibold mb-2 text-green-700 dark:text-green-400">parsanol wins</div>
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
-                <li>Diagnostic precision held outright: ±24,744 vs ±56,349 mean diagnostic distance; truncation at ±1 byte where tree-sitter drops a root-ERROR at 0; 0/60 null recoveries</li>
-                <li>47× over ANTLR 4.13 (python3 target) on the same corpus, 8.8× over Lark LALR</li>
-                <li>Grammar-valid LLM masks at 100% validity with free backtracking — the FSM compilers' blind spot</li>
+                <li>Raw throughput: 1.83× ahead of tree-sitter's C automaton on the JSON corpus (0.545× its cost, receipted 2026-12-03) — closed from 37× behind at the 1.5.1 baseline, every step with byte-identical trees; ~9× over ANTLR, ~15× over Lark</li>
+                <li>Recovery: suffix coverage 97.3% vs 95.6% (ANTLR 54.2%, Lark raises), diagnostics 3.6× closer than tree-sitter (±14.2 KB vs ±51.2 KB) and at-or-inside ANTLR on every paired case</li>
+                <li>Incremental identity: zero tree divergence across every receipted run — the tree is what a fresh parse would have produced, per step</li>
+                <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — with the per-token cost receipted as a loss</li>
                 <li>Everything in the matrix's top rows — the artifact contract no competitor has</li>
-                <li>Write once, parse identically everywhere: the corpus enforces it, the receipts prove it</li>
               </ul>
             </div>
           </div>
@@ -170,9 +258,10 @@
             The through-line: tree-sitter optimizes <em>reparsing edited text fast</em> (its wins are the
             editor's wins). PARG optimizes <em>a grammar as verified data</em> — compiled once, distributed
             with integrity receipts, parsed identically wherever it lands, consumed by models, decoders,
-            and the string side alike. The throughput race is now a 1.35× question instead of a 37× one,
-            and every step that closed it merged with byte-identical trees — the speed never changed the
-            parse. Those are different products; the receipts say where each stands.
+            and the string side alike. The throughput race that started 37× behind is now won outright
+            (1.83× ahead, receipted), the incremental medians are at parity, and every step that got
+            there merged with byte-identical trees — the speed never changed the parse. Those are
+            different products; the receipts say where each stands.
           </p>
         </section>
 

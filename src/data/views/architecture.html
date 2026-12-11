@@ -104,6 +104,17 @@ ready: parse / parse_and_bind / render / derive</pre>
             carrying which compiler produced the artifact and what the loading engine expected —
             the same loud-boundary discipline everywhere.
           </p>
+          <p class="text-gray-600 dark:text-gray-400 mt-4">
+            Artifacts can also ship <strong>packed</strong>: the <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">.pargc</code>
+            carrier (format v2) is an 8-byte magic, a sha-256 over the exact bytes, and a MessagePack
+            index carrying the <em>small envelope</em> — entries' grammar and resync bodies sit in
+            MessagePack body blocks decoded on first use. The same tiers run on the packed form (the
+            byte tier <em>is</em> the packed sha-256), the JSON envelope stays loadable forever, and
+            packing is a build-output choice, not a second contract: the receipted load drop is
+            87–93% on large artifacts (0.32 ms on a 364 KB one). On the Ruby tier the surface is
+            <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">Artifact.pack / .from_bytes / #packed? / #to_pack / #close</code>;
+            the wasm tier mirrors it (<a href="/api#parg-api" class="text-primary-600 dark:text-primary-400 hover:underline">API reference</a>).
+          </p>
         </section>
 
         <!-- The engines -->
@@ -132,13 +143,20 @@ ready: parse / parse_and_bind / render / derive</pre>
             runtime state (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">state</code>/<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">set</code>/<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">switch</code> atoms, custom Ruby classes)
             are rejected loudly by the Rust, wasm, and TS engines instead of mis-parsing. Portable exceptions exist where the semantics allow them (ASCII-insensitive state matching ships as a wire op).
           </p>
+          <p class="text-gray-600 dark:text-gray-400 mt-4">
+            For the editor-shaped workload there is an <strong>incremental session</strong>: a keystroke
+            splices into the previous parse via the recovery machinery, with a token-width fast path
+            (on by default since 1.7.x) that skips the splice entirely when the edit lands inside one
+            token. Every step re-derives the tree the fresh parse would have produced — identity is
+            checked per keystroke in the receipted suite (<a href="/performance#incremental" class="text-primary-600 dark:text-primary-400 hover:underline">the numbers</a>).
+          </p>
         </section>
 
         <!-- Contract stack -->
         <section id="contract" class="mb-16">
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">The contract stack</h2>
           <ul class="list-disc list-inside text-gray-600 dark:text-gray-400 space-y-2">
-            <li><strong>Engine-linked versioning</strong> — the engine is 1.5.x; runtimes follow as <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">{engine-semver}.{runtime-digit}</code> (the gem is 1.5.x.0, wasm/npm 1.5.x). Engine 1.x is the stability declaration: exhaustive-enum changes are major, new surface lands behind non-exhaustive variants.</li>
+            <li><strong>Engine-linked versioning</strong> — the engine is 1.7.x; runtimes follow as <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">{engine-semver}.{runtime-digit}</code> (the gem is 1.7.4.0, wasm/npm 1.7.40, pypi 1.7.4.0). Engine 1.x is the stability declaration: exhaustive-enum changes are major, new surface lands behind non-exhaustive variants.</li>
             <li><strong>The semver gate</strong> — release automation refuses a non-major bump when an exhaustive variant grows; capture renames are major, new alternatives minor, literal fixes patch — classified by <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">parg diff</code>.</li>
             <li><strong>Grow-with-minor</strong> — new preprocess ops and envelope members stamp a version field (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">binding_version</code>); old engines refuse higher levels, so a step they don't know can never run silently wrong.</li>
             <li><strong>Feature-status metadata</strong> — the guide marks each feature shipped / partial / specified with the version, so doc consumers can derive truth mechanically.</li>
@@ -198,7 +216,7 @@ ready: parse / parse_and_bind / render / derive</pre>
               <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 <tr><td class="px-3 py-2">typed models, LSP hovers, the full binding/preprocess surface, custom transformers</td><td class="px-3 py-2">Ruby (the reference tier)</td></tr>
                 <tr><td class="px-3 py-2">maximum native throughput, embedded Rust, the parse-many pattern</td><td class="px-3 py-2">the Rust crate / the native Ruby bindings</td></tr>
-                <tr><td class="px-3 py-2">browser parsing — this site's playground</td><td class="px-3 py-2">wasm (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">PargArtifactJs</code>)</td></tr>
+                <tr><td class="px-3 py-2">browser compiling <em>and</em> parsing — the playground's live "Your grammar" mode runs the compiler itself (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">compileSource</code>), no server</td><td class="px-3 py-2">wasm (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">PargArtifactJs</code>)</td></tr>
                 <tr><td class="px-3 py-2">Node and bundlers, typed schema emission</td><td class="px-3 py-2">TypeScript (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">PargRuntime</code>)</td></tr>
                 <tr><td class="px-3 py-2">data pipelines on the python tier</td><td class="px-3 py-2">Python (engine-linked wheels, full platform matrix)</td></tr>
               </tbody>
