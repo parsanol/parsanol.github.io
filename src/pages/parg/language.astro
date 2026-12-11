@@ -463,6 +463,17 @@ const sections = [
         silently dropped; the same artifact-first contract as the tree format, applied to
         a new consumer class.
       </p>
+      <p>
+        The export lane has a text half (the Rust crate, 1.7.5):
+        <code>PargArtifact::export_text(TextFormat)</code> renders the sealed artifact as
+        normative <strong>RFC 5234/7405 ABNF</strong> or <strong>W3C XML-notation EBNF</strong> —
+        deterministic (the same artifact bytes render byte-identical text), a header pinning
+        the artifact checksum, grammar name, version, and declared entries, doc comments
+        carried as comment lines, and loud rejections for constructs a context-free text
+        cannot state. It is the round trip's other direction: PN 3 imports ABNF/EBNF into
+        PARG; this renders a verified artifact back out as the grammar a standards reader
+        expects (<a href="/api#parg-api">API</a>).
+      </p>
 
       <h2 id="render">Render &amp; derive: the string side</h2>
       <pre class="text-sm"><code>{renderExample}</code></pre>
