@@ -64,6 +64,14 @@ grammar Main version "1.0.0" {
   entry main: number
 }`
 
+const recipesF = `a = Parsanol::PARG::Artifact.load("demo.artifact.json")   # the JSON envelope, as before
+File.binwrite("demo.artifact.pargc", a.to_pack)           # the PARGBIN1 carrier
+
+b = Parsanol::PARG::Artifact.load("demo.artifact.pargc")  # same door — the magic is sniffed
+b.packed?                               # => true
+b.parse("value", %q({"a":1}))          # identical trees; bodies decode on first use
+b.semantics_hash == a.semantics_hash    # => true — same behavior, smaller load`
+
 const shippingRules = `$ parg fmt grammar.parg -i              # canonical style before commit
 $ parg lint grammar.parg --captures    # dead captures, on demand
 $ parg compile grammar.parg -o a.json  # bake (a failing test fails the bake)
@@ -177,6 +185,20 @@ const sections = [
       <p>
         Helper grammars share tokens across files; imports are recursive, cycles are compile errors,
         and the artifact bakes the expansion so consumers never resolve imports.
+      </p>
+
+      <h3>Ship it packed</h3>
+      <pre class="text-sm"><code>{recipesF}</code></pre>
+      <p>
+        The same artifact as a build output: <code>.pargc</code> wraps the envelope in a MessagePack
+        carrier (an 8-byte magic, a sha-256 over the exact bytes, an index carrying the small
+        envelope; entry grammar and resync bodies decode on first use). Load drops
+        <strong>87–93%</strong> on real artifacts (4.44 → 0.32 ms of CPU on the 364 KB pubid
+        artifact; load plus first use still −31–37%), and the same checksums, tests, and semantics
+        hold — the trees are identical by the differential suite. JSON stays loadable forever;
+        packing is a distribution choice, not a second contract. The wasm tier mirrors the doors
+        (<code>packArtifact</code>, <code>packedArtifactFromBytes</code> — the
+        <a href="/api#parg-api">API reference</a>).
       </p>
 
       <h2 id="shipping">Shipping rules</h2>
