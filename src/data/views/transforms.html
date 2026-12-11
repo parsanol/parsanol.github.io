@@ -1,6 +1,18 @@
 
         <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-8">Transforms</h1>
 
+        <div class="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/40 rounded-xl p-5 mb-10">
+          <p class="text-primary-900 dark:text-primary-200 font-medium">
+            Transforms shape parse trees into your types on the Ruby tier. The PARG artifact path
+            does this declaratively instead: <strong>bindings</strong> in the grammar name the
+            captures and their types, and <code class="bg-white/60 dark:bg-black/20 px-1 rounded">parse_and_bind</code>
+            returns the bound map on every runtime — same trees, no post-pass
+            (<a href="/parg" class="underline">the guide</a>, the
+            <a href="/parg/playbook" class="underline">playbook's recipes</a>). Custom Ruby
+            transformers remain available for shapes bindings can't express.
+          </p>
+        </div>
+
         <!-- Why Transforms -->
         <section id="why-transforms" class="mb-16">
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Why Transforms?</h2>

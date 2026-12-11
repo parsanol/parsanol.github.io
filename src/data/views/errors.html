@@ -5,12 +5,15 @@
         <section id="tree-errors" class="mb-16">
           <div class="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/40 rounded-xl p-5 mb-10">
           <p class="text-primary-900 dark:text-primary-200 font-medium">
-            The 2026 recovery receipt (60 seeded corruptions, dated and reproducible): diagnostics
-            land at <strong>±1 byte on truncation</strong> where a root-ERROR at offset 0 is the
-            competition's answer, mean diagnostic distance <strong>±24,744 vs ±56,349</strong>, and
-            the declared <code class="bg-white/60 dark:bg-black/20 px-1 rounded">resync</code> spans
-            leave <strong>0/60 null recoveries</strong>. The reporters below are the Ruby-tier
-            surfaces over that wire.
+            The recovery receipt (the 48-case corrupted corpus, the ok-row protocol, re-baked
+            2026-12-03): diagnostics land at <strong>±1 byte on truncation</strong>, mean
+            diagnostic distance <strong>±14,202 vs tree-sitter's ±51,208 bytes</strong> (ANTLR's
+            DefaultErrorStrategy: ±16,231 — parsanol sits at or inside it on every paired case),
+            and <strong>suffix coverage 97.3% vs 95.6%</strong>. Recovery is declared in the
+            grammar as <code class="bg-white/60 dark:bg-black/20 px-1 rounded">resync</code> spans
+            and rides the artifact — a <a href="/parg" class="underline">PARG</a> feature; the
+            reporters below are the Ruby-tier surfaces over that wire
+            (<a href="/performance#recovery" class="underline">the full receipt</a>).
           </p>
         </div>
 
