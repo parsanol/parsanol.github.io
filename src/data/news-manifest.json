@@ -1,5 +1,111 @@
 [
   {
+    "id": "receipts-1-7-ahead",
+    "date": "2026-12-11T12:00:00Z",
+    "title": "The 1.7 receipts: ahead of tree-sitter on throughput, with the losses published",
+    "summary": "The artifact lane parses the JSON corpus at 0.545\u00d7 tree-sitter's cost per byte \u2014 1.83\u00d7 faster, closed from 37\u00d7 behind \u2014 while the ok-row recovery protocol, the token-width fast path (now the default), and an honest constrained-decoding head-to-head publish what parsanol loses too.",
+    "tags": [
+      "performance",
+      "benchmarks",
+      "recovery",
+      "incremental",
+      "constrained-decoding"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Every number below is a dated, reproducible receipt in parsanol-rs `benchmarks/sota/results/` \u2014 the harness, corpora, and corrupted cases are committed, and the losses publish with the same prominence as the wins. The full tables live on the Performance page."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Throughput: the race that started 37\u00d7 behind is won"
+      },
+      {
+        "type": "paragraph",
+        "text": "The artifact lane runs the JSON corpus at **0.0177 \u00b5s/byte \u2014 0.545\u00d7 tree-sitter's cost, 1.83\u00d7 faster** (paired re-bake 2026-12-03). Five receipted rounds closed the gap: the Scan campaign, dispatch-depth relaxation, Phase 0 pooled writes, DFA-routed loops, and the string-scan shape (quote-delimited rules emit one whole-string span instead of per-char children). Every round merged with byte-identical trees \u2014 the speed never changed the parse. ANTLR runs ~9\u00d7 and Lark ~15\u00d7 slower on the same corpus."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Recovery under the ok-row protocol"
+      },
+      {
+        "type": "paragraph",
+        "text": "The corrupted-JSON corpus, scored under the re-baselined protocol (clean parses count as recovered for everyone): **suffix coverage 97.3% vs tree-sitter's 95.6%**, diagnostics **\u00b114,202 bytes vs \u00b151,208** (ANTLR's DefaultErrorStrategy: \u00b116,231 \u2014 parsanol sits at or inside it on every paired case), truncation at \u00b11 byte. The disclosed loss: structure recall trails 97.2% vs 91.5% (the shape-wire's node density; owner-gated on the wrapper form). The receipts correct themselves in public \u2014 the \u00b124.7 KB diagnostic figure every receipt printed before 2026-12-03 was a scorer artifact, re-accounted and re-published."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Incremental: at parity, the tail disclosed"
+      },
+      {
+        "type": "paragraph",
+        "text": "The token-width fast path is the default since 1.7 (the owner's call on the receipt): edits inside one certified leaf take a single pool write. Keystroke medians now sit at tree-sitter's receipted medians \u2014 **12.6\u201314.7 \u00b5s vs 14.3 \u00b5s** on the 13 KB document, **88\u201390 \u00b5s vs 93 \u00b5s** on the 152 KB one \u2014 with zero tree divergence in every run. The honest column: boundary edits (16 and 30 of 200 steps) take the deep-splice path and still pay a repair premium; ANTLR and Lark have no old-tree reuse at all."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Constrained decoding: the honest head-to-head"
+      },
+      {
+        "type": "paragraph",
+        "text": "Against the FSM compilers on a 28-step JSON trajectory: parsanol's stateful SessionOracle emits a mask in **~1.3 ms/token at a 32k vocabulary where xgrammar takes 1.25 \u00b5s** \u2014 usable for small vocabularies, still behind per token at Llama scale, stated as measured. What no competitor has: the mask's grammar provenance is cryptographically pinned (the checksum verifies before the oracle builds), PARG states recursive capture-aware grammars their EBNF fragments cannot express, and the relaxed rollout re-masks through fresh oracle parses. The named successor lever is suffix-only candidate parsing \u2014 a parser resume mechanism that does not exist yet."
+      },
+      {
+        "type": "paragraph",
+        "text": "The language server `parsanol-lsp` is on crates.io (1.7.5) \u2014 parsanol parsing PARG over the engine's own grammar at ~147 ms with zero diagnostics. Performance: https://www.parsanol.org/performance \u00b7 the comparison: https://www.parsanol.org/feature-comparison"
+      }
+    ]
+  },
+  {
+    "id": "packed-artifacts",
+    "date": "2026-12-11T13:00:00Z",
+    "title": "Packed artifacts: the .pargc carrier",
+    "summary": "The checksummed artifact now ships packed \u2014 an 8-byte magic, a sha-256 over the exact bytes, a MessagePack index carrying the small envelope, and entry bodies decoded on first use. Load drops 87\u201393% on real artifacts; JSON stays loadable forever.",
+    "tags": [
+      "artifact",
+      "parg",
+      "release",
+      "ruby",
+      "wasm"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "A grammar compiles once into a checksummed artifact; that artifact can now ship as a **`.pargc` packed carrier** instead of JSON: the `PARGBIN1` magic, a sha-256 over the exact bytes, a MessagePack index holding the small envelope, and MessagePack body blocks decoded on first use. The same checksums, the same embedded tests, the same semantics hash \u2014 the trees are identical, pinned by the differential suite."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The numbers"
+      },
+      {
+        "type": "paragraph",
+        "text": "On the real pubid-grammar artifacts, load drops **87\u201393%** (the largest, 364 KB: **4.44 \u2192 0.32 ms of CPU**); load plus the first use of every entry still drops 31\u201337%. The trade is stated: a consumer that touches one entry pays the decode for that entry only."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The doors"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Ruby**: `Artifact.pack(json)` / `.from_bytes(bytes)` / `.load(path)` (the magic is sniffed, so a `.pargc` file loads through the same door) / `#to_pack` / `#packed?` / `#close`",
+          "**wasm**: `packArtifact` / `packedArtifactFromBytes` / `wasmParserFromPackedArtifact`, with `smallEnvelopeJson()` reading the index-only envelope",
+          "**The playbook**: a verified end-to-end recipe \u2014 pack, load back, parse identical trees, compare the semantics hash"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "JSON stays loadable forever \u2014 packing is a distribution choice, not a second contract. API reference: https://www.parsanol.org/api \u00b7 the recipe: https://www.parsanol.org/parg/playbook"
+      }
+    ]
+  },
+  {
     "id": "parg-announcement",
     "date": "2026-10-23T12:00:00Z",
     "title": "Announcing PARG \u2014 a language-independent grammar language with bindings on every runtime",

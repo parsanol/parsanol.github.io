@@ -124,15 +124,16 @@ $ bundle add parsanol</code></pre>
             <h4 class="font-medium text-blue-900 dark:text-blue-100 mb-2">Requirements</h4>
             <ul class="list-disc pl-5 text-blue-800 dark:text-blue-200 space-y-1 text-sm">
               <li>Ruby 3.2 or later</li>
-              <li>the current engine-linked line (<strong>1.5.x</strong> — <code>gem install parsanol</code> resolves to it); editions, checksums, the byte tier, and the freshness gates are all in</li>
+              <li>the current engine-linked line (<strong>1.7.x</strong> — <code>gem install parsanol</code> resolves to it; the current train is <code>1.7.4.0</code>, with <code>@parsanol/wasm 1.7.40</code> and PyPI <code>1.7.4.0</code> on the same engine); editions, checksums, the byte tier, the freshness gates, and the packed <code>.pargc</code> carrier are all in</li>
               <li>Prebuilt platform gem: nothing else — no Rust, no compilers</li>
               <li>Source gem fallback: Rust toolchain to compile the extension (or let the ffi tier / pure-Ruby engine serve you)</li>
             </ul>
             <p class="text-xs text-blue-700 dark:text-blue-300 mt-3">
               Historical floors: 1.3.112 introduced <code>edition</code> grammar headers,
               1.3.117 added <code>semantics_hash</code>, and 1.3.110/1.3.111 predate the
-              edition consolidation (yanked). The engine graduated to the <strong>1.5.x</strong>
-              engine-linked line (2026-11); artifacts carry <code>"edition": 2</code> — the
+              edition consolidation (yanked). The engine graduated to the <strong>1.x</strong>
+              engine-linked line (2026-11, at 1.5.0; the current line is 1.7.x); artifacts carry
+              <code>"edition": 2</code> — the
               removed edition-1 spellings are rejected with the recompile instruction, so pair
               artifacts with a current engine.
             </p>
