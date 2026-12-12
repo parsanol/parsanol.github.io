@@ -1,5 +1,47 @@
 [
   {
+    "id": "train-1-8-4",
+    "date": "2026-12-12T21:00:00Z",
+    "title": "The 1.8.4 train: the RFC 8785 gate runs native in every engine, and the fleet is whole again",
+    "summary": "The RFC 8785 canonical gate and reverse writer now run natively inside the Ruby engine's Magnus extension (the wasm tier has carried the C ABI path since 1.8.0), the token-width deep surgery keeps identity across chained deletions, and all four registries publish the same engine again.",
+    "tags": [
+      "release",
+      "canonical-json",
+      "rust",
+      "ruby",
+      "incremental"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Two commits rode engine 1.8.3 and 1.8.4, and for the first time today every registry publishes the same engine: crates.io `parsanol` and `parsanol-lsp` 1.8.4, RubyGems 1.8.4.0, npm `@parsanol/wasm`/`parsanol` 1.8.40, PyPI 1.8.4.0."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The canonical gate, native in Ruby"
+      },
+      {
+        "type": "paragraph",
+        "text": "The RFC 8785 (JCS) canonical gate and reverse writer \u2014 the crate-level canonical form from 1.8.1 \u2014 now run through the Ruby engine's Magnus extension: RFC 8785 canonical JSON and its sha256 computed natively, no round-trip through the interpreted key-sort path. These are internal doors (`_parg_canonical_json` / `_parg_canonical_sha256` on the native module); the gem's public API is unchanged, and the artifact contract needed no adjustment \u2014 the site's 46 artifacts load and replay identically on the new engine."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Identity across chained deletions (#917)"
+      },
+      {
+        "type": "paragraph",
+        "text": "The token-width fast path's deep surgery produced a divergent tree when consecutive boundary deletions chained \u2014 the exact zero-divergence guarantee the incremental suite exists for. Fixed and pinned; identity holds."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides the unified fleet: all 46 playground artifacts re-baked at 1.8.4.0 with **zero semantic drift** (`semantics_hash` stable across 1.8.1 to 1.8.4), every grammar's embedded tests replaying green through wasm 1.8.40 in Node. No new benchmark receipts have published; the Performance page stands."
+      }
+    ]
+  },
+  {
     "id": "train-1-8",
     "date": "2026-12-12T18:00:00Z",
     "title": "The 1.8 trains: the sealed artifact speaks normative ABNF and EBNF",
