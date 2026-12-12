@@ -1,52 +1,85 @@
 [
   {
-    "id": "train-1-7-5",
-    "date": "2026-12-12T10:00:00Z",
-    "title": "The 1.7.5 train: the sealed artifact speaks normative ABNF and EBNF",
-    "summary": "The Rust crate 1.7.5 renders a verified artifact as deterministic RFC 5234 ABNF or W3C EBNF text \u2014 checksum-pinned header, doc comments carried, loud rejections for unlowerable constructs \u2014 with the deep-derivation stack fix and apply_bindings on the C ABI riding along.",
+    "id": "train-1-8",
+    "date": "2026-12-12T18:00:00Z",
+    "title": "The 1.8 trains: the sealed artifact speaks normative ABNF and EBNF",
+    "summary": "Engine 1.8.0 renders a verified artifact as deterministic RFC 5234 ABNF or W3C EBNF text and crosses apply_bindings through the C ABI; 1.8.1 adds an RFC 8785 canonical writer and a bindings is_leaf fix; 1.8.2 lands the arena span probe, opt-in.",
     "tags": [
       "release",
       "parg",
       "artifact",
       "export",
-      "rust"
+      "rust",
+      "canonical-json"
     ],
     "featured": true,
     "content": [
       {
         "type": "paragraph",
-        "text": "The 1.7.5 train (crates.io `parsanol` and `parsanol-lsp` 1.7.5, RubyGems 1.7.5.0, npm `@parsanol/wasm` and `parsanol` 1.7.50, PyPI 1.7.5.0) ships three things:"
+        "text": "Three trains in a day (crates 1.8.0, 1.8.1, 1.8.2); the consumers ride as their own publishes land - crates.io and parsanol-lsp at 1.8.2, RubyGems 1.8.1.0 and npm `@parsanol/wasm`/`parsanol` 1.8.10 (engine 1.8.1), PyPI following at 1.8.0.0. The site pins the consistent pair, gem 1.8.1.0 + wasm 1.8.10."
       },
       {
         "type": "heading",
         "level": 2,
-        "text": "Normative text export (the Rust crate)"
+        "text": "Normative text export (1.8.0, the Rust crate)"
       },
       {
         "type": "paragraph",
-        "text": "`PargArtifact::export_text` renders a verified artifact as grammar text \u2014 **RFC 5234/7405 ABNF or W3C XML-notation EBNF** \u2014 as a pure function of the verified envelope: the same artifact bytes render byte-identical text. A header pins the artifact checksum, grammar name, version, and declared entries; the envelope's `##` doc comments travel as comment lines; the skip declaration appears in the rule list; atomic annotations carry. Constructs a context-free text cannot state (every predicate shape beyond negative-lookahead-before-a-char, `%p{...}` categories, non-ASCII folds, table-driven alternatives) are **rejected by name, never silently** \u2014 37 of the 49 conformance grammars export in both dialects, and the 12 rejections each name their construct. Packed and JSON artifacts render identically; the constrained-decoding exporter is untouched."
+        "text": "`PargArtifact::export_text` renders a verified artifact as grammar text - **RFC 5234/7405 ABNF or W3C XML-notation EBNF** - a pure function of the verified envelope: the same artifact bytes render byte-identical text. A header pins the artifact checksum, grammar name, version, and declared entries; `##` doc comments travel as comment lines; the skip declaration sits in the rule list; atomic annotations carry. Constructs a context-free text cannot state are rejected by name, never silently - 37 of the 49 conformance grammars export in both dialects, the 12 rejections each name their construct. Packed and JSON artifacts render identically; the constrained-decoding exporter is untouched. This door is crate-level: the Ruby CLI and wasm lanes carry the decoder targets only."
       },
       {
         "type": "heading",
         "level": 2,
-        "text": "Deep derivations on the engine's parser stack"
+        "text": "`apply_bindings` through the C ABI (1.8.0)"
       },
       {
         "type": "paragraph",
-        "text": "Windows main threads get 1 MiB, and the named-dispatch recursion's per-level frames outgrew that budget in 1.7.x \u2014 a deep EXPRESS schema killed the process with `STATUS_STACK_OVERFLOW` before any typed guard could fire. Deep derivations now run on the engine's own parser stack, sized below Rust's 2 MiB spawned-thread default on every target \u2014 the crash class is gone without shrinking the budget for everyone else."
+        "text": "The binding application step crosses the C ABI, so foreign embedders bind without re-implementing the preprocess vocabulary. The wasm and TypeScript wires are unchanged (1.8.10's .d.ts carries no new names)."
       },
       {
         "type": "heading",
         "level": 2,
-        "text": "`apply_bindings` through the C ABI"
+        "text": "RFC 8785 canonical writer + the is_leaf fix (1.8.1, the Rust crate)"
       },
       {
         "type": "paragraph",
-        "text": "The binding application step now crosses the C ABI, so foreign embedders can bind without re-implementing the preprocess vocabulary. The wasm and TypeScript tiers are unchanged on the wire (1.7.50's `.d.ts` carries no new names)."
+        "text": "A crate-level RFC 8785 (JCS) canonical form: a one-traversal canonical writer with the sha256 fed straight off it, handling JSON's number range per \u00a73.2.2.3 - and a real bug fix in binding application (`is_leaf` misjudged hash-valued captures). The gem's canonicalization is unchanged; loaders verified compatible across the corpus."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Arena container records + the O(1) span probe (1.8.2, opt-in)"
       },
       {
         "type": "paragraph",
-        "text": "The site rides the train: all 46 playground artifacts re-baked at 1.7.5.0 with **zero semantic drift** (`semantics_hash` stable across all of them), demos verified in the browser on wasm 1.7.50."
+        "text": "The design task recorded in the token-width fast path receipt (section 10: stored container spans so the probe jumps instead of iterating) lands: the arena records container spans, the incremental probe reads them O(1) - **opt-in via `PARG_CONTAINER_SPAN`, off by default** until the receipts say the totals want it. The receipts page stands unchanged: no new benchmark receipts have published for these trains yet."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides engine 1.8.1: all 46 playground artifacts re-baked with **zero semantic drift** (`semantics_hash` stable), and every grammar's embedded tests replay green through the shipped wasm 1.8.10 in Node - the cross-engine artifact contract holds across the 1.7 to 1.8 jump."
+      }
+    ]
+  },
+  {
+    "id": "train-1-7-5",
+    "date": "2026-12-12T10:00:00Z",
+    "title": "The 1.7.5 train: deep derivations run on the engine's own stack",
+    "summary": "Windows main threads get 1 MiB, and a deep EXPRESS schema killed the process with STATUS_STACK_OVERFLOW before any typed guard could fire. The 1.7.5 engine runs deep derivations on the engine's own parser stack; the crash class is gone. (The normative text export and the C-ABI bindings first posted under this train shipped in 1.8.0 - corrected.)",
+    "tags": [
+      "release",
+      "portable",
+      "windows",
+      "stack"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "The 1.7.5 engine carries one fix: `fix(portable)` #905 - deep derivations now run on the engine's own parser stack, sized below Rust's 2 MiB spawned-thread default on every target, so deep grammars parse where the native rule-recursion budget no longer fit a 1 MiB Windows main thread."
+      },
+      {
+        "type": "paragraph",
+        "text": "Correction (2026-12-12): this entry's first posting attributed the normative ABNF/EBNF text export and `apply_bindings` through the C ABI to this train - both are verified first-tagged `parsanol-lsp-v1.8.0` in the engine repository and are covered by the 1.8 entry. The site's train pin for 1.7.5 stood at 1.7.5.0 / wasm 1.7.50; the current pin is 1.8.1.0 / 1.8.10."
       }
     ]
   },

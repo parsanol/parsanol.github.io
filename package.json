@@ -15,7 +15,7 @@
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/vue": "^7.0.3",
     "@codemirror/lang-json": "^6.0.2",
-    "@parsanol/wasm": "1.7.50",
+    "@parsanol/wasm": "1.8.10",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.14",
     "codemirror": "^6.0.2",
