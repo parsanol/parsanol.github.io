@@ -464,8 +464,9 @@ const sections = [
         a new consumer class.
       </p>
       <p>
-        The export lane has a text half (the Rust crate, 1.8.0):
-        <code>PargArtifact::export_text(TextFormat)</code> renders the sealed artifact as
+        The export lane has a text half, on every tier since 1.8.5:
+        <code>Parsanol::PARG.export_text(envelope, format: "abnf" | "ebnf")</code> on Ruby,
+        <code>exportText</code> on wasm, <code>PargArtifact::export_text</code> on the crate — it renders the sealed artifact as
         normative <strong>RFC 5234/7405 ABNF</strong> or <strong>W3C XML-notation EBNF</strong> —
         deterministic (the same artifact bytes render byte-identical text), a header pinning
         the artifact checksum, grammar name, version, and declared entries, doc comments

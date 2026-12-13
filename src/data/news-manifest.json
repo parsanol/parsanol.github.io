@@ -1,5 +1,53 @@
 [
   {
+    "id": "train-1-8-5",
+    "date": "2026-12-13T09:00:00Z",
+    "title": "1.8.5: the normative text export is on every tier",
+    "summary": "The RFC 8785 ABNF/EBNF export that started crate-level now runs on the Ruby tier (Parsanol::PARG.export_text, through the Magnus extension) and the wasm tier (exportText) - byte-identical output per artifact, the RFC 8785 canonical doors public on the Ruby module, and the whole fleet back on one engine.",
+    "tags": [
+      "release",
+      "parg",
+      "export",
+      "abnf",
+      "ebnf",
+      "canonical-json"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.5 finishes what 1.8.0 started (#902): the normative grammar text of a sealed artifact - **RFC 5234/7405 ABNF or W3C XML-notation EBNF** - now renders on every tier. The fleet is whole again at one engine: crates.io and parsanol-lsp 1.8.5, RubyGems 1.8.5.0, npm `@parsanol/wasm`/`parsanol` 1.8.50, PyPI 1.8.5.0."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The doors"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Ruby**: `Parsanol::PARG.export_text(envelope_json, format: \"abnf\" | \"ebnf\")` - through the Magnus extension, natively",
+          "**wasm**: module-level `exportText(envelope_json, format)` on `@parsanol/wasm` 1.8.50",
+          "**Rust**: `PargArtifact::export_text(TextFormat)` / `export_text_envelope` (as shipped in 1.8.0)",
+          "**The CLI**: unchanged - `parg export` lowers to the decoders (xgrammar, llguidance); the text render is a library door"
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The RFC 8785 doors are public on Ruby"
+      },
+      {
+        "type": "paragraph",
+        "text": "`Parsanol::PARG.canonical_available?`, `.canonical_json(value)` (the JCS canonical form), and `.canonical_sha256(value)` now answer on the Ruby module, running natively - the canonical gate 1.8.4 installed internally becomes a public surface."
+      },
+      {
+        "type": "paragraph",
+        "text": "Verified before publication: the Ruby and wasm doors emit the same normative text for the same artifact (deterministic, checksum-pinned header - `; normative ABNF export of a sealed PARG artifact.`, grammar, version, entry), packed and JSON artifacts render identically, and all 46 playground artifacts re-baked at 1.8.5.0 replay their embedded tests green through wasm 1.8.50 in Node with **zero semantic drift**. The API reference documents the every-tier surface; the language tour and playbook now tell the full round trip - PN 3 imports ABNF/EBNF in, every tier renders a verified artifact back out."
+      }
+    ]
+  },
+  {
     "id": "train-1-8-4",
     "date": "2026-12-12T21:00:00Z",
     "title": "The 1.8.4 train: the RFC 8785 gate runs native in every engine, and the fleet is whole again",
