@@ -260,9 +260,12 @@ function stripNonMarkup(html) {
 
 function extractHrefs(html) {
   const hrefs = [];
-  const pattern = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
-  for (const match of html.matchAll(pattern)) {
-    const raw = match[1] ?? match[2] ?? match[3] ?? "";
+  const tagPattern = /<(?:a|link|area)\b([^>]*)>/gi;
+  const hrefPattern = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
+  for (const tagMatch of html.matchAll(tagPattern)) {
+    const hrefMatch = tagMatch[1].match(hrefPattern);
+    if (!hrefMatch) continue;
+    const raw = hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? "";
     hrefs.push(decodeEntities(raw.trim()));
   }
   return hrefs;
