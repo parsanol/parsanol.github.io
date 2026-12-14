@@ -21,7 +21,7 @@
         <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">The PARG artifact API</h2>
         <p class="text-gray-600 dark:text-gray-400 mb-6">
           The artifact is the product: one checksummed file that every tier loads. These are its
-          surfaces — signatures verified against the shipped 1.8.5 engines. The combinator
+          surfaces — signatures verified against the shipped 1.8.6 engines. The combinator
           sections below are the Ruby-tier DSL.
         </p>
 
@@ -60,7 +60,7 @@
             <h3 class="text-lg font-mono font-semibold text-gray-900 dark:text-white mb-3">The normative text export — every tier (1.8.5)</h3>
             <div class="text-sm text-gray-600 dark:text-gray-300 space-y-2">
               <p>The export lane's text half, one function per tier — <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">Parsanol::PARG.export_text(envelope_json, format: "abnf" | "ebnf")</code> on Ruby, module-level <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">exportText(envelope_json, format)</code> on wasm, <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">PargArtifact::export_text(TextFormat)</code> on the Rust crate, <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">exportText(envelopeJson, format)</code> on the npm <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parsanol</code> runtime (1.8.51) — renders a verified artifact as deterministic <strong>RFC 5234/7405 ABNF</strong> or <strong>W3C XML-notation EBNF</strong>: a pure function of the verified envelope, so the same artifact bytes render byte-identical text on every tier. The header pins the artifact checksum, grammar name, version, and declared entries; <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">##</code> doc comments travel as comment lines, the skip declaration sits in the rule list, atomic annotations carry. Constructs a context-free text cannot state are rejected by name, never silently. Packed and JSON artifacts render identically; the constrained-decoding exporter (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">--target xgrammar|llguidance</code> above) is untouched — the CLI's <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">export</code> still lowers to the decoders only.</p>
-              <p><strong>The RFC 8785 doors (Ruby, 1.8.5)</strong> — <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">Parsanol::PARG.canonical_available?</code>, <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">.canonical_json(value)</code> (RFC 8785/JCS canonical JSON), and <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">.canonical_sha256(value)</code> run natively through the Magnus extension on the Ruby tier.</p>
+              <p><strong>The RFC 8785 doors (Ruby, 1.8.5)</strong> <span class="text-yellow-600 dark:text-yellow-500">— note: on the 1.8.6.0 gem the native registration of <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">export_text</code> is missing and the call raises (1.8.5.0 works; wasm/TypeScript/crate doors unaffected — parsanol-rs#942)</span> — <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">Parsanol::PARG.canonical_available?</code>, <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">.canonical_json(value)</code> (RFC 8785/JCS canonical JSON), and <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">.canonical_sha256(value)</code> run natively through the Magnus extension on the Ruby tier.</p>
             </div>
           </div>
         </div>

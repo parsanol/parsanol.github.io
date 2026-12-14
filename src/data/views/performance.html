@@ -11,14 +11,17 @@
 
         <div class="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/40 rounded-xl p-5 mb-12">
           <p class="text-primary-900 dark:text-primary-200 font-medium">
-            The honesty clause, current edition: the raw-throughput race is <strong>won — 1.83×
-            ahead of tree-sitter's C automaton on the JSON corpus</strong>, closed from 37× behind at
-            the 1.5.1 baseline, and every step that closed it merged with byte-identical trees. The
-            losses kept at the top on purpose: the constrained-decoding mask costs
+            The honesty clause, current edition: the raw-throughput race is <strong>won — 1.6×
+            ahead of tree-sitter's C automaton in the 2026-12-14 head-to-head</strong> (the paired
+            12-03 re-bake read 1.83×; the gap clears the noise band either way), closed from 37×
+            behind at the 1.5.1 baseline with byte-identical trees at every step — the receipt
+            names it the reversal, and credits parsanol's engine rounds, not the competitor's
+            regression. The losses kept at the top on purpose: the constrained-decoding mask costs
             <strong>~1.3 ms/token at a 32k vocabulary vs xgrammar's 1.25 µs</strong> (usable for small
-            vocabularies, behind per token at Llama scale), recovery structure recall trails
-            tree-sitter by 5.7pp, and the incremental editor's boundary-edit tail still pays a
-            repair premium. A benchmark suite you can't lose in public can't be believed when it wins.
+            vocabularies, behind per token at Llama scale), and recovery structure recall trails
+            tree-sitter by 5.7pp. The incremental boundary tail — the long-standing disclosed
+            cost — collapsed this week: its repair walks now run 29–34 µs where they ran 735–935.
+            A benchmark suite you can't lose in public can't be believed when it wins.
           </p>
         </div>
 
@@ -36,32 +39,37 @@
                 <tr>
                   <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">engine</th>
                   <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">µs/byte</th>
-                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">vs tree-sitter</th>
+                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">vs parsanol VM</th>
                   <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">receipt</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">tree-sitter 0.25 (rust binding, C automaton)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0.031</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">1.00×</td><td class="px-4 py-3 text-right text-gray-500">2026-11-24, re-baked 12-03</td></tr>
-                <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol artifact lane (VM, the string-scan shape, 1.5.18+)</td><td class="px-4 py-3 text-right font-bold text-gray-900 dark:text-white">0.0177</td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">0.545× its cost on the paired re-bake — <strong>1.83× faster</strong></td><td class="px-4 py-3 text-right text-gray-500">2026-11-24, re-baked 12-03</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">parsanol interpreter lane (same shape change)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">≈4× (was 11.7×)</td><td class="px-4 py-3 text-right text-gray-500">2026-11-24</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Lark 1.3.1 LALR (python)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~15× slower</td><td class="px-4 py-3 text-right text-gray-500">2026-11-29 matrix</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">ANTLR 4.13.2</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~9× slower</td><td class="px-4 py-3 text-right text-gray-500">2026-11-29 matrix</td></tr>
+                <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol 1.8.6 VM (rust)</td><td class="px-4 py-3 text-right font-bold text-gray-900 dark:text-white">0.020</td><td class="px-4 py-3 text-right font-bold text-gray-900 dark:text-white">1.0×</td><td class="px-4 py-3 text-right text-gray-500">2026-12-14</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">tree-sitter 0.25 (rust binding, C automaton)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0.032</td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">1.6× slower than the VM</td><td class="px-4 py-3 text-right text-gray-500">2026-12-14</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">parsanol 1.8.6 interpreter (rust)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0.502</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">25× slower than the VM</td><td class="px-4 py-3 text-right text-gray-500">2026-12-14</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Lark 1.x LALR (python)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">3.528</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">178× slower</td><td class="px-4 py-3 text-right text-gray-500">2026-12-14</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">ANTLR 4.13.2 (python3 target)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">1.860</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">91× slower</td><td class="px-4 py-3 text-right text-gray-500">carried from 2026-11-15</td></tr>
               </tbody>
             </table>
           </div>
           <p class="text-gray-600 dark:text-gray-400">
-            The climb, one receipted round at a time from the 1.5.1 baseline (1.073 µs/byte — 37×
-            behind): the <strong>Scan campaign</strong> (bulk class-run kernels + scan-dispatch
-            inlining) 1.073 → 0.079; <strong>dispatch-depth relaxation</strong> (the charset merge
-            absorbing the per-char shape) 0.079 → 0.0599; <strong>Phase 0 pooled writes</strong>
-            (the packrat memo's multiply-xor hasher, cached interns, value-stack tail-store)
-            0.0599 → 0.0418 (1.35× behind); <strong>DFA-routed loops</strong> 0.0418 → 0.0372
-            (1.05× behind); and the <strong>string-scan shape</strong> — quote-delimited named rules
-            emit one whole-string span instead of per-char children, one escape-aware kernel scan
-            replacing ~18–45 ns/char dispatch — 0.0372 → <strong>0.0177 µs/byte, ahead of
-            tree-sitter</strong>, with the interpreter lane dropping 68% the same day. Every
-            interleaved A/B merged with byte-identical trees. And the output stays the differentiator:
-            a typed capture tree with spans, not a flat CST.
+            The reversal. The first receipt of this corpus (2026-11-15, parsanol 1.5.1) read the VM
+            at 1.073 µs/byte — <strong>37× behind</strong> tree-sitter's 0.029. The climb, one
+            receipted round at a time: the <strong>Scan campaign</strong> (bulk class-run kernels +
+            scan-dispatch inlining), the <strong>dispatch-depth relaxation</strong> and charset
+            merge, the <strong>DFA-routed loops</strong>, the <strong>string-scan shape</strong>
+            (quote-delimited rules emit one whole-string span, one escape-aware kernel scan
+            replacing ~18–45 ns/char dispatch), <strong>pooled writes and the tag-kind cache</strong>,
+            and the <strong>LR lane with the shift-preference default</strong>. Every round
+            interleaved-A/B'd with byte-identical trees. tree-sitter itself measured 0.029 → 0.032
+            across the same period — within its own noise; <strong>the reversal is parsanol's engine
+            work, not the competitor's regression</strong>. The paired 12-03 re-bake read the gap at
+            1.83× (0.0177 vs 0.031); the 12-14 head-to-head runs on the same loaded-host conditions
+            as the first receipt, and the min-of-N totals gap (8.9 vs 14.2 ms) stands far above the
+            noise band either way. Two carried caveats: tree-sitter parses a concrete syntax tree
+            (every token a node) while parsanol produces a typed AST from the grammar's rule
+            structure — the comparison understates parsanol's per-node work — and the ANTLR row is
+            carried forward from the first receipt.
           </p>
         </section>
 
@@ -90,6 +98,7 @@
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">diagnostic distance (mean, lower is better)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">±14,202 B</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±51,208 B</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±16,231 B / NA</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">paired on the 42 cases both report</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">±13,608 B</td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±16,231 B</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">diagnostic on truncation</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">±1 byte</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±1 byte</td><td class="px-4 py-3 text-right text-gray-400">—</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">peak RSS on the load leg (the published wheel)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">15.3–15.5 MB</td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">15.8–16.0 MB — parity</td></tr>
               </tbody>
             </table>
           </div>
@@ -114,43 +123,42 @@
         <section id="incremental" class="mb-12">
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Keystroke-scale incremental editing</h2>
           <p class="text-gray-600 dark:text-gray-400 mb-4">
-            200-keystroke edit traces, quiet-host bake receipted 2026-12-08, the token-width fast
-            path <strong>on by default since 1.7</strong> (the owner's call on the receipt; edits
-            strictly inside one certified leaf take a single pool write; <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">PARG_NO_TOKEN_FASTPATH</code> opts out):
+            200-keystroke edit traces, quiet-host lanes per the scoreboard refresh (2026-12-14):
+            the token-width fast path <strong>on by default since 1.7.3</strong> (edits strictly
+            inside one certified leaf take a single pool write; <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">PARG_NO_TOKEN_FASTPATH</code> opts out), and the boundary-edit steps' leaf table now shifts and repairs <strong>by binary search</strong> (#798 tranche c, engine 1.8.6):
           </p>
           <div class="card mb-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
               <thead class="bg-gray-50 dark:bg-gray-800">
                 <tr>
-                  <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">doc</th>
-                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">bytes</th>
-                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">parsanol p50 (fast path on / off)</th>
-                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">ts p50 (receipted)</th>
-                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">full-reparse floor</th>
+                  <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">lane</th>
+                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">parsanol p50</th>
+                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">ts p50</th>
+                  <th class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">identity</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc0</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">13,290</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">12.6–14.7 µs / 27.6–33.3 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">14.3 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">ANTLR 99.6 ms · Lark 14.3 ms</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">151,823</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">88–90 µs / 133–135 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">93 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">same floor (no old-tree reuse)</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc0 (13 KB) fast-path step — 184/200 edits</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">10.0–13.2 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~12 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 (152 KB) fast-path step — 170/200 edits</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">79–86 µs</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">79–87 µs — parity</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 incumbent steps after the binary-search table (1.8.6)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">repair walks 29–34 µs <span class="text-gray-400">(was 735–935)</span></td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
               </tbody>
             </table>
           </div>
           <p class="text-gray-600 dark:text-gray-400">
-            Tree identity held at <strong>zero divergence in twelve runs</strong> (and 800/800
-            keystrokes in the earlier suite) — every incremental step re-derives the tree the fresh
-            parse would have produced. The per-step medians now sit <strong>at tree-sitter's
-            receipted medians</strong> on both documents. The honest column: 16/200 (doc0) and
-            30/200 (doc3) steps are <em>boundary</em> edits the fast path refuses — whole-leaf
-            deletions that change the tree's shape — and those take the deep-splice path, whose
-            item-scoped repair still costs 4–8× the control's same steps even after three
-            receipted cheap fixes (1,155 → 906 µs p50 on doc3); the remaining premium is the probe
-            count, a recorded design task (stored container spans), and it is why the per-trace
-            <em>totals</em> only beat parsanol's own switch-off by 1.1–1.4× rather than the medians'
-            2.2×. ANTLR and Lark have no old-tree reuse at all — their keystroke floor is the full
-            re-parse. Two falsified levers from this suite are published too: the
-            candidate-neighbor rewrite (9/30 cross-check refusals — an old container can wrap fresh
-            content several levels down) and the span-probe cache (the cost is iteration, not
-            descents).
+            The dominant step on both traces is now <strong>at tree-sitter's band</strong>: doc0
+            inside/below the ~12 µs criterion, doc3 at parity. The long-standing disclosed cost —
+            the boundary-edit tail — <strong>collapsed</strong>: the 16/200 (doc0) and 30/200
+            (doc3) steps the fast path refuses (whole-leaf deletions that change the tree's shape)
+            take the incumbent deep-splice path, whose item-scoped repair walks dropped from
+            735–935 µs to <strong>29–34 µs</strong> once the leaf table shifted and repaired by
+            binary search — about 25× off that premium. Per-trace sums (every step, fast path on)
+            run <strong>1.3–1.4× (doc0) and 1.1–1.2× (doc3)</strong> over the switch-off build;
+            tree identity held at <strong>zero divergence across every trace and every receipted
+            build</strong> — byte-identical to a from-scratch parse on all 200 keystrokes, all four
+            documents. ANTLR and Lark have no old-tree reuse at all — their keystroke floor is the
+            full re-parse (receipted at 99.6 ms and 14.3 ms p50 on doc0). Two falsified levers from
+            this suite stay published: the candidate-neighbor rewrite (9/30 cross-check refusals)
+            and the span-probe cache (the cost is iteration, not descents).
           </p>
         </section>
 

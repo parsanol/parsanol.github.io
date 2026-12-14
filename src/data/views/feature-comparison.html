@@ -122,7 +122,7 @@
                 </tr>
                 <tr>
                   <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Incremental editing (spliced keystrokes, zero tree divergence — identity checked per step)</td>
-                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (p50 at ts's receipted medians; boundary-edit tail is the disclosed cost)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (p50 at ts's band on both docs; the boundary tail's repair walks collapsed 25× in 1.8.6)</td>
                   <td class="px-4 py-3 text-center text-green-600 dark:text-green-400 font-semibold">✓ (the category leader)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -238,15 +238,15 @@
               <div class="font-semibold mb-2 text-green-700 dark:text-green-400">tree-sitter wins</div>
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
                 <li>Structure recall on corrupted input: 97.2% vs 91.5% under the ok-row protocol — its named-node density emits every intermediate span; parsanol's shape wire draws capture-tree boundaries (the lever is owner-gated on the wrapper form)</li>
-                <li>Incremental totals: the per-step medians are now at parity (14.3 µs vs 12.6–14.7 µs on doc0), but the boundary-edit tail and the editor-integration ecosystem — the category it defined — stay its ground</li>
-                <li>Grammar load: 18.7 ms vs parsanol's 42.3 ms (parsanol's load <em>is</em> the checksummed verification)</li>
+                <li>Grammar load: 18.7 ms vs parsanol's 42.3 ms (parsanol's load <em>is</em> the checksummed verification) — and the editor-integration ecosystem, the category it defined</li>
+                <li>Per-trace incremental sums stay ahead on the shared harness — per-step medians are at parity (12 µs vs 10.0–13.2 µs on doc0, 79–87 µs both ways on doc3) and parsanol's boundary-tail repair walks collapsed 735–935 → 29–34 µs, but the totals race is tree-sitter's to lose</li>
                 <li>Constrained decoding per token: 1.25 µs at 128k vs parsanol's 6–8.6 ms (via xgrammar, its ecosystem neighbour)</li>
               </ul>
             </div>
             <div class="card">
               <div class="font-semibold mb-2 text-green-700 dark:text-green-400">parsanol wins</div>
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
-                <li>Raw throughput: 1.83× ahead of tree-sitter's C automaton on the JSON corpus (0.545× its cost, receipted 2026-12-03) — closed from 37× behind at the 1.5.1 baseline, every step with byte-identical trees; ~9× over ANTLR, ~15× over Lark</li>
+                <li>Raw throughput: 1.6× ahead of tree-sitter's C automaton in the 2026-12-14 head-to-head (0.020 vs 0.032 µs/byte) — closed from 37× behind at the 1.5.1 baseline, every round with byte-identical trees; on the same run, 91× over ANTLR's python target and 178× over Lark LALR</li>
                 <li>Recovery: suffix coverage 97.3% vs 95.6% (ANTLR 54.2%, Lark raises), diagnostics 3.6× closer than tree-sitter (±14.2 KB vs ±51.2 KB) and at-or-inside ANTLR on every paired case</li>
                 <li>Incremental identity: zero tree divergence across every receipted run — the tree is what a fresh parse would have produced, per step</li>
                 <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — with the per-token cost receipted as a loss</li>
@@ -259,8 +259,8 @@
             editor's wins). PARG optimizes <em>a grammar as verified data</em> — compiled once, distributed
             with integrity receipts, parsed identically wherever it lands, consumed by models, decoders,
             and the string side alike. The throughput race that started 37× behind is now won outright
-            (1.83× ahead, receipted), the incremental medians are at parity, and every step that got
-            there merged with byte-identical trees — the speed never changed the parse. Those are
+            (1.6× ahead in the newest head-to-head, receipted), the incremental medians are at parity
+            with the boundary tail collapsed, and every step that got there merged with byte-identical trees — the speed never changed the parse. Those are
             different products; the receipts say where each stands.
           </p>
         </section>
