@@ -108,6 +108,9 @@ jobs:
           PARSANOL_RUBY_DIR: ./parsanol-ruby
           PARSANOL_VERSION: ${{ steps.version.outputs.version }}
 
+      - name: Site conformance check
+        run: npm run check:conformance
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
