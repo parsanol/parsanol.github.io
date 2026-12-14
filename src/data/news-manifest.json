@@ -1,5 +1,56 @@
 [
   {
+    "id": "train-1-8-6-reversal",
+    "date": "2026-12-14T10:00:00Z",
+    "title": "The 1.8.6 receipt: the reversal is published \u2014 1.6x ahead of tree-sitter, the boundary tail collapsed",
+    "summary": "The new head-to-head receipt reads the JSON corpus with parsanol 1.6x faster than tree-sitter's C automaton (0.020 vs 0.032 us/byte) - closed from 37x behind at the 1.5.1 baseline - while the incremental boundary tail's repair walks drop 735-935 us to 29-34 us and the load-leg RSS hits parity with ANTLR. The site rides 1.8.6.",
+    "tags": [
+      "performance",
+      "benchmarks",
+      "throughput",
+      "incremental",
+      "release"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "The 2026-12-14 receipt (`2026-12-14-json-186.md`) re-runs the JSON head-to-head under the same conditions as the first one - and the scoreboard refresh names it: **the reversal**. The first receipt (2026-11-15, engine 1.5.1) read parsanol 1.073 us/byte, **37x behind** tree-sitter's 0.029. Engine 1.8.6 reads **0.020 us/byte vs tree-sitter's 0.032 - 1.6x faster** (min-of-15 totals 8.9 vs 14.2 ms). tree-sitter itself measured 0.029 to 0.032 across the same period - within its own noise; the receipt states plainly that the reversal is parsanol's engine work, not the competitor's regression."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The rounds that closed 37x behind into 1.6x ahead"
+      },
+      {
+        "type": "paragraph",
+        "text": "The Scan campaign (bulk class-run kernels + scan-dispatch inlining), the dispatch-depth relaxation and charset merge, the DFA-routed loops, the string-scan shape (quote-delimited rules as one table-driven span), pooled writes and the tag-kind cache, and the LR lane with the shift-preference default - every round interleaved-A/B'd with byte-identical trees. On the same run: 91x over ANTLR's python3 target and 178x over Lark LALR. Two carried caveats stand: tree-sitter parses a concrete syntax tree (every token a node) while parsanol produces a typed AST - the comparison understates parsanol's per-node work - and the ANTLR row is carried forward."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The boundary tail collapsed"
+      },
+      {
+        "type": "paragraph",
+        "text": "The incremental editor's long-standing disclosed cost - the boundary-edit steps the fast path refuses - dropped their repair walks from **735-935 us to 29-34 us** once the leaf table shifted and repaired by binary search (#798 tranche c, engine 1.8.6). The dominant keystroke step now sits at tree-sitter's band on both documents (doc0 10.0-13.2 us vs ~12; doc3 79-86 vs 79-87 - parity), tree identity held at zero divergence across every receipted build, and 1.8.6 also ships a reusable 64 MiB parser worker for the parse-many pattern."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The load leg, at parity"
+      },
+      {
+        "type": "paragraph",
+        "text": "Peak RSS on the load leg (the published wheel): **parsanol 15.3-15.5 MB vs ANTLR 15.8-16.0 MB - parity**, the criterion met."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides the unified 1.8.6 fleet (gem 1.8.6.0, wasm 1.8.60, pypi 1.8.6.0): all 46 playground artifacts re-baked with **zero semantic drift** and 46/46 embedded-test replays green through wasm 1.8.60 in Node. One honest note rides with it: on the 1.8.6.0 gem the native registration of the Ruby tier's `export_text` door is missing (1.8.5.0 works; wasm/TypeScript/crate unaffected) - filed as parsanol-rs#942. Performance: https://www.parsanol.org/performance"
+      }
+    ]
+  },
+  {
     "id": "train-1-8-5",
     "date": "2026-12-13T09:00:00Z",
     "title": "1.8.5: the normative text export is on every tier",
