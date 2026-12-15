@@ -1,5 +1,56 @@
 [
   {
+    "id": "train-1-8-8-trie-band",
+    "date": "2026-12-15T10:00:00Z",
+    "title": "The 1.8.7/1.8.8 trains: the trie mask bounds the 128k wall, the fast-path band crosses tree-sitter's median",
+    "summary": "The candidate-prefix quotient trie cuts the constrained-decoding mask's 128k wall 2.9-4.2x (6,000-8,600 -> ~2,040 us/token; 32k is a wash, honestly); the incremental fast-path band takes doc0 to 12.3 us median vs tree-sitter's re-receipted 12.5 and doc3 to 84.8 vs 84.4, with 0/800 identity failures; #798's L3 side table is measured out, not built.",
+    "tags": [
+      "release",
+      "performance",
+      "constrained-decoding",
+      "incremental",
+      "benchmarks"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.7 and 1.8.8 landed on 2026-12-14/15, and the unified fleet is at **1.8.8** (crates.io and parsanol-lsp 1.8.8, RubyGems 1.8.8.0, npm `@parsanol/wasm`/`parsanol` 1.8.80, PyPI 1.8.8.0). Three receipts and one close-out ride with them."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The mask trie (1.8.7): the Llama-scale wall drops 2.9-4.2x"
+      },
+      {
+        "type": "paragraph",
+        "text": "The 11-28 head-to-head named its successor lever: suffix-only candidate parsing. The 12-14 receipt bounds and builds the first half - a candidate-prefix quotient trie for `SessionOracle::mask_for` (edges are the grammar's own character classes; subtrees carry id-indexed bitmasks; one shared parse surface replaces the per-candidate re-derivation): **128k vocab mask 6,000-8,600 -> ~2,040 us/token (2.9-4.2x faster)** - now ~100x from llguidance and ~1,400x from xgrammar. The honest columns: **32k is a wash** (~1,580-2,240 on a loaded host vs the 1,270-1,340 receipted floor) - the cost there is ~12 live string-interior chains x ~40 probes, not vocabulary width; the <=75 us/token stretch box is **not met** (~20x at 32k); the real parser-resume mechanism remains unbuilt - the trie is the scaffolding it would ride. The wire is unchanged, byte-identical to the stateless oracle's under the new differential gates."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The fast-path band (1.8.7): at or below tree-sitter's median on every leg"
+      },
+      {
+        "type": "paragraph",
+        "text": "Deferred frame registration, scratch reuse, and a single-pass leaf shift took the incremental fast-path step to **doc0 12.3 us median (legs 11.4-12.7, was 17.5) vs tree-sitter's re-receipted 12.5**, and **doc3 84.8 (legs 84.0-85.0, was 97.4) vs 84.4** - 0/800 identity failures across the interleaved runs. The incumbent (boundary) steps now read ~330-360 us CPU p50, down from ~906 on 12-08 and 1,155 before the diet."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "#798 closes as measured-out"
+      },
+      {
+        "type": "paragraph",
+        "text": "The L3 identity side table the design brief asked for was **not built**: re-baselined first, its target had evaporated - the incumbent premium is ~20x smaller than when the design was written, the side table's ceiling is ~0.5-1.5% of an incumbent step, and the O(1)-read primitive it would build on measures as a wash. The receipt records the falsification. The LR routing-tail tranche also landed (1.8.7): the census moved into the lowering itself (2,559 rule sites, 115 grammars; the LR lane at 1,895; classic-refused 400 -> 387 via fixed-sequence regexes on the regex_syntax HIR and empty-Str lowering)."
+      },
+      {
+        "type": "paragraph",
+        "text": "One fix to report: the 1.8.6.0 gem's missing native registration of the Ruby `export_text` door (parsanol-rs#942) is fixed - verified working again on the shipped 1.8.8.0 gem. The site rides 1.8.8: all 46 playground artifacts re-baked with **zero semantic drift** and 46/46 embedded-test replays green through wasm 1.8.80. Performance: https://www.parsanol.org/performance"
+      }
+    ]
+  },
+  {
     "id": "train-1-8-6-reversal",
     "date": "2026-12-14T10:00:00Z",
     "title": "The 1.8.6 receipt: the reversal is published \u2014 1.6x ahead of tree-sitter, the boundary tail collapsed",

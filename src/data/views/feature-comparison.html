@@ -77,7 +77,7 @@
                 </tr>
                 <tr>
                   <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Constrained decoding: per-token mask throughput at Llama scale (compiled matchers)</td>
-                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">~ (receipted loss: ~6–8.6 ms/token at 128k vs xgrammar 1.25 µs)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">~ (receipted loss: ~2 ms/token at 128k after the 12-14 quotient trie — 2.9–4.2× better — vs xgrammar 1.4–3.9 µs; 32k a wash)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -122,7 +122,7 @@
                 </tr>
                 <tr>
                   <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Incremental editing (spliced keystrokes, zero tree divergence — identity checked per step)</td>
-                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (p50 at ts's band on both docs; the boundary tail's repair walks collapsed 25× in 1.8.6)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (1.8.7 band: p50 12.3 vs ts 12.5 µs doc0, 84.8 vs 84.4 doc3; incumbent steps ~330–360 µs, was 1,155)</td>
                   <td class="px-4 py-3 text-center text-green-600 dark:text-green-400 font-semibold">✓ (the category leader)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -239,7 +239,7 @@
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
                 <li>Structure recall on corrupted input: 97.2% vs 91.5% under the ok-row protocol — its named-node density emits every intermediate span; parsanol's shape wire draws capture-tree boundaries (the lever is owner-gated on the wrapper form)</li>
                 <li>Grammar load: 18.7 ms vs parsanol's 42.3 ms (parsanol's load <em>is</em> the checksummed verification) — and the editor-integration ecosystem, the category it defined</li>
-                <li>Per-trace incremental sums stay ahead on the shared harness — per-step medians are at parity (12 µs vs 10.0–13.2 µs on doc0, 79–87 µs both ways on doc3) and parsanol's boundary-tail repair walks collapsed 735–935 → 29–34 µs, but the totals race is tree-sitter's to lose</li>
+                <li>Per-trace incremental sums stay ahead on the shared harness — the per-step medians now sit at tree-sitter's re-receipted medians (12.3 vs 12.5 µs on doc0, 84.8 vs 84.4 on doc3) and the boundary tail collapsed twice (incumbent steps ~330–360 µs, was 1,155), but the totals race is tree-sitter's to lose</li>
                 <li>Constrained decoding per token: 1.25 µs at 128k vs parsanol's 6–8.6 ms (via xgrammar, its ecosystem neighbour)</li>
               </ul>
             </div>
@@ -249,7 +249,7 @@
                 <li>Raw throughput: 1.6× ahead of tree-sitter's C automaton in the 2026-12-14 head-to-head (0.020 vs 0.032 µs/byte) — closed from 37× behind at the 1.5.1 baseline, every round with byte-identical trees; on the same run, 91× over ANTLR's python target and 178× over Lark LALR</li>
                 <li>Recovery: suffix coverage 97.3% vs 95.6% (ANTLR 54.2%, Lark raises), diagnostics 3.6× closer than tree-sitter (±14.2 KB vs ±51.2 KB) and at-or-inside ANTLR on every paired case</li>
                 <li>Incremental identity: zero tree divergence across every receipted run — the tree is what a fresh parse would have produced, per step</li>
-                <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — with the per-token cost receipted as a loss</li>
+                <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — with the per-token cost receipted as a loss — narrowed 2.9–4.2× at 128k by the quotient-trie mask (1.8.7), honest at 32k</li>
                 <li>Everything in the matrix's top rows — the artifact contract no competitor has</li>
               </ul>
             </div>
