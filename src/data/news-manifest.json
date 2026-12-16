@@ -1,5 +1,66 @@
 [
   {
+    "id": "train-1-8-9-probe-frontier",
+    "date": "2026-12-15T18:00:00Z",
+    "title": "The 1.8.9 receipts: the mask box met, recall ahead of tree-sitter, the spikes gone",
+    "summary": "The probe-frontier round takes the constrained-decoding mask to 39 us/token at 32k (the <=75 us box met; 79 us at 128k), the shape_spans side channel lifts recovery recall to 97.5% vs tree-sitter's 97.2% with the v2 wire untouched, the memo diet collapses the incremental spikes (doc3 incumbent p95 3,443 -> 742 us), and the load lane re-bakes at ANTLR parity.",
+    "tags": [
+      "release",
+      "performance",
+      "constrained-decoding",
+      "recovery",
+      "incremental",
+      "benchmarks"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.9 landed on 2026-12-15 with four receipts and a public claim refresh, and the unified fleet is on it: crates.io `parsanol`/`parsanol-lsp` 1.8.9, RubyGems 1.8.9.0, npm `@parsanol/wasm`/`parsanol` 1.8.90, PyPI 1.8.9.0."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The constrained-decoding mask: the <=75 us box met"
+      },
+      {
+        "type": "paragraph",
+        "text": "The 12-14 trie receipt had left 32k at a wash and named the resume as the lever. The 12-15 decomposition found 99.3% of the step was 235 probes - **every step walked all 171 root trie children** because the case-insensitive literals (`(?i:true/false/null)`) fell through a blind `mark_eof_all` - and every fresh parser cleared the session cache. Two probe-side levers (an exact fixed-regex probe frontier: the HIR analysis decides the folded literals exactly, root-active children collapse 171 to ~24; and a warm session cache) took the mask to **39.12 us/token at 32k (~40-55x off the receipted floor - the <=75 us box met)** and **78.88 us at 128k (~48x; around the box)**. The honest columns: still **5.3x behind llguidance at 32k (7.38 us) and 3.8x at 128k** (xgrammar 1.17 / 1.54 us); the true parser-resume remains unbuilt; the wire is byte-identical to the stateless oracle."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Recovery recall: 97.5% vs tree-sitter's 97.2% - the 5.7pp loss closed"
+      },
+      {
+        "type": "paragraph",
+        "text": "The shape-contract decision: an **additive, opt-in side channel** - `parse_shape_recovering_with_spans` adds a `shape_spans` node table (exact extents, parent links) while the default v2 wire stays byte-identical (same envelope, same keys, same checksums). Recall went 91.5% to **97.5%** (the engine spans alone read 96.9%); suffix coverage 97.3% vs 95.6% and diagnostics +/-14,202 vs +/-51,208 stand."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The memo-side diet: the incremental spikes are gone"
+      },
+      {
+        "type": "paragraph",
+        "text": "Sliced frame compaction advanced on fast-path steps plus one piecewise leaf-table repair pass: doc3's incumbent step read p50 **314 -> 273 us** (p95 **3,443 -> 742 us**; sum 24.05 -> 10.40 ms, -57%); doc0's 114 -> 95 us (p95 455 -> 175); all-step sums -21-22% on both traces; identity 0 in all 12 runs."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The load lane re-baked with the packed carrier"
+      },
+      {
+        "type": "paragraph",
+        "text": "CPU load (the 1.8.8 wheel): **parsanol packed 12.3 ms / 17.4 MB** - at ANTLR parity (11.0 ms / 15.8 MB), 3.4x ahead of Lark (41.7 ms), behind tree-sitter's verification-free `require` (4.6 ms, no artifact, no checksum). The honest bound: packed-vs-JSON is a wash on the 9 KB artifact (12.3 vs 13.1 ms); the packed win is on real-size artifacts (364 KB: 4.44 -> 0.32 ms, -93%)."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.9: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.90. Performance: https://www.parsanol.org/performance"
+      }
+    ]
+  },
+  {
     "id": "train-1-8-8-trie-band",
     "date": "2026-12-15T10:00:00Z",
     "title": "The 1.8.7/1.8.8 trains: the trie mask bounds the 128k wall, the fast-path band crosses tree-sitter's median",

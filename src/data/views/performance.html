@@ -16,16 +16,15 @@
             12-03 re-bake read 1.83×; the gap clears the noise band either way), closed from 37×
             behind at the 1.5.1 baseline with byte-identical trees at every step — the receipt
             names it the reversal, and credits parsanol's engine rounds, not the competitor's
-            regression. The losses kept at the top on purpose: the constrained-decoding mask still
-            costs <strong>~1.6–2.2 ms/token at a 32k vocabulary vs xgrammar's ~1.25 µs</strong> —
-            the 12-14 quotient-trie cut the 128k Llama-scale wall 2.9–4.2× (6,000–8,600 → ~2,040
-            µs/token) but 32k is a wash and the parser-resume lever is unbuilt — and recovery
-            structure recall trails tree-sitter by 5.7pp. The incremental story turned: the
-            fast-path band now sits at or below tree-sitter's re-receipted median on every
-            interleaved leg (12.3 vs 12.5 µs on doc0; 84.8 vs 84.4 on doc3), and the
-            boundary-edit tail's incumbent steps fell to ~330–360 µs CPU p50 from 1,155 µs before
-            the diet — with #798's L3 side table measured out rather than built.
-            A benchmark suite you can't lose in public can't be believed when it wins.
+            regression. The losses kept at the top on purpose: the constrained-decoding mask is
+            now <strong>tens of µs per token (39 µs at 32k — the ≤75 µs box met — still 5.3× behind
+            llguidance's 7.4 µs and ~33× xgrammar's 1.2 µs; 79 µs at 128k)</strong>, and the load
+            lane trails tree-sitter's verification-free <code class="bg-white/60 dark:bg-black/20 px-1 rounded">require</code>
+            (12.3 vs 4.6 ms CPU — at ANTLR parity, with the checksum the price). Two long-standing
+            losses closed this week and are now receipts: structure recall went <strong>97.5% vs
+            tree-sitter's 97.2%</strong> (the v2 wire untouched — an opt-in <code class="bg-white/60 dark:bg-black/20 px-1 rounded">shape_spans</code>
+            side channel), and the incremental boundary tail's spikes are gone (doc3 incumbent p95
+            3,443 → 742 µs). A benchmark suite you can't lose in public can't be believed when it wins.
           </p>
         </div>
 
@@ -98,11 +97,11 @@
               </thead>
               <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">suffix coverage (higher is better)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">97.3%</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">95.6%</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">54.2% / NA — raises</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">structure recall (ok-row protocol)</td><td class="px-4 py-3 text-right text-yellow-600 dark:text-yellow-500 font-semibold">91.5%</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">97.2%</td><td class="px-4 py-3 text-right text-gray-400">not scored</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">structure recall (ok-row protocol; parsanol via the opt-in <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">shape_spans</code> side channel)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">97.5% <span class="text-gray-400">(was 91.5%)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">97.2%</td><td class="px-4 py-3 text-right text-gray-400">not scored</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">diagnostic distance (mean, lower is better)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">±14,202 B</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±51,208 B</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±16,231 B / NA</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">paired on the 42 cases both report</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">±13,608 B</td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±16,231 B</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">diagnostic on truncation</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">±1 byte</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">±1 byte</td><td class="px-4 py-3 text-right text-gray-400">—</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">peak RSS on the load leg (the published wheel)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">15.3–15.5 MB</td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">15.8–16.0 MB — parity</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">peak RSS on the load leg (1.8.8 wheel, receipt 2026-12-15)</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">17.4 MB <span class="text-gray-400">(packed; JSON 17.6)</span></td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">15.8 MB (ANTLR) — at parity</td></tr>
               </tbody>
             </table>
           </div>
@@ -110,16 +109,18 @@
             Three rows worth reading closely. <strong>Suffix coverage and diagnostics are held
             outright</strong>: parsanol's first error sits at or inside ANTLR's distance on every
             paired case, and 3.6× closer than tree-sitter's ERROR regions. <strong>Structure recall
-            trails by 5.7pp</strong> — tree-sitter's named-node density (every intermediate node
-            emitted as a span) versus parsanol's capture-tree shape; the remaining lever is
-            owner-gated on the shape-wire contract (member-level spans, a wrapper-form decision), so
-            it stays a disclosed loss, not a promise. And <strong>the receipts correct themselves in
-            public</strong>: the diagnostic figure every receipt printed before 2026-12-03 (±24.7 KB)
-            was a scorer artifact — clean parses of corrupted documents were scored as
-            |0 − site| — found, re-accounted under the reported-error rule, and re-published; the
-            corrected number is the one above. Lark stays NA by the matrix law: it raises on bad
-            input, and scoring a resume loop we'd have to write ourselves would be measuring our
-            own algorithm on someone else's puppet.
+            — the long-disclosed 5.7pp loss — closed 2026-12-15 with a shape-contract decision:
+            an additive, opt-in side channel</strong> (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parse_shape_recovering_with_spans</code>
+            adds a <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">shape_spans</code> node table — exact extents and parent
+            links — while the default v2 wire stays byte-identical: same envelope, same keys, same
+            checksums). Recall went 91.5% → <strong>97.5% vs tree-sitter's 97.2%</strong> (the engine
+            spans alone read 96.9%). And <strong>the receipts correct themselves in public</strong>:
+            the diagnostic figure every receipt printed before 2026-12-03 (±24.7 KB) was a scorer
+            artifact — clean parses of corrupted documents were scored as |0 − site| — found,
+            re-accounted under the reported-error rule, and re-published; the corrected number is
+            the one above. Lark stays NA by the matrix law: it raises on bad input, and scoring a
+            resume loop we'd have to write ourselves would be measuring our own algorithm on
+            someone else's puppet.
           </p>
         </section>
 
@@ -143,7 +144,8 @@
               <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc0 (13 KB) fast-path step — 184/200 edits (1.8.7 band)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">12.3 µs median, legs 11.4–12.7 <span class="text-gray-400">(was 17.5)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">12.5 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 (152 KB) fast-path step — 170/200 edits (1.8.7 band)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">84.8 µs median, legs 84.0–85.0 <span class="text-gray-400">(was 97.4)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">84.4 µs</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 incumbent (boundary) steps, CPU p50</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">~330–360 µs <span class="text-gray-400">(was ~906 on 12-08, 1,155 before)</span></td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 incumbent (boundary) steps — memo diet (1.8.9)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">273 µs p50 <span class="text-gray-400">(was 314 this bake · 906 on 12-08 · 1,155 before)</span></td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 incumbent p95 — the spikes (1.8.9)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">742 µs <span class="text-gray-400">(was 3,443)</span></td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
               </tbody>
             </table>
           </div>
@@ -151,20 +153,23 @@
             The dominant step on both traces is now <strong>at or below tree-sitter's
             re-receipted median</strong> on every interleaved leg, with <strong>0/800 identity
             failures</strong> across the band's runs. The long-standing disclosed cost — the
-            boundary-edit tail — <strong>collapsed twice</strong>: the 1.8.6 binary-search leaf
-            table took the repair walks 735–935 → 29–34 µs, and the incumbent step now reads
-            ~330–360 µs CPU p50 (was ~906 µs on 12-08, 1,155 before the diet) — which is why
-            <strong>#798's L3 identity side table was measured out and not built</strong>: its
-            target evaporated (the side table's ceiling is ~0.5–1.5% of an incumbent step, and the
-            O(1)-read primitive it would ride measures as a wash — the receipt says so). Per-trace
-            sums (every step, fast path on) run <strong>1.3–1.4× (doc0) and 1.1–1.2× (doc3)</strong>
-            over the switch-off build; tree identity held at <strong>zero divergence across every
-            trace and every receipted build</strong> — byte-identical to a from-scratch parse on
-            all 200 keystrokes, all four documents. ANTLR and Lark have no old-tree reuse at all —
-            their keystroke floor is the full re-parse (receipted at 99.6 ms and 14.3 ms p50 on
-            doc0). Falsified levers from this suite stay published: the candidate-neighbor rewrite
-            (9/30 cross-check refusals), the span-probe cache (the cost is iteration, not
-            descents), and the L3 side table.
+            boundary-edit tail — <strong>collapsed in three rounds</strong>: the 1.8.6
+            binary-search leaf table took the repair walks 735–935 → 29–34 µs; the incumbent step
+            fell to ~330–360 µs CPU p50; and the 1.8.9 memo-side diet (sliced frame compaction
+            advanced on fast-path steps + one piecewise leaf-table repair pass) cut the doc3
+            incumbent step to <strong>273 µs p50, p95 3,443 → 742 µs</strong> (sum 24.05 → 10.40
+            ms, −57%; doc0 incumbent 114 → 95 µs, p95 455 → 175) — all-step sums −21–22% on both
+            traces, identity 0 in all 12 runs. That is also why <strong>#798's L3 identity side
+            table was measured out and not built</strong>: its target evaporated (the side table's
+            ceiling is ~0.5–1.5% of an incumbent step, and the O(1)-read primitive it would ride
+            measures as a wash — the receipt says so). Per-trace sums (every step, fast path on)
+            run <strong>1.3–1.4× (doc0) and 1.1–1.2× (doc3)</strong> over the switch-off build;
+            tree identity held at <strong>zero divergence across every trace and every receipted
+            build</strong> — byte-identical to a from-scratch parse on all 200 keystrokes, all four
+            documents. ANTLR and Lark have no old-tree reuse at all — their keystroke floor is the
+            full re-parse (receipted at 99.6 ms and 14.3 ms p50 on doc0). Falsified levers from
+            this suite stay published: the candidate-neighbor rewrite (9/30 cross-check refusals),
+            the span-probe cache (the cost is iteration, not descents), and the L3 side table.
           </p>
         </section>
 
@@ -173,9 +178,9 @@
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Constrained decoding — the honest head-to-head</h2>
           <p class="text-gray-600 dark:text-gray-400 mb-4">
             Grammar-valid token masks from the checksummed artifact, measured against the FSM
-            compilers on a 28-step JSON trajectory. Two receipts: the 2026-11-28 head-to-head
-            (stateful emitter #743), and the 2026-12-14 candidate-prefix trie (#946 — the named
-            successor lever, built). Per-token mask cost, median:
+            compilers on a 28-step JSON trajectory. Three receipts: the 2026-11-28 head-to-head
+            (stateful emitter #743), the 2026-12-14 candidate-prefix trie (#946), and the
+            2026-12-15 probe-frontier round (#955 — the ≤75 µs box). Per-token mask cost, median:
           </p>
           <div class="card mb-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
@@ -188,30 +193,32 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">xgrammar</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.0–1.5</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.4–3.9</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">297–331 MB</td></tr>
-                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">llguidance 1.9.1</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">7.4–8.4</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">20.6–23.4</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">42–97 MB</td></tr>
-                <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol — quotient-trie SessionOracle (1.8.7)</td><td class="px-4 py-3 text-right font-bold text-yellow-600 dark:text-yellow-500">~1,580–2,240 <span class="text-gray-400">(loaded host — a wash)</span></td><td class="px-4 py-3 text-right font-bold text-yellow-600 dark:text-yellow-500">~2,040–2,060</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~60 MB</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">xgrammar</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.17</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.54</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">297–331 MB</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">llguidance 1.9.1</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">7.38</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">20.58</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">42–97 MB</td></tr>
+                <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol — probe-frontier SessionOracle (1.8.9)</td><td class="px-4 py-3 text-right font-bold text-yellow-600 dark:text-yellow-500">39.12 <span class="text-gray-400">(clean legs ~41)</span></td><td class="px-4 py-3 text-right font-bold text-yellow-600 dark:text-yellow-500">78.88 <span class="text-gray-400">(legs 43–78)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~60 MB</td></tr>
+                <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — quotient-trie SessionOracle (1.8.7)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~1,580–2,240 (a wash)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~2,040–2,060</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — stateful SessionOracle (11-29 receipted floor)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~1,270–1,340</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~6,000–8,600</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — the stateless ABI it replaced</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~28,000–32,000</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">300 s timeout</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">110–124 MB</td></tr>
               </tbody>
             </table>
           </div>
           <p class="text-gray-600 dark:text-gray-400 mb-4">
-            The loss, stated plainly, and the week's progress on it: the candidate-prefix quotient
-            trie — one shared parse surface replacing the per-candidate re-derivation, edges being
-            the grammar's own character classes, subtrees carrying id-indexed precomputed bitmasks
-            — <strong>cut the 128k Llama-scale wall 2.9–4.2×</strong> (6,000–8,600 → ~2,040
-            µs/token; now ~100× from llguidance and ~1,400× from xgrammar, was ~1,250×). The
-            honest columns: <strong>at 32k the trie is a wash</strong> (~1,580–2,240 on a loaded
-            host vs the 1,270–1,340 receipted floor) — the mask cost there is the ~12 live
-            string-interior chains × ~40 probes each, not vocabulary width; the ≤75 µs/token
-            stretch box is <strong>not met</strong> (~20× at 32k), and the named lever — a real
-            parser-resume (parse from the frontier's item set, not a masked re-derivation) — still
-            does not exist: the trie is the scaffolding it would ride. 32k stays usable for small
-            vocabularies, behind per token at Llama scale — and the wire is unchanged,
-            byte-identical to the stateless oracle's under the differential gates. Outlines is an
-            explicit NA cell: its mask step requires a live HF tokenizer object, so the
-            tokenizer-less harness is not expressible in its own feature set.
+            The loss, and the week that shrank it: the 12-14 quotient trie cut the 128k wall
+            2.9–4.2× (6,000–8,600 → ~2,040 µs); the 12-15 probe-frontier round then found the walk
+            was <strong>235 probes/step — every step walked all 171 root trie children</strong>
+            because the case-insensitive literals (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">(?i:true/false/null)</code>) fell
+            through a blind <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">mark_eof_all</code>, and every fresh parser
+            cleared the session cache. Two probe-side levers — an exact fixed-regex probe frontier
+            (a HIR analysis decides the folded literals exactly, giving the exact EOF byte set;
+            root-active children collapse 171 → ~24) and a warm session cache — took the mask to
+            <strong>39.12 µs/token at 32k (~40–55× off the receipted floor; the ≤75 µs box
+            MET)</strong> and <strong>78.88 µs at 128k (~48×; around the box)</strong>. The honest
+            columns: still <strong>5.3× behind llguidance at 32k (7.38 µs) and 3.8× at 128k</strong> —
+            xgrammar stays ~33× away (1.17 µs) — and the true parser-resume (parse from the
+            frontier's item set) remains unbuilt; the wire is unchanged, byte-identical to the
+            stateless oracle under the differential gates. Outlines is an explicit NA cell: its
+            mask step requires a live HF tokenizer object, so the tokenizer-less harness is not
+            expressible in its own feature set.
           </p>
           <div class="grid md:grid-cols-3 gap-4 not-prose mb-4">
             <div class="card">
@@ -254,15 +261,15 @@
             </div>
             <div class="card">
               <div class="font-semibold mb-2">The packed carrier</div>
-              <p class="text-sm text-gray-600 dark:text-gray-300">The <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">.pargc</code> build output drops artifact load <strong>87–93%</strong> (the 364 KB pubid artifact: 4.44 → 0.32 ms of CPU); load plus first use of every entry drops 31–37%. The trade is stated: bodies decode on first use, so a consumer that touches one entry pays less still. JSON stays loadable forever.</p>
+              <p class="text-sm text-gray-600 dark:text-gray-300">The <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">.pargc</code> build output drops artifact load <strong>87–93%</strong> (the 364 KB pubid artifact: 4.44 → 0.32 ms of CPU); load plus first use of every entry drops 31–37%. The trade is stated: bodies decode on first use, so a consumer that touches one entry pays less still. The 12-15 load-lane receipt adds the honest bound: on a 9 KB artifact the packed-vs-JSON A/B is a wash — the win is on real-size artifacts. JSON stays loadable forever.</p>
             </div>
             <div class="card">
               <div class="font-semibold mb-2">The per-parse caches</div>
               <p class="text-sm text-gray-600 dark:text-gray-300">Decoded entries and grammar analyses computed once for the parse-many pattern (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">PreparedGrammar</code>): <strong>7.5× on tiny-input parses</strong> — the setup/eval overhead that dominates small inputs, amortized.</p>
             </div>
             <div class="card">
-              <div class="font-semibold mb-2">Load and footprint, mid-field on purpose</div>
-              <p class="text-sm text-gray-600 dark:text-gray-300">Artifact load 42.3 ms / 23.7 MB peak RSS vs tree-sitter 18.7 ms / 42.8 MB, ANTLR 22.5 ms / 17.3 MB, Lark 59.4 ms / 25.6 MB (receipt 2026-11-29). The 42 ms <em>is</em> the checksummed provenance — the load is the verification, which no competitor performs at all.</p>
+              <div class="font-semibold mb-2">Load at ANTLR parity — the checksum is the price</div>
+              <p class="text-sm text-gray-600 dark:text-gray-300">CPU load (receipt 2026-12-15, the 1.8.8 wheel): <strong>parsanol packed 12.3 ms / 17.4 MB</strong> vs ANTLR 11.0 ms / 15.8 MB (parity), Lark 41.7 ms / 23.2 MB (3.4× behind parsanol), tree-sitter 4.6 ms / 42.8 MB (a bare <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">require</code> — no artifact, no checksum). The honest bound: packed-vs-JSON is a wash on this 9 KB artifact (12.3 vs 13.1 ms — the body is not the cost); the packed win is on real-size artifacts, in the card above. The load <em>is</em> the verification, which no competitor performs at all.</p>
             </div>
             <div class="card">
               <div class="font-semibold mb-2">The regression gate</div>
