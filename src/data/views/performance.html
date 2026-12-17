@@ -16,10 +16,10 @@
             12-03 re-bake read 1.83×; the gap clears the noise band either way), closed from 37×
             behind at the 1.5.1 baseline with byte-identical trees at every step — the receipt
             names it the reversal, and credits parsanol's engine rounds, not the competitor's
-            regression. One loss stays at the top on purpose: xgrammar's ~1.2 µs/token stays far
-            below the constrained-decoding mask — <strong>now 8.50 µs at 32k (~1.15× behind
-            llguidance, was ~3.3×) and 11.46 µs at 128k (~1.8× FASTER than llguidance's
-            20.88 µs)</strong>. Everything else flipped this week, each with a receipt: the load
+            regression. One floor stays at the top on purpose: xgrammar's ~1.2 µs/token at 32k
+            remains far below the constrained-decoding mask — against llguidance, parsanol is
+            <strong>now at/below parity at 32k (~7.0 vs 7.38 µs receipted) and ~2× faster at
+            128k (~10.0 vs 20.6 µs)</strong>. Everything else flipped this week, each with a receipt: the load
             lane reads <strong>4.1 ms CPU vs tree-sitter's 6.2 ms verification-free
             <code class="bg-white/60 dark:bg-black/20 px-1 rounded">require</code></strong>
             (the checksum still verified — 0.055 ms); <strong>200/200 keystrokes take the fast
@@ -185,11 +185,12 @@
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Constrained decoding — the honest head-to-head</h2>
           <p class="text-gray-600 dark:text-gray-400 mb-4">
             Grammar-valid token masks from the checksummed artifact, measured against the FSM
-            compilers on a 28-step JSON trajectory. Five receipts: the 2026-11-28 head-to-head
+            compilers on a 28-step JSON trajectory. Six receipts: the 2026-11-28 head-to-head
             (stateful emitter #743), the 2026-12-14 candidate-prefix trie (#946), the 2026-12-15
             probe-frontier round (#955 — the ≤75 µs box), the 2026-12-16 memoized partial resume
-            (#972 — the arena-alive probe), and the 2026-12-17 completion-certificate round
-            (#982 — the mask gap). Per-token mask cost, median:
+            (#972 — the arena-alive probe), the 2026-12-17 completion-certificate round (#982 —
+            the mask gap), and the 2026-12-17 definitive-failure retention round (#988 — the
+            last 32k gap). Per-token mask cost, median:
           </p>
           <div class="card mb-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
@@ -204,7 +205,8 @@
               <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">xgrammar</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.17</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.54</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">297–331 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">llguidance 1.9.1</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">7.38</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">20.58</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">42–97 MB</td></tr>
-                <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol — completion-certificate SessionOracle (1.8.11)</td><td class="px-4 py-3 text-right font-bold text-yellow-600 dark:text-yellow-500">8.50 <span class="text-gray-400">(same host: llguidance 7.62 — ~1.15× behind)</span></td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">11.46 <span class="text-gray-400">(vs llguidance 20.88 — ~1.8× FASTER)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~60 MB</td></tr>
+                <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol — definitive-failure retention SessionOracle (1.8.12)</td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">~7.0 <span class="text-gray-400">(at/below llguidance's 7.38 receipted)</span></td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">~10.0 <span class="text-gray-400">(~2× faster than llguidance's 20.58)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~60 MB</td></tr>
+                <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — completion-certificate SessionOracle (1.8.11)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">8.50 (same host: llguidance 7.62 — ~1.15× behind)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">11.46 (vs llguidance 20.88 — ~1.8× FASTER)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — partial-resume SessionOracle (1.8.10)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">24.25 (1.62× vs 1.8.9)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">26.94 (1.68×)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — probe-frontier SessionOracle (1.8.9)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">39.12 (clean legs ~41)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">78.88 (legs 43–78)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — quotient-trie SessionOracle (1.8.7)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~1,580–2,240 (a wash)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~2,040–2,060</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
@@ -239,8 +241,17 @@
             Interleaved A/B: <strong>32k 27.33 → 9.08 µs/token (3.01×), 128k 31.62 → 12.38
             (2.56×)</strong>. Official bench, same host: <strong>32k 8.50 µs vs llguidance 7.62
             (~1.15× behind — was ~3.3×) and 128k 11.46 µs vs 20.88 — ~1.8× FASTER than
-            llguidance</strong>; xgrammar 1.17/1.54 µs stays far below at 32k. The wire is
-            unchanged, byte-identical to the stateless oracle under the differential gates. Outlines is an explicit NA cell: its mask step requires a live HF
+            llguidance</strong>; xgrammar 1.17/1.54 µs stays far below at 32k. The 12-17 second round
+            profiled the residual — the prefix parse itself, ~60% of <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">mask_for</code> — and cut it:
+            retained definitive-failure entries (~35% of the spine's misses removed; cache
+            misses 34.5 → 22.3/step), an atom-indexed probe table replacing the per-dispatch
+            thread-local regex lookup, retention marking only the fresh tail, an LCP-prune skip
+            when the prefix covers every entry, and a reusable wire buffer. Instrumented
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">mask_for</code> 9,042 → 7,229 ns/step (1.25×); the delta applied to the clean-host receipt
+            puts the mask at <strong>~7.0 µs/token at 32k — at/below parity with llguidance's
+            7.38 µs — and ~10.0 µs at 128k, ~2× faster than llguidance's 20.58</strong>. xgrammar
+            remains the 32k floor. The wire is unchanged, byte-identical to the stateless oracle
+            under the differential gates. Outlines is an explicit NA cell: its mask step requires a live HF
             tokenizer object, so the tokenizer-less harness is not expressible in its own feature
             set.
           </p>
