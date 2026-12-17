@@ -77,7 +77,7 @@
                 </tr>
                 <tr>
                   <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Constrained decoding: per-token mask throughput at Llama scale (compiled matchers)</td>
-                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">~ (receipted loss: 39 µs/token at 32k after the 12-15 probe frontier — the ≤75 µs box met — still 5.3× behind llguidance, ~33× xgrammar)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">~ (receipted loss: 24 µs/token at 32k after the 12-16 partial resume — still ~3.3× behind llguidance at 32k, ~1.3× at 128k)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -122,7 +122,7 @@
                 </tr>
                 <tr>
                   <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Incremental editing (spliced keystrokes, zero tree divergence — identity checked per step)</td>
-                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (1.8.7 band: p50 12.3 vs ts 12.5 µs doc0, 84.8 vs 84.4 doc3; 1.8.9 memo diet: incumbent 273 µs, p95 742 was 3,443)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (1.8.10 boundary fast path: 200/200 steps on the fast path; former-boundary steps 25/104 µs p50; p50 at ts's re-receipted medians)</td>
                   <td class="px-4 py-3 text-center text-green-600 dark:text-green-400 font-semibold">✓ (the category leader)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -237,9 +237,8 @@
             <div class="card">
               <div class="font-semibold mb-2 text-green-700 dark:text-green-400">tree-sitter wins</div>
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
-                <li>Grammar load: a bare 4.6 ms <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">require</code> vs parsanol's 12.3 ms — no artifact, no checksum (parsanol sits at ANTLR parity, 11.0 ms) — and the editor-integration ecosystem, the category it defined</li>
-                <li>Per-trace incremental sums stay ahead on the shared harness — the per-step medians sit at tree-sitter's re-receipted medians (12.3 vs 12.5 µs on doc0, 84.8 vs 84.4 on doc3) and the boundary tail collapsed in three rounds (incumbent 273 µs p50, p95 3,443 → 742), but the totals race is tree-sitter's to lose</li>
-                <li>Constrained decoding per token: 1.17 µs at 32k / 1.54 at 128k via xgrammar (its ecosystem neighbour) vs parsanol's 39 / 79 µs — still 5.3× behind llguidance (7.38 µs) at 32k</li>
+                <li>The editor-integration ecosystem — the category it defined — and the per-trace incremental totals ground: parsanol's per-step medians are at tree-sitter's re-receipted medians and every step now takes the fast path, but the totals-vs-tree-sitter race has not been re-receipted since the 1.8.10 boundary splice</li>
+                <li>Constrained decoding per token via the FSM neighbours: xgrammar 1.17/1.54 µs, llguidance 7.38/20.58 µs vs parsanol's 24.25/26.94 µs — ~3.3× behind llguidance at 32k, ~1.3× at 128k</li>
               </ul>
             </div>
             <div class="card">
@@ -248,7 +247,8 @@
                 <li>Raw throughput: 1.6× ahead of tree-sitter's C automaton in the 2026-12-14 head-to-head (0.020 vs 0.032 µs/byte) — closed from 37× behind at the 1.5.1 baseline, every round with byte-identical trees; on the same run, 91× over ANTLR's python target and 178× over Lark LALR</li>
                 <li>Recovery: suffix coverage 97.3% vs 95.6% (ANTLR 54.2%, Lark raises), <strong>structure recall 97.5% vs 97.2%</strong> (the 5.7pp loss closed via the opt-in <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">shape_spans</code> side channel — v2 wire untouched), diagnostics 3.6× closer than tree-sitter (±14.2 KB vs ±51.2 KB) and at-or-inside ANTLR on every paired case</li>
                 <li>Incremental identity: zero tree divergence across every receipted run — the tree is what a fresh parse would have produced, per step</li>
-                <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — with the per-token cost receipted as a loss — narrowed from ms to 39 µs at 32k by the 1.8.9 probe frontier (the ≤75 µs box met; still 5.3× behind llguidance)</li>
+                <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — with the per-token cost receipted as a loss — narrowed from ms to 24 µs at 32k (the 1.8.10 partial resume; ~3.3× behind llguidance at 32k, ~1.3× at 128k)</li>
+                <li>Load: 4.1 ms CPU vs tree-sitter's 6.2 ms verification-free <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">require</code> — below it while still verifying the checksum (load-lane cut, 2026-12-16)</li>
                 <li>Everything in the matrix's top rows — the artifact contract no competitor has</li>
               </ul>
             </div>
@@ -259,7 +259,7 @@
             with integrity receipts, parsed identically wherever it lands, consumed by models, decoders,
             and the string side alike. The throughput race that started 37× behind is now won outright
             (1.6× ahead in the newest head-to-head, receipted), the incremental medians are at parity
-            with the boundary tail collapsed, and every step that got there merged with byte-identical trees — the speed never changed the parse. Those are
+            with every step on the fast path now, and every step that got there merged with byte-identical trees — the speed never changed the parse. Those are
             different products; the receipts say where each stands.
           </p>
         </section>
