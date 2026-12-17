@@ -1,5 +1,56 @@
 [
   {
+    "id": "train-1-8-10-resume-splice-load",
+    "date": "2026-12-17T10:00:00Z",
+    "title": "The 1.8.10 receipts: the partial-resume mask, the boundary splice, the load cut",
+    "summary": "The 1.8.10 train lands three receipts: the memoized partial resume takes the mask to 24 us/token at 32k and 27 us at 128k (~3.3x behind llguidance at 32k, ~1.3x at 128k), the boundary-edit fast path puts 200/200 keystrokes on the fast path (former-boundary steps 99 -> 25 us p50), and the load cut puts artifact load below tree-sitter's verification-free require (4.1 vs 6.2 ms CPU, checksum verified).",
+    "tags": [
+      "release",
+      "performance",
+      "constrained-decoding",
+      "incremental",
+      "benchmarks"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.10 landed on 2026-12-16 with three receipts and a scoreboard refresh; the unified fleet is on it: crates.io `parsanol`/`parsanol-lsp` 1.8.10, RubyGems 1.8.10.0, npm `@parsanol/wasm`/`parsanol` 1.8.100, PyPI 1.8.10.0."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The memoized partial resume (#972): the mask to 24 / 27 us"
+      },
+      {
+        "type": "paragraph",
+        "text": "The arena now stays alive across probes (checkpoint, not reset), pool-backed structural successes strictly below the boundary are retained, and a probe replays the prefix skeleton from the memo instead of walking from root - with the soundness catch measured in: a success whose derivation observed EOF is never cached (`ProbeState::eof_events`). Interleaved A/B: **32k 39.23 -> 24.25 us/token (1.62x)**, **128k 45.12 -> 26.94 us/token (1.68x)**. Against the field: **~3.3x behind llguidance at 32k (7.38 us) and ~1.3x at 128k (20.58 us)**; xgrammar 1.17/1.54 us. Wire byte-identical to the stateless oracle."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The boundary-edit fast path (#973): 200/200 steps"
+      },
+      {
+        "type": "paragraph",
+        "text": "The token-width fast path refused boundary edits; the item-level splice now handles them - a whole-leaf deletion or boundary insertion validates the repetition-body shape, read-marks provenance, and arena slot, then rebuilds the repetition array in place. **Every step on doc0-doc3 takes the fast path** (incumbent n=0; identity 0 across 12/12 interleaved runs, 2,400 steps): former-boundary steps read **99 -> 25 us p50 (doc0)** and **291 -> 104 us (doc3)**; all-step sums -8.2% and -11.3%."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The load-lane cut (#974): below tree-sitter's require"
+      },
+      {
+        "type": "paragraph",
+        "text": "`import parsanol` was 91% of the load - stdlib imports (`pathlib`, `typing`, `json`->`re`, `threading`). The cut (published as `parsanol==1.8.9.1` and in the 1.8.10 fleet) took it 9.03 -> 2.01 ms. The official harness on the published wheel: **parsanol-packed 4.1 ms CPU [4.1-4.7] vs tree-sitter 6.2 ms [6.2-12.5]** (a bare `require` - no artifact, no checksum), ANTLR 15.4, Lark 52.0, parsanol-json 4.5; RSS 16.9 -> 14.4 MB. **Below tree-sitter while still verifying the checksum** (the sha256 gate is 0.055 ms). The honest bound: packed-vs-JSON is a wash at the 9 KB artifact size."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.10: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.100. Performance: https://www.parsanol.org/performance"
+      }
+    ]
+  },
+  {
     "id": "train-1-8-9-probe-frontier",
     "date": "2026-12-15T18:00:00Z",
     "title": "The 1.8.9 receipts: the mask box met, recall ahead of tree-sitter, the spikes gone",
