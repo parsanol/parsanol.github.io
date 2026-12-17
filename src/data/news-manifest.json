@@ -1,5 +1,36 @@
 [
   {
+    "id": "train-1-8-12-mask-32k",
+    "date": "2026-12-18T10:00:00Z",
+    "title": "The 1.8.12 receipt: definitive-failure retention brings the mask to parity \u2014 ~7.0 us at 32k, ~2x faster than llguidance at 128k",
+    "summary": "The 1.8.12 train profiles the post-completion-certificate residual and cuts it: retained definitive-failure entries remove ~35% of the spine's misses, an atom-indexed probe table replaces the per-dispatch regex lookup, and the mask lands at ~7.0 us/token at 32k (at/below llguidance's 7.38) and ~10.0 us at 128k (~2x faster than llguidance's 20.58).",
+    "tags": [
+      "release",
+      "performance",
+      "constrained-decoding",
+      "benchmarks"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.12 landed on 2026-12-17 with the mask-32k receipt (`2026-12-17-constrain-mask-32k.md`, rs#988) and a scoreboard refresh. The fleet: crates.io `parsanol`/`parsanol-lsp` 1.8.13 (a release-plz re-release of the same engine), RubyGems 1.8.12.0, PyPI 1.8.12.0, npm `@parsanol/wasm` 1.8.130 (the site pins 1.8.120 - the same engine 1.8.12 as the gem) and `parsanol` 1.8.120."
+      },
+      {
+        "type": "paragraph",
+        "text": "The 12-17 completion-certificate round left the 32k mask at 8.50 us/token; its residual was the prefix parse itself (~60% of `mask_for`). This round cuts it: **retained definitive-failure entries** (~35% of the spine's misses removed; cache misses 34.5 -> 22.3/step), an **atom-indexed probe table** replacing the per-dispatch thread-local regex lookup, retention marking only the fresh tail, an LCP-prune skip when the prefix covers every entry, and a reusable wire buffer. Instrumented `mask_for` 9,042 -> 7,229 ns/step (1.25x); interleaved A/B wire-identical: 32k 12.29 -> 10.69 us/token (1.15x), 128k 16.21 -> 15.40 (1.05x)."
+      },
+      {
+        "type": "paragraph",
+        "text": "Applied to the clean-host receipt: **~7.0 us/token at 32k - at/below parity with llguidance's 7.38 us** (was ~1.15x behind at 1.8.11) - and **~10.0 us at 128k, ~2x faster than llguidance's 20.58**. xgrammar's 1.17/1.54 us remains the 32k floor. The mask wire stays byte-identical to the stateless oracle. The train also carries a parser fix: `StateMatch` returns the matched slice as its value (#995)."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.12: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.120. Performance: https://www.parsanol.org/performance"
+      }
+    ]
+  },
+  {
     "id": "train-1-8-11-mask-gap",
     "date": "2026-12-17T18:00:00Z",
     "title": "The 1.8.11 receipt: the completion-certificate mask closes the gap \u2014 8.5 us at 32k, faster than llguidance at 128k",
