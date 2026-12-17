@@ -1,5 +1,36 @@
 [
   {
+    "id": "train-1-8-11-mask-gap",
+    "date": "2026-12-17T18:00:00Z",
+    "title": "The 1.8.11 receipt: the completion-certificate mask closes the gap \u2014 8.5 us at 32k, faster than llguidance at 128k",
+    "summary": "The 1.8.11 train removes the probe parse from the mask trajectory: completion certificates turn 220 probes into 0, taking the mask to 8.50 us/token at 32k (~1.15x behind llguidance, was ~3.3x) and 11.46 us at 128k (~1.8x faster than llguidance's 20.88 us). The wire stays byte-identical.",
+    "tags": [
+      "release",
+      "performance",
+      "constrained-decoding",
+      "benchmarks"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.11 landed on 2026-12-17 with the mask-gap receipt (`2026-12-17-constrain-mask-gap.md`) and a scoreboard refresh; the unified fleet is on it: crates.io `parsanol`/`parsanol-lsp` 1.8.11, RubyGems 1.8.11.0, npm `@parsanol/wasm`/`parsanol` 1.8.110, PyPI 1.8.11.0."
+      },
+      {
+        "type": "paragraph",
+        "text": "The 12-16 partial resume left the mask at 24.25 us/token at 32k against llguidance's 7.38 (xgrammar 1.17). This round profiled the residual - 220 probes over the 28-step JSON trajectory, each re-running a probe parse for ~3-6 us - and removed the probe parse entirely with a **prefix-parse completion certificate**: the prefix parse records, per EOF observation, the ASCII bytes whose single-byte append completes a terminal past the boundary (`ProbeState::complete_ascii` / `complete_unknown`), so a depth-1 ASCII leaf is decided by set membership. **220 probes -> 0** on the trajectory (the string-interior quote resolved by a suffix rescan), plus an `Option::take` cache hand-off (probe construction 0.75 -> 0.36 us), a probe-only Entity unwrap, arena-alive retention from step 0, and a chunked `to_wire`."
+      },
+      {
+        "type": "paragraph",
+        "text": "Interleaved A/B (wire byte-identical every step, 5 legs): **32k 27.33 -> 9.08 us/token (3.01x)**, **128k 31.62 -> 12.38 us/token (2.56x)**. Official bench, same host: **32k 8.50 us vs llguidance 7.62 (~1.15x behind, was ~3.3x)**; **128k 11.46 us vs llguidance 20.88 - ~1.8x FASTER than llguidance**. xgrammar's ~1.2 us (receipted 1.17/1.54) remains the floor at 32k. The mask wire is unchanged, byte-identical to the stateless oracle under the differential gates."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.11: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.110. Performance: https://www.parsanol.org/performance"
+      }
+    ]
+  },
+  {
     "id": "train-1-8-10-resume-splice-load",
     "date": "2026-12-17T10:00:00Z",
     "title": "The 1.8.10 receipts: the partial-resume mask, the boundary splice, the load cut",
