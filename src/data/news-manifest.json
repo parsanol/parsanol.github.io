@@ -1,5 +1,45 @@
 [
   {
+    "id": "train-1-8-14-state-atoms",
+    "date": "2026-12-18T18:00:00Z",
+    "title": "The 1.8.13/1.8.14 trains: the portable core's state-atom surface grows",
+    "summary": "A language-surface pair: state-stack and counter atoms, StateCopy/StateEq zero-width atoms, and StateSwitch arm target ids in the portable core - plus the StateMatch slice fix. No new benchmark receipts; the site rides 1.8.14.1 / wasm 1.8.140.",
+    "tags": [
+      "release",
+      "parg",
+      "state-atoms",
+      "wasm"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.13 and 1.8.14 landed on 2026-12-17/18. The fleet: crates.io `parsanol`/`parsanol-lsp` 1.8.14, RubyGems 1.8.14.1, npm `@parsanol/wasm`/`parsanol` 1.8.140, PyPI 1.8.14.0. No new benchmark receipts ride these trains - the 12-17 mask-32k receipt stands as the latest."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The state-atom surface"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**State stack and counter atoms** (#994): `StatePush`/`StatePop` stack operations and `Counter` capture values join the portable core's runtime state atoms.",
+          "**StateSwitch arm atom ids** (#1003): the `StateSwitch` wire atoms now carry their resolved target atom ids (`arm_targets` / `default_target`, `serde(default)` for old artifacts), so a switch arm reaches capture-bearing rules that are never Named-wrapped; compaction and grammar analysis walk the target ids.",
+          "**StateCopy and StateEq** (#1001/#1002): new zero-width state atoms - `StateCopy {src, dst}` copies a slot value verbatim (an unset source fails without mutating) and `StateEq {slot, value}` is a text-slot equality predicate (wrong-kind/unset fails)."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "The wire/runtime scope is deliberate: these are portable-core atoms, and the PARG text frontend does not yet expose the new ones. The trains also carry the `StateMatch` slice fix (#995): the matched slice is returned as the StateMatch value."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.14.1: all 46 playground artifacts re-baked with zero semantic drift (the wire changes are additive and defaulted) and 46/46 embedded-test replays green through wasm 1.8.140. No performance pages changed - the receipts are unchanged."
+      }
+    ]
+  },
+  {
     "id": "train-1-8-12-mask-32k",
     "date": "2026-12-18T10:00:00Z",
     "title": "The 1.8.12 receipt: definitive-failure retention brings the mask to parity \u2014 ~7.0 us at 32k, ~2x faster than llguidance at 128k",
