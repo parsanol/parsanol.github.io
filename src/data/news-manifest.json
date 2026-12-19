@@ -1,5 +1,76 @@
 [
   {
+    "id": "train-1-8-15-18-surface",
+    "date": "2026-12-19T18:00:00Z",
+    "title": "The 1.8.15-1.8.18 trains: Unicode classes, lazy repetition, structured diagnostics, the state DSL, and a 1 MiB frontend compile",
+    "summary": "Four engine trains in two days: schema_version and lazy metadata on the artifact load path, Unicode classes and word boundaries, lazy repetition, structured parse diagnostics with rule paths, the PARG state DSL in the engine, and the frontend compile stack fix. No new benchmark receipts; the site rides 1.8.18.0 / wasm 1.8.180.",
+    "tags": [
+      "release",
+      "parg",
+      "features",
+      "wasm"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engines 1.8.15 through 1.8.18 landed on 2026-12-18/19. The fleet: crates.io `parsanol`/`parsanol-lsp` 1.8.18, RubyGems 1.8.18.0, npm `@parsanol/wasm`/`parsanol` 1.8.180, PyPI 1.8.18.0. No new benchmark receipts ride these trains - the 12-17 mask-32k receipt stands as the latest."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.8.15: the envelope and the load path"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**`schema_version`** (#1007): every PARG envelope now carries `schema_version: \"1.0.0\"`. Loaders treat absent/null as a legacy artifact, accept 1.x.y, and reject unsupported majors deterministically; the conformance corpus was re-baked.",
+          "**Snapshot-tier stack safety** (#1008): the incremental snapshot-tier derivation routes through the parser stack worker, so a deep derivation no longer overflows the caller's stack.",
+          "**Lazy metadata load** (#1009): the compile-time-only members (`lint`, `source`, `docs`, `tests`) stay raw at sealed-JSON load and become lazy body blocks in packed index format 2; `strip_metadata_with_lint_sidecar` emits the stripped runtime artifact plus the `parg.lint-meta` sidecar. On the sealed EXPRESS artifact this takes the load from 3.98 ms CPU to 2.97 ms (stripped JSON 1.90 ms, packed stripped 0.065 ms)."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.8.16: Unicode, lazy repetition, structured diagnostics"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Unicode classes** (#642): `\\w`/`\\d`/`\\s` shorthands, `%c{name}` named classes, `%p{...}` general categories, the `\\b`/`\\B` word-boundary predicate (`Atom::WordBoundary`), lookbehind categories and multi-class sets, and `%i`/`%s` case-fold controls; the bytecode VM executes `Lookbehind`.",
+          "**Lazy repetition** (#641): `*?x`, `1*?x`, `n*m?x`, `n?x`, `[? x ]` compile to the additive `Atom::LazyRepetition`, with the walker and the VM both backtracking per k = min, min+1, ... in enclosing-sequence context.",
+          "**Structured parse diagnostics** (#1010/#1023): `ParseDiagnostic {code, offset, line, column, expected, rule_path, message, severity}`; `PargArtifact::parse_diagnostic`, `PortableParser::structured_diagnostic`, and rule-path tracking in the walker and the VM."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.8.17: the state DSL"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Typed state slots, scoped frames, and conditional switch** (#644): the PARG state-machine DSL lands in the engine - typed slot declarations with defaults, `state { \u2026 }` scopes, `slot.key` map access, conditional switch arms, the `StateMapSet`/`StateMapMatch`/`StateMapEq`/`StateSwitchCond`/`StateSeed` atoms and `CaptureValue::Map`. State grammars route to the packrat walker; the VM declines them.",
+          "**Lint parity** (#639): order-dependent branch pairs are grouped per rule and reason, and word-boundary guarded keyword pairs are suppressed; the conformance corpus was re-baked.",
+          "**Ruby runtime revision 1.8.17.1** carries the metadata sidecar, lazy repetition, and capture ergonomics (duplicate-capture diagnostics with line/column, zero-width capture rules, capture paths)."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.8.18: the frontend compile stack fix"
+      },
+      {
+        "type": "paragraph",
+        "text": "The PARG frontend compiler's `walk_new` was one ~300-line match whose debug frame was ~10 KiB per recursion level - the EXPRESS grammar compile needed ~1.25 MiB of stack and overflowed the 1 MiB Windows main-thread stack (#1032). Splitting the per-kind bodies into small helpers (#1033) brought the minimum stack to ~512 KiB, with `tests/frontend_compile_stack.rs` pinning a 60-rule chain compile on a 1 MiB thread stack."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.18.0: all 46 playground artifacts re-baked at 1.8.18.0 and 46/46 embedded-test replays green through wasm 1.8.180 (225 tests). The new duplicate-capture rule (X7) required two source updates - `words.parg` drops the redundant `as word`, and `simple-xml.parg` names its rule `tag` with the class inlined, keeping the `{tag: \u2026}` tree shape. No performance pages changed - the receipts are unchanged."
+      }
+    ]
+  },
+  {
     "id": "train-1-8-14-state-atoms",
     "date": "2026-12-18T18:00:00Z",
     "title": "The 1.8.13/1.8.14 trains: the portable core's state-atom surface grows",

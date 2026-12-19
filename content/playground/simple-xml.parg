@@ -4,12 +4,11 @@
 grammar SimpleXml version "1.0.0" edition "v2" {
   ws = %x20 / %x09 / %x0A
   pq = *ws
-  nchar = %x41-5A / %x61-7A / %x30-39 / %x5F / %x2D
-  name = 1*nchar as tag
+  tag = 1*( %x41-5A / %x61-7A / %x30-39 / %x5F / %x2D )
   aqchar = %x01-21 / %x23-10FFFF
-  attr = pq name pq "=" pq %x22 *aqchar %x22
-  open = "<" name *attr pq ">"
-  close = "</" pq name pq ">"
+  attr = pq tag pq "=" pq %x22 *aqchar %x22
+  open = "<" tag *attr pq ">"
+  close = "</" pq tag pq ">"
   ## anything but "<": element text.
   tchar = %x01-3B / %x3D-10FFFF
   text = 1*tchar as text
