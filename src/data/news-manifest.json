@@ -1,5 +1,65 @@
 [
   {
+    "id": "antlr-grammars-v4-port-1-8-18-2",
+    "date": "2026-12-20T12:00:00Z",
+    "title": "The complete ANTLR grammars-v4 port: 552 deep PARG grammars, 552 sealed artifacts, 500 corpora \u2014 plus the 1.8.18.1/1.8.18.2 runtime revisions",
+    "summary": "parsanol/grammars#8 ports antlr/grammars-v4 (pinned 2026-12-18: 556 units across 422 language groups) to 552 PARG deep grammars with sealed artifacts, corpora, a coverage ledger, the ANTLR 4.13.2 reference oracle and converter tooling; the Semalume lite tier adds 729 tokenizer grammars. Ruby runtime 1.8.18.1 and 1.8.18.2 make nullable? an exact least fixed point and treat predicates as guards, not empty matches. The site rides 1.8.18.2 / wasm 1.8.180.",
+    "tags": [
+      "release",
+      "parg",
+      "grammars",
+      "antlr",
+      "wasm"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "The general-purpose grammar registry is [parsanol/grammars](https://github.com/parsanol/grammars). Its largest addition yet is the complete port of [antlr/grammars-v4](https://github.com/antlr/grammars-v4), pinned at `7f7aa9e10e45596fd3620718409fc998b3664ec7` (2026-12-18: 556 grammar units across 422 language groups) and merged as parsanol/grammars#8: **552 deep PARG grammars, 552 sealed artifacts and 500 corpora**. Four ids collide with the repo's hand-written flavors and are suffixed `_antlr` (`json_antlr`, `csv_antlr`, `toml_antlr`, `lua_antlr`); the canonical flavors keep their names. Two upstream-invalid units (`bcpl_ignore_bcpl`, `bcpl_ignore_bcpl_2` \u2014 ANTLR rejects them as mutually left-recursive) are tracked gaps, not shipped."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The port and its tooling"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**`tools/antlr/`** \u2014 the converter (`antlr_to_parg.py`, built on the ANTLR4 meta-grammar's generated Python parser), the batch driver (`batch.py`), the corpus builder (`build_corpora.py` + `run_examples.rb`), the ledger generator \u2014 and the ANTLR 4.13.2 reference oracle (`oracle/run_oracle.py`), run over 456/556 units and 3,528 examples for accept/reject comparison.",
+          "**Conversion rules** \u2014 parser rules and direct left recursion (the ANTLR 4 model), atomic lexer token rules, `-> skip` / `-> channel(HIDDEN)` as the PARG `skip = trivia` declaration, `%i` folds for case-insensitive grammars, skip-aware `EOF`, and surrogate-free character classes. Labels and element options are dropped; semantic predicates, embedded actions, lexer modes, token-level `~` sets and rule arguments are recorded in the per-unit report, never silently dropped.",
+          "**`coverage/`** \u2014 `ledger.json` + `ledger.md` (556 units: 552 compile ok, 2 upstream-invalid bcpl gaps, 2 unknown; tier, rule counts, kind, Semalume lite match) and `ANTLR-UPSTREAM.json` (sha256 of the 755 referenced `.g4` files).",
+          "**Honest numbers** \u2014 the port is a PEG grammar over ANTLR token-stream grammars: ordered choice replaces ANTLR adaptive prediction, and the dropped constructs are flagged per unit. 270 of 554 units accept at least one upstream example; 345 carry embedded tests."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "The same repository carries the **`lite/` tier**: 729 Semalume lite tokenizer grammars with appearance bindings, provenance manifests and external `.pgtest` suites, merged as parsanol/grammars#7."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Ruby runtime 1.8.18.1: exact nullability"
+      },
+      {
+        "type": "paragraph",
+        "text": "**parsanol-ruby 1.8.18.1** (#667/#669) replaces `nullable?`'s `first_set(node).include?(EPS)` approximation \u2014 which answered ANY + EPS for a ref inside a left-recursive cycle \u2014 with the exact least fixed point: the walk guards rule references already on the stack, and a ref in a cycle contributes false. A repetition or left-recursion suffix over a recursive rule no longer reads as nullable (`repetition body can match empty input` / `can match empty after the leading reference`), unblocking the grammars-v4 `tmg` and `sql/snowflake` units; a spec pins the tmg-shaped grammar."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Ruby runtime 1.8.18.2: predicates are guards, not empty matches"
+      },
+      {
+        "type": "paragraph",
+        "text": "**parsanol-ruby 1.8.18.2** (#672, fixing #671) corrects #667's exact `nullable?`: it marked `:pred` as nullable, so a branch ending in a predicate (EOF assertions, guards) read as empty-matching and the alternatives lint rejected the compiled grammar \u2014 the grammars-v4 `java`, `javadoc`, `smtlibv2`, `wat`, `sql/tsql`, `gherkin` and `creole` units hit it. Predicates fall back to the first-set convention; a branch ending in a predicate is not an empty-matching branch."
+      },
+      {
+        "type": "paragraph",
+        "text": "The engine stays at 1.8.18: crates.io `parsanol`/`parsanol-lsp` 1.8.18, npm `@parsanol/wasm`/`parsanol` 1.8.180, PyPI 1.8.18.0, RubyGems 1.8.18.2 \u2014 the ENGINE-COMPAT manifests ride parsanol-rs#1038/#1039. The site rides 1.8.18.2: all 46 playground artifacts re-baked (producer drift only, semantics unchanged) and 46/46 embedded-test replays green through wasm 1.8.180 (225 tests). No performance pages changed \u2014 the receipts are unchanged."
+      }
+    ]
+  },
+  {
     "id": "train-1-8-15-18-surface",
     "date": "2026-12-19T18:00:00Z",
     "title": "The 1.8.15-1.8.18 trains: Unicode classes, lazy repetition, structured diagnostics, the state DSL, and a 1 MiB frontend compile",
