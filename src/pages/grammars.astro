@@ -11,7 +11,7 @@ const upstreamCommit = '7f7aa9e'
 const stats = [
   { value: '552', label: 'deep PARG grammars', detail: 'ported from antlr/grammars-v4 (556 units, 422 language groups) and compiler-checked' },
   { value: '552', label: 'sealed artifacts', detail: 'sha256-checksummed envelopes that load on Ruby, Python, Rust and wasm' },
-  { value: '545', label: 'corpora', detail: '2,056 frozen accept/reject cases replayed on the native Rust engine and wasm' },
+  { value: '545', label: 'corpora', detail: '2,061 frozen accept/reject cases replayed on the native Rust engine and wasm' },
   { value: '729', label: 'lite grammars', detail: 'the Semalume tokenizer tier: appearance bindings, manifests and .pgtest suites' },
 ]
 
@@ -26,7 +26,7 @@ const contents = [
   },
   {
     title: 'Corpora and tests',
-    body: '545 corpora built from each unit\'s own examples/ and synthesized inputs, 458 embedded test { } blocks, 2,056 corpus cases. CI replays the embedded suites and the corpora through the native Rust engine and the wasm runtime on every change.',
+    body: '545 corpora built from each unit\'s own examples/ and synthesized inputs, 458 embedded test { } blocks, 2,061 corpus cases. CI replays the embedded suites and the corpora through the native Rust engine and the wasm runtime on every change.',
   },
   {
     title: 'ANTLR 4.13.2 reference oracle',
@@ -46,9 +46,9 @@ const ledgerNumbers = [
   { metric: 'grammars-v4 units', value: '556' },
   { metric: 'units compiled and shipped', value: '552' },
   { metric: 'units accepting at least one upstream example', value: '312 of 554' },
-  { metric: 'units with an accept test (examples + synthesized)', value: '505' },
+  { metric: 'units with an accept test (examples + synthesized)', value: '502' },
   { metric: 'units with an embedded test block', value: '458' },
-  { metric: 'corpora with cases', value: '539 (2,056 cases)' },
+  { metric: 'corpora with cases', value: '539 (2,061 cases)' },
   { metric: 'ANTLR oracle coverage', value: '456 units / 3,528 examples' },
   { metric: 'documented upstream-invalid or non-grammar gaps', value: '4' },
 ]
