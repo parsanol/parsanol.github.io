@@ -1,5 +1,52 @@
 [
   {
+    "id": "antlr-port-rebake-1-8-18-3",
+    "date": "2026-12-20T14:00:00Z",
+    "title": "The ANTLR port re-bake under 1.8.18.3: 312 of 554 units accept upstream examples, plus the 1.8.18.3 runtime revision",
+    "summary": "parsanol/grammars#26 re-bakes all 552 deep grammars, artifacts and corpora with the converter fixes from #16 (entry rule, hidden channels, explicit trivia, prefix ordering): 270 -> 312 units accept at least one upstream example. Ruby 1.8.18.3 makes the DuplicateCaptures lint opt-outable per file.",
+    "tags": [
+      "release",
+      "parg",
+      "grammars",
+      "antlr",
+      "ruby"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "[parsanol/grammars#26](https://github.com/parsanol/grammars/pull/26) re-bakes the ANTLR grammars-v4 port under **parsanol 1.8.18.3**: all 552 deep grammars reconverted with the converter state after #16, 552 sealed artifacts recompiled, 499 corpora rebuilt (1,795 cases: 1,047 accept / 748 reject), 347 embedded `test { }` blocks, ledger regenerated (compile ok 552, failed 2)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Measured effect"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Units accepting at least one upstream example: **270 -> 312** (+42, 100 units improved).",
+          "Eight units regressed (accepted before, reject now): `asn_asn`, `asn_asn_3gpp`, `cql3`, `html`, `mermaid`, `mps`, `vmf`, `xyz` \u2014 PEG ordered choice vs the explicit `[ trivia ]` prefix; tracked in [#9](https://github.com/parsanol/grammars/issues/9).",
+          "`php` became pathologically slow under the expanded trivia (its lexer's named channels include `Error : .`); its corpus is dropped from this re-bake.",
+          "Corpus/artifact checksum freeze: 506/506 corpora agree; the conformance pins move to 1.8.18.3."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Ruby runtime 1.8.18.3"
+      },
+      {
+        "type": "paragraph",
+        "text": "**parsanol-ruby 1.8.18.3** (#673/#674) adds a file-level opt-out for the DuplicateCaptures lint: a `# parg-lint: allow duplicate-captures` comment exempts a legacy grammar. The 94 Semalume lite grammars that trip the lint carry the comment (parsanol/grammars#20) and the lite tier rides 1.8.18.3. ENGINE-COMPAT follows via parsanol-rs#1043."
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.18.3: all 46 playground artifacts re-baked (producer drift only, semantics unchanged)."
+      }
+    ]
+  },
+  {
     "id": "antlr-grammars-v4-port-1-8-18-2",
     "date": "2026-12-20T12:00:00Z",
     "title": "The complete ANTLR grammars-v4 port: 552 deep PARG grammars, 552 sealed artifacts, 500 corpora \u2014 plus the 1.8.18.1/1.8.18.2 runtime revisions",
