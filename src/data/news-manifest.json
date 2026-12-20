@@ -1,5 +1,32 @@
 [
   {
+    "id": "antlr-port-accept-tests-27",
+    "date": "2026-12-20T15:00:00Z",
+    "title": "Accept tests for 193 more ANTLR grammar units: 505 of 552 deep grammars now carry an accept test",
+    "summary": "parsanol/grammars#27 adds tools/antlr/gen_tests.py \u2014 a grammar-directed test generator \u2014 and applies synthesized accept tests to 193 units that had none: 458 embedded test blocks, 545 corpora, 2,056 cases, 505 units with an accept test.",
+    "tags": [
+      "parg",
+      "grammars",
+      "antlr",
+      "tests"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "[parsanol/grammars#27](https://github.com/parsanol/grammars/pull/27) closes most of the \"no test\" gap: a new `tools/antlr/gen_tests.py` parses each PARG grammar and synthesizes candidate inputs by bounded derivation from the entry rule (alternatives, class/literal representatives, minimum repetitions, SCC fixpoint for left recursion), falling back on snippets and the unit's grammars-v4 examples, then checks candidates against the compiled artifact."
+      },
+      {
+        "type": "list",
+        "items": [
+          "193 units given an accept test: embedded `test { accept ... reject ... }` block, artifact recompiled with parsanol 1.8.18.3, corpus case added.",
+          "Units with an accept test: 313 -> 505 (of 552 deep grammars); embedded test blocks 347 -> 458; corpora 499 -> 545; cases 1,795 -> 2,056.",
+          "Still without an accept test: 47 \u2014 42 where no accepted input was found (grammar/translation dead ends), 4 rejected by the Ruby VM shadowed-alternative validation at test time (`sql_db2`, `sql_tsql`, `z_z`, `z_zoperator`), and `php` (its corpus was dropped in the re-bake)."
+        ]
+      }
+    ]
+  },
+  {
     "id": "antlr-port-rebake-1-8-18-3",
     "date": "2026-12-20T14:00:00Z",
     "title": "The ANTLR port re-bake under 1.8.18.3: 312 of 554 units accept upstream examples, plus the 1.8.18.3 runtime revision",
