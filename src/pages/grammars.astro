@@ -1,0 +1,199 @@
+---
+import Layout from '../layouts/Layout.astro'
+
+const repo = 'https://github.com/parsanol/grammars'
+const suggestUrl = 'https://github.com/parsanol/grammars/issues/new?template=grammar-proposal.yml'
+const ledgerUrl = `${repo}/blob/main/coverage/ledger.md`
+const benchmarkUrl = `${repo}/blob/main/benchmarks/antlr-port/results/2026-12-20-antlr-port.md`
+const oracleUrl = `${repo}/tree/main/tools/antlr/oracle`
+const upstreamCommit = '7f7aa9e'
+
+const stats = [
+  { value: '552', label: 'deep PARG grammars', detail: 'ported from antlr/grammars-v4 (556 units, 422 language groups) and compiler-checked' },
+  { value: '552', label: 'sealed artifacts', detail: 'sha256-checksummed envelopes that load on Ruby, Python, Rust and wasm' },
+  { value: '500', label: 'corpora', detail: '1,748 frozen accept/reject cases replayed on the native Rust engine and wasm' },
+  { value: '729', label: 'lite grammars', detail: 'the Semalume tokenizer tier: appearance bindings, manifests and .pgtest suites' },
+]
+
+const contents = [
+  {
+    title: 'Deep PARG grammars',
+    body: 'Every grammars-v4 unit converted through the ANTLR4 meta-grammar: parser rules, atomic lexer rules, skip = trivia from -> skip / channel(...), %i / %s case folding, direct left recursion, EOF assertions. One id per unit: java_java, sql_postgresql, cpp_cpp14, ...',
+  },
+  {
+    title: 'Sealed artifacts',
+    body: 'Each grammar compiled to a self-contained envelope with a checksum, a validated bake receipt, the edition-2 tree shape and the in-file tests travelling with it. One artifact, every runtime — no per-language parser generation.',
+  },
+  {
+    title: 'Corpora and tests',
+    body: '500 corpora built from each unit\'s own examples/, 350 embedded test { } blocks, 1,748 corpus cases. CI replays the embedded suites and the corpora through the native Rust engine and the wasm runtime on every change.',
+  },
+  {
+    title: 'ANTLR 4.13.2 reference oracle',
+    body: 'The real ANTLR tool runs the same examples for a reference accept/reject on 456 of 556 units (3,528 examples). Mismatches are recorded per unit — no silent claims of equivalence.',
+  },
+  {
+    title: 'Coverage ledger',
+    body: 'coverage/ledger.json and ledger.md: per-unit rule counts, tiers, compile status, Semalume lite coverage, acceptance counts and known gaps. coverage/ANTLR-UPSTREAM.json pins the sha256 of all 755 referenced .g4 files.',
+  },
+  {
+    title: 'Lite tier',
+    body: 'The Semalume lite/ collection: 729 tokenizer grammars with appearance bindings, provenance manifests and external .pgtest suites — the fast lane for syntax highlighting and tokenisation.',
+  },
+]
+
+const ledgerNumbers = [
+  { metric: 'grammars-v4 units', value: '556' },
+  { metric: 'units compiled and shipped', value: '552' },
+  { metric: 'units accepting at least one upstream example', value: '270 of 554' },
+  { metric: 'units with an embedded test block', value: '350' },
+  { metric: 'corpora with cases', value: '470 (1,748 cases)' },
+  { metric: 'ANTLR oracle coverage', value: '456 units / 3,528 examples' },
+  { metric: 'documented upstream-invalid or non-grammar gaps', value: '4' },
+]
+---
+
+<Layout
+  title="Grammar registry — Parsanol"
+  description="The parsanol/grammars registry: 552 deep PARG grammars ported from antlr/grammars-v4, sealed artifacts, corpora, the ANTLR 4.13.2 reference oracle, a coverage ledger, the 729-grammar lite tier — and a one-click way to suggest a new grammar."
+>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="mb-10">
+      <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-4">The grammar registry</h1>
+      <p class="text-lg text-gray-600 dark:text-gray-400 mb-6">
+        <a href={repo} class="text-primary-600 dark:text-primary-400 hover:underline">parsanol/grammars</a>
+        is the general-purpose PARG grammar registry: the complete port of
+        <a href="https://github.com/antlr/grammars-v4" class="text-primary-600 dark:text-primary-400 hover:underline">antlr/grammars-v4</a>
+        (pinned at <code>{upstreamCommit}</code>, 2026-12-18), the hand-written flavors
+        (JSON, CSV, INI, TOML, Lua, LML), and the 729-grammar Semalume <code>lite/</code> tier.
+        One grammar compiles to one sealed artifact that loads on every runtime.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href={suggestUrl} class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+          Suggest a new grammar
+        </a>
+        <a href={repo} class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+          Browse the registry on GitHub
+        </a>
+        <a href={ledgerUrl} class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+          Coverage ledger
+        </a>
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+      {stats.map((s) => (
+        <div class="card">
+          <div class="text-3xl font-bold text-primary-600 dark:text-primary-400">{s.value}</div>
+          <div class="font-semibold text-gray-900 dark:text-white mt-1">{s.label}</div>
+          <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">{s.detail}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="prose max-w-none dark:prose-invert">
+      <h2 id="whats-in-the-registry">What is in the registry</h2>
+      <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+        {contents.map((c) => (
+          <div class="card">
+            <div class="font-semibold mb-2">{c.title}</div>
+            <p class="text-sm text-gray-600 dark:text-gray-300">{c.body}</p>
+          </div>
+        ))}
+      </div>
+
+      <h2 id="why-parg">Why PARG</h2>
+      <ul>
+        <li>
+          <strong>One grammar, every runtime.</strong> A PARG grammar compiles once into a
+          sealed artifact envelope; the Ruby gem, the Python package, the Rust crate and the
+          TypeScript/wasm runtime all load the same JSON artifact — no per-language parser
+          generation, no runtime-specific grammar dialects.
+        </li>
+        <li>
+          <strong>PARG supports all of it.</strong> The language covers what general-purpose
+          grammars need: <code>skip = trivia</code> declarations, <code>atomic</code> lexer
+          rules, <code>%i</code>/<code>%s</code> case folding, ranges and classes, direct left
+          recursion (<code>expr</code> with the ANTLR 4 model), predicates and lookahead,
+          named captures (<code>as</code>), typed bindings, state atoms, edition-2 named trees
+          with spans.
+        </li>
+        <li>
+          <strong>Fast.</strong> On the 2026-12-20 receipt (15 units, 99 examples, 63 inputs
+          accepted by both parsers), PARG runs <strong>6.9× faster</strong> than the ANTLR
+          4.13.2 Python3 target at the median (<strong>8.4×</strong> on per-input minimums) —
+          678 KB/s vs 98 KB/s. That compares each toolchain's standard delivery path (PARG's
+          native Rust engine vs the generated Python parser), stated plainly in the
+          <a href={benchmarkUrl}>receipt and its caveats</a>.
+        </li>
+        <li>
+          <strong>Validated, inspectably.</strong> Every artifact carries a sha256 checksum,
+          a bake receipt and its embedded tests; CI compiles and tests all 552 deep grammars
+          on every change and replays the corpora through the Rust engine and wasm.
+        </li>
+      </ul>
+
+      <h2 id="use-a-grammar">Use a grammar</h2>
+      <pre><code>{`git clone https://github.com/parsanol/grammars
+cd grammars
+
+# run the grammar's embedded tests (lint + validity + tests)
+parsanol parg test grammars/java_java.parg
+
+# compile it to a sealed artifact
+parsanol parg compile grammars/java_java.parg -o java_java.json`}</code></pre>
+      <pre><code>{`require "parsanol"
+artifact = Parsanol::PARG::Artifact.load("java_java.json")
+artifact.parse("main", source)   # edition-2 tree, identical on every runtime`}</code></pre>
+      <p>
+        Grammars are named after their grammars-v4 directory path with <code>/</code>
+        flattened to <code>_</code> (<code>java_java</code>, <code>sql_postgresql</code>,
+        <code>cpp_cpp14</code>, <code>python_python2_7_18</code>, ...). The four ids that
+        collide with the hand-written flavors are suffixed <code>_antlr</code>
+        (<code>json_antlr</code>, <code>csv_antlr</code>, <code>toml_antlr</code>,
+        <code>lua_antlr</code>).
+      </p>
+
+      <h2 id="honest-coverage">Honest coverage</h2>
+      <p>
+        The port is a PEG grammar over ANTLR token-stream grammars. PEG ordered choice
+        replaces ANTLR adaptive prediction, and semantic predicates, embedded actions, lexer
+        modes and token-level <code>~</code> sets are recorded per unit in the conversion
+        report rather than silently dropped. The ledger says exactly where that lands:
+      </p>
+      <table>
+        <thead>
+          <tr><th>metric</th><th style="text-align: right">count</th></tr>
+        </thead>
+        <tbody>
+          {ledgerNumbers.map((row) => (
+            <tr><td>{row.metric}</td><td style="text-align: right">{row.value}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        The four non-shipped units are documented in the ledger: two <code>bcpl</code> units
+        are upstream-invalid (ANTLR rejects them as mutually left-recursive),
+        <code>_scripts/templates</code> is not a language, and <code>csharp_v6_CSharp</code>
+        is a case-insensitive id collision with an action-only preprocessor grammar. The
+        <a href={oracleUrl}>ANTLR oracle</a> records the reference accept/reject on the same
+        examples; every mismatch is tracked in the
+        <a href={ledgerUrl}>coverage ledger</a> and the registry's open issues.
+      </p>
+
+      <h2 id="suggest-a-grammar">Suggest a new grammar</h2>
+      <p>
+        Missing a language or format? Open a grammar proposal with the
+        <a href={suggestUrl}>Suggest a new grammar</a> form — pick the source (an
+        antlr/grammars-v4 grammar, a tree-sitter grammar, a specification, or a Semalume
+        lite grammar), link it, and attach a couple of example inputs. The form files an
+        issue in <code>parsanol/grammars</code> labelled <code>grammar-proposal</code>.
+      </p>
+      <p class="not-prose mt-4">
+        <a href={suggestUrl} class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+          Suggest a new grammar
+        </a>
+      </p>
+    </div>
+  </div>
+</Layout>
