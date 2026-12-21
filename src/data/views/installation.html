@@ -6,8 +6,8 @@
         <div class="mb-10 p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg">
           <p class="text-sm text-emerald-900 dark:text-emerald-100">
             <strong>Release policy:</strong> every engine update releases <strong>all runtimes
-            together</strong> — rs (crates.io + <code>@parsanol/wasm</code> + release binaries),
-            ruby (RubyGems), python (PyPI), and typescript (npm). The runtimes are one product:
+            together</strong> — rs (crates.io + release binaries),
+            ruby (RubyGems), python (PyPI), and typescript (npm <code>parsanol</code>). The runtimes are one product:
             when a grammar-language feature lands (editions, <code>glue</code>, brace bodies), it
             reaches every runtime in the same release train, so identical trees hold everywhere.
           </p>
@@ -124,7 +124,7 @@ $ bundle add parsanol</code></pre>
             <h4 class="font-medium text-blue-900 dark:text-blue-100 mb-2">Requirements</h4>
             <ul class="list-disc pl-5 text-blue-800 dark:text-blue-200 space-y-1 text-sm">
               <li>Ruby 3.2 or later</li>
-              <li>the current engine-linked line (<strong>1.8.x</strong> — <code>gem install parsanol</code> resolves to it; the current train is <code>1.8.18.3</code>, with <code>@parsanol/wasm 1.8.180</code> and PyPI <code>1.8.18.0</code> on the same engine — the whole fleet on one engine); editions, checksums, the byte tier, the freshness gates, and the packed <code>.pargc</code> carrier are all in</li>
+              <li>the current engine-linked line (<strong>1.8.x</strong> — <code>gem install parsanol</code> resolves to it; the current train is <code>1.8.18.4</code>, with npm <code>parsanol 1.8.181</code> and PyPI <code>1.8.18.0</code> on the same engine — the whole fleet on one engine); editions, checksums, the byte tier, the freshness gates, and the packed <code>.pargc</code> carrier are all in</li>
               <li>Prebuilt platform gem: nothing else — no Rust, no compilers</li>
               <li>Source gem fallback: Rust toolchain to compile the extension (or let the ffi tier / pure-Ruby engine serve you)</li>
             </ul>
@@ -152,11 +152,12 @@ $ bundle add parsanol</code></pre>
           <div class="card mb-6">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-4">NPM Package</h3>
             <p class="text-gray-600 dark:text-gray-300 mb-4">
-              The wasm engine ships as <code>@parsanol/wasm</code> — the same verified binary
+              The wasm engine ships in the <code>parsanol</code> npm package — its
+              <code>parsanol/browser</code> entry is the same verified binary
               the Rust and Ruby conformance suites validate (~1.4 MB). Parsing runs locally in
               the browser or in Node; nothing is uploaded.
             </p>
-            <pre><code>npm install @parsanol/wasm</code></pre>
+            <pre><code>npm install parsanol</code></pre>
           </div>
 
           <div class="card">
@@ -165,9 +166,9 @@ $ bundle add parsanol</code></pre>
               Instantiate the engine and load the compiled artifact — the sha256 checksum is
               verified before any parsing:
             </p>
-            <pre><code>import init, { PargArtifactJs } from "@parsanol/wasm";
+            <pre><code>import initialize, { PargArtifactJs } from "parsanol/browser";
 
-await init();
+await initialize();
 
 const parg = new PargArtifactJs(artifactJson);
 const bound = parg.parseAndBind("identifier", "iso 12345");

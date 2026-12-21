@@ -127,7 +127,7 @@ const TREE_LIMIT = 120_000
 
 async function initWasm() {
   if (PargArtifactJs) return
-  const mod: any = await import('@parsanol/wasm')
+  const mod: any = await import('parsanol/browser')
   await mod.default()
   PargArtifactJs = mod.PargArtifactJs
   wasmModule = mod
@@ -139,7 +139,7 @@ async function initWasm() {
 function compileAuthor() {
   if (!wasmModule) return
   try {
-    const artifact = JSON.parse(wasmModule.compileSource(authorSource.value))
+    const artifact = wasmModule.compileSource(authorSource.value)
     const entries: string[] = artifact.entries ? Object.keys(artifact.entries) : []
     const entry = artifact.default_entry || entries[0] || 'main'
     authorArtifactRaw.value = JSON.stringify(artifact)
@@ -646,7 +646,7 @@ onBeforeUnmount(() => {
     </details>
 
     <p class="text-xs text-gray-500 dark:text-gray-400">
-      The engine is the published <code>@parsanol/wasm</code> build (~1.4&nbsp;MB), the same
+      The engine is the published <code>parsanol</code> package — its <code>parsanol/browser</code> entry (~1.4&nbsp;MB), the same
       binary the Rust and Ruby conformance suites validate. Parsing runs locally; nothing is
       uploaded. Share links carry the grammar id and input, gzipped in the URL hash.
     </p>

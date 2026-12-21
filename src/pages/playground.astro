@@ -14,7 +14,7 @@ import Playground from '../islands/Playground.vue'
       Break the input on the <strong>Error recovery</strong> grammar and the engine reports the
       deepest failure position, keeps the partial tree, and — because that grammar declares a
       <code>resync</code> policy — shows the exact span it consumed so parsing could resume.
-      Every tree is produced by the same <code>@parsanol/wasm</code> binary that the Rust and
+      Every tree is produced by the same <code>parsanol/browser</code> wasm binary that the Rust and
       Ruby conformance suites validate, and the badge reports the artifact's embedded tests
       replayed on that binary.
     </p>
@@ -31,7 +31,7 @@ import Playground from '../islands/Playground.vue'
       </li>
       <li>
         Parsing, bindings application, the embedded self-test, and error recovery all run in
-        the wasm engine (~1.4&nbsp;MB, <code>@parsanol/wasm</code> 0.18.18). No network calls,
+        the wasm engine (~1.4&nbsp;MB, <code>parsanol/browser</code>). No network calls,
         no server-side parsing.
       </li>
       <li>

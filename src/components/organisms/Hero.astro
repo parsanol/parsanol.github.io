@@ -45,9 +45,9 @@ artifact = Parsanol::PARG::Artifact.load("demo.artifact.json")
 artifact.parse_and_bind("identifier", "iso 12345")
 # => { publisher: "iso", number: 12345 }`
 
-const demoTypeScript = `import init, { PargArtifactJs } from "@parsanol/wasm";
+const demoTypeScript = `import initialize, { PargArtifactJs } from "parsanol/browser";
 
-await init();
+await initialize();
 
 // Checksum verified on load
 const parg = new PargArtifactJs(demoArtifactJson);
