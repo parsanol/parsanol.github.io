@@ -31,9 +31,9 @@ test identifier {
 
 entry identifier: iso_identifier`
 
-const demoTypeScript = `import init, { PargArtifactJs } from "@parsanol/wasm";
+const demoTypeScript = `import initialize, { PargArtifactJs } from "parsanol/browser";
 
-await init();
+await initialize();
 
 // Checksum verified before any parsing
 const parg = new PargArtifactJs(artifactJson);
@@ -77,7 +77,7 @@ const lifecycle = [
   {
     step: '4',
     title: 'Consume',
-    body: 'Every runtime loads the same file, verifies the checksum, and parses identically: PargArtifact (Ruby), the parsanol-rs crate, PargArtifactJs (@parsanol/wasm), PargRuntime (TypeScript).',
+    body: 'Every runtime loads the same file, verifies the checksum, and parses identically: PargArtifact (Ruby), the parsanol-rs crate, PargArtifactJs (parsanol/browser), PargRuntime (TypeScript).',
   },
 ]
 
@@ -201,14 +201,14 @@ const features = [
       <p>
         The same artifact parses the same input on the Rust side
         (<code>PargArtifact</code>) and in the browser (<code>PargArtifactJs</code> from
-        <code>@parsanol/wasm</code>) — try the
+        <code>parsanol/browser</code>) — try the
         <a href="/playground">playground</a>, which runs the shipped wasm binary.
       </p>
 
       <h2>TypeScript, JavaScript, and the browser</h2>
       <p>
         The compiled artifact runs natively in TypeScript and JavaScript through
-        <code>@parsanol/wasm</code> — the published wasm build this site's playground runs.
+        <code>parsanol/browser</code> — the published wasm build this site's playground runs.
         Load it, and the checksum is verified before any parsing:
       </p>
       <div class="not-prose my-6 min-w-0">

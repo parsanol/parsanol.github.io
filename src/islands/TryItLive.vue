@@ -31,7 +31,7 @@ const TREE_LIMIT = 20_000
 
 async function initWasm() {
   if (PargArtifactJs) return
-  const mod: any = await import('@parsanol/wasm')
+  const mod: any = await import('parsanol/browser')
   await mod.default()
   PargArtifactJs = mod.PargArtifactJs
 }

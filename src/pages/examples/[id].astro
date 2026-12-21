@@ -243,10 +243,10 @@ const difficultyVariant = difficultyVariants[difficulty] ?? 'yellow'
       </p>
       <CodeBlock
         lang="typescript"
-        code={`import { initSync, PargArtifactJs } from "@parsanol/wasm";
+        code={`import initialize, { PargArtifactJs } from "parsanol/browser";
 
-// Browser: await init() — Node: initSync(readFileSync(wasmPath))
-initSync(readFileSync(wasmPath));
+// Browser: await initialize() — or pass your own wasm bytes or module
+await initialize();
 
 const artifact = new PargArtifactJs(artifactJson); // checksum verified on load
 
