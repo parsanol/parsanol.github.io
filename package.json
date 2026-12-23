@@ -20,7 +20,7 @@
     "astro": "^7.4.14",
     "codemirror": "^6.0.2",
     "marked": "^14.1.2",
-    "parsanol": "1.8.181",
+    "parsanol": "1.8.200",
     "prismjs": "^1.30.0",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.47"

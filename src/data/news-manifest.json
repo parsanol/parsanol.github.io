@@ -1,5 +1,63 @@
 [
   {
+    "id": "engine-1-8-19-1-8-20-trains",
+    "date": "2026-12-23T02:00:00Z",
+    "title": "The 1.8.19 and 1.8.20 trains: monotonic arena generation, the state-switch closure fix, the 14-wheel Python matrix and Ractor-safe runtimes",
+    "summary": "parsanol-rs 1.8.19 (monotonic arena generation across nested rollbacks, O(1) loop-DFA byte transitions, the value-free constrained session parse, the keystroke-step diet) and 1.8.20 (StateSwitch dispatch targets linked into the dependence closure). Ruby 1.8.20.7 (Ractor-safe FFI / PARG preprocess / batch decoder state), npm parsanol 1.8.200, PyPI 1.8.19.1 with the semalume-matching 14-wheel matrix.",
+    "tags": [
+      "release",
+      "engine",
+      "ruby",
+      "python",
+      "typescript",
+      "wasm"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The 1.8.19 engine"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Monotonic arena generation across nested rollbacks (#1037/#1046): the incremental first parse equals a fresh parse.",
+          "O(1) byte-transition lookup and a state cap in the loop-DFA determinizer (#1041).",
+          "Constrained decoding: the value-free session parse and a construction diet (#1040/#1051).",
+          "The incremental keystroke-step diet (#1052)."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The 1.8.20 engine"
+      },
+      {
+        "type": "paragraph",
+        "text": "StateSwitch/StateSwitchCond dispatch targets are linked into the dependence closure (#1056): a lookahead that evaluated a state-writing switch arm and rolled its capture state back could leave a dyn-cache entry that replayed a success without the arm's state write."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Runtimes"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Ruby 1.8.20.0 -> 1.8.20.7 (ruby#680): Ractor-safe FFI runtime state (#699), PARG preprocess (#691) and batch decoder (#700) state.",
+          "npm parsanol 1.8.200 (ts#170); the wasm tier ships in parsanol/browser.",
+          "PyPI 1.8.19.0 -> 1.8.19.1 (py#147/#149/#150): the semalume-matching 14-wheel matrix \u2014 manylinux2014 x6, musllinux_1_2 x4, macosx_11_0_universal2, win32/amd64/arm64. The 1.8.20.0 publish is pending a trusted-publisher renewal.",
+          "Known issue: the 1.8.20.5-.7 Ruby 4.1 platform binaries were built against 4.1.0-preview1 and do not load on 4.1.0-preview2 (parsanol-ruby#701); the 4.1 binary is withheld until a preview2-capable dock image exists."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "The site rides 1.8.20.7: all 46 playground artifacts re-baked (producer drift only, semantics unchanged)."
+      }
+    ]
+  },
+  {
     "id": "antlr-port-accept-tests-27",
     "date": "2026-12-20T15:00:00Z",
     "title": "Accept tests for 193 more ANTLR grammar units: 505 of 552 deep grammars now carry an accept test",
