@@ -9,10 +9,10 @@ const oracleUrl = `${repo}/tree/main/tools/antlr/oracle`
 const upstreamCommit = '7f7aa9e'
 
 const stats = [
-  { value: '552', label: 'deep PARG grammars', detail: 'ported from antlr/grammars-v4 (556 units, 422 language groups) and compiler-checked' },
-  { value: '552', label: 'sealed artifacts', detail: 'sha256-checksummed envelopes that load on Ruby, Python, Rust and wasm' },
-  { value: '545', label: 'corpora', detail: '2,061 frozen accept/reject cases replayed on the native Rust engine and wasm' },
-  { value: '729', label: 'lite grammars', detail: 'the Semalume tokenizer tier: appearance bindings, manifests and .pgtest suites' },
+  { value: '564', label: 'deep PARG grammars', detail: 'ported from antlr/grammars-v4 (556 ledger units) plus the hand-written flavors, compiler-checked' },
+  { value: '564', label: 'sealed artifacts', detail: 'sha256-checksummed envelopes that load on Ruby, Python, Rust and wasm' },
+  { value: '551', label: 'corpora', detail: '2,517 frozen accept/reject cases replayed on the native Rust engine and wasm' },
+  { value: '732', label: 'lite grammars', detail: 'the Semalume tokenizer tier: appearance bindings, manifests and .pgtest suites' },
 ]
 
 const contents = [
@@ -26,11 +26,11 @@ const contents = [
   },
   {
     title: 'Corpora and tests',
-    body: '545 corpora built from each unit\'s own examples/ and synthesized inputs, 458 embedded test { } blocks, 2,061 corpus cases. CI replays the embedded suites and the corpora through the native Rust engine and the wasm runtime on every change.',
+    body: '551 corpora built from each unit\'s own examples/ and synthesized inputs, 438 embedded test { } blocks, 2,517 corpus cases. CI replays the embedded suites and the corpora through the native Rust engine and the wasm runtime on every change.',
   },
   {
     title: 'ANTLR 4.13.2 reference oracle',
-    body: 'The real ANTLR tool runs the same examples for a reference accept/reject on 456 of 556 units (3,528 examples). Mismatches are recorded per unit — no silent claims of equivalence.',
+    body: 'The real ANTLR tool runs the same examples for a reference accept/reject on 455 of 556 ledger units (4,589 examples checked, 3,510 oracle-compared). Mismatches are recorded per unit — no silent claims of equivalence.',
   },
   {
     title: 'Coverage ledger',
@@ -38,25 +38,25 @@ const contents = [
   },
   {
     title: 'Lite tier',
-    body: 'The Semalume lite/ collection: 729 tokenizer grammars with appearance bindings, provenance manifests and external .pgtest suites — the fast lane for syntax highlighting and tokenisation.',
+    body: 'The Semalume lite/ collection: 732 tokenizer grammars with appearance bindings, provenance manifests and external .pgtest suites — the fast lane for syntax highlighting and tokenisation.',
   },
 ]
 
 const ledgerNumbers = [
   { metric: 'grammars-v4 units', value: '556' },
   { metric: 'units compiled and shipped', value: '552' },
-  { metric: 'units accepting at least one upstream example', value: '312 of 554' },
-  { metric: 'units with an accept test (examples + synthesized)', value: '502' },
-  { metric: 'units with an embedded test block', value: '458' },
-  { metric: 'corpora with cases', value: '539 (2,061 cases)' },
-  { metric: 'ANTLR oracle coverage', value: '456 units / 3,528 examples' },
+  { metric: 'units accepting at least one upstream example', value: '388 of 556' },
+  { metric: 'units with an accept test (examples + synthesized)', value: '516' },
+  { metric: 'units with an embedded test block', value: '438' },
+  { metric: 'corpora with cases', value: '551 (2,517 cases)' },
+  { metric: 'ANTLR oracle coverage', value: '455 units / 4,589 examples' },
   { metric: 'documented upstream-invalid or non-grammar gaps', value: '4' },
 ]
 ---
 
 <Layout
   title="Grammar registry — Parsanol"
-  description="The parsanol/grammars registry: 552 deep PARG grammars ported from antlr/grammars-v4, sealed artifacts, corpora, the ANTLR 4.13.2 reference oracle, a coverage ledger, the 729-grammar lite tier — and a one-click way to suggest a new grammar."
+  description="The parsanol/grammars registry: 564 deep PARG grammars ported from antlr/grammars-v4, sealed artifacts, corpora, the ANTLR 4.13.2 reference oracle, a coverage ledger, the 732-grammar lite tier — and a one-click way to suggest a new grammar."
 >
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <div class="mb-10">
@@ -66,7 +66,7 @@ const ledgerNumbers = [
         is the general-purpose PARG grammar registry: the complete port of
         <a href="https://github.com/antlr/grammars-v4" class="text-primary-600 dark:text-primary-400 hover:underline">antlr/grammars-v4</a>
         (pinned at <code>{upstreamCommit}</code>, 2026-12-18), the hand-written flavors
-        (JSON, CSV, INI, TOML, Lua, LML), and the 729-grammar Semalume <code>lite/</code> tier.
+        (JSON, CSV, INI, TOML, Lua, LML), and the 732-grammar Semalume <code>lite/</code> tier.
         One grammar compiles to one sealed artifact that loads on every runtime.
       </p>
       <div class="flex flex-wrap gap-3">
@@ -129,7 +129,7 @@ const ledgerNumbers = [
         </li>
         <li>
           <strong>Validated, inspectably.</strong> Every artifact carries a sha256 checksum,
-          a bake receipt and its embedded tests; CI compiles and tests all 552 deep grammars
+          a bake receipt and its embedded tests; CI compiles and tests all 564 deep grammars
           on every change and replays the corpora through the Rust engine and wasm.
         </li>
       </ul>
