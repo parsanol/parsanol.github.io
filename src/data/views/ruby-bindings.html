@@ -753,4 +753,54 @@ parser.parse_from_file('large.json', builder: builder)
           </div>
         </section>
 
-      
+        <!-- Ractor safety -->
+        <section id="ractor-safety" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Ractor safety: the Context architecture</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            Parsanol separates its state into two kinds, and the separation is what makes it Ractor-safe:
+            <strong>GLOBAL READ-ONLY content is shared</strong> (tables, registries, compiled regexes and the
+            DSL declarations are built once at load, frozen with
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">Ractor.make_shareable</code>, and read from
+            every Ractor), while <strong>CONTEXT information is not shared</strong> — caches, handles,
+            availability flags, memo tables and per-call derived state live in
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">Parsanol::Context.current</code>, one Context
+            per Ractor (and per Fiber), and cross a Ractor boundary only when that is explicitly useful and
+            safe. A frozen (shareable) object's lazy memos recompute instead of writing.
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code># Each Ractor reaches its own Context:
+ractor = Ractor.new { Parsanol::Context.current.symbol_cache }
+ractor.respond_to?(:value) ? ractor.value : ractor.take   # => {}
+
+# A PARG artifact made shareable parses from any Ractor:
+artifact = Parsanol::PARG::Artifact.load("demo.artifact.json")
+Ractor.make_shareable(artifact)
+Ractor.new(artifact) { |a| a.parse("identifier", "iso 12345") }</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">Parsanol::Context.current</code> exposes the
+            caches the library uses at runtime:
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parser_caches</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">symbol_cache</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">vm_caches</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">availability</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">ffi_state</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">batch_decoder_state</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">preprocess_operations</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">zero_copy_output_types</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">unsupported_warnings</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">native_expressible</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">first_sets</code> and
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">artifact_state</code> (per-artifact derived
+            state, weak-keyed on Ruby ≥ 3.3). The tree-transformation bindings context lives at
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">Parsanol::Transform::Context</code>.
+          </p>
+          <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+            <p class="text-blue-800 dark:text-blue-200 text-sm">
+              <strong>Note:</strong> the rule DSL defines methods from Procs, and Ruby binds such a method to
+              the Ractor that created the Proc — define a
+              <code class="bg-blue-100 dark:bg-blue-800 px-1 rounded">Parsanol::Parser</code> class inside the
+              Ractor that parses with it (or parse through a grammar handle, or through a PARG artifact).
+            </p>
+          </div>
+        </section>
