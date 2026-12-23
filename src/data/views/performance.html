@@ -17,13 +17,16 @@
             behind at the 1.5.1 baseline with byte-identical trees at every step — the receipt
             names it the reversal, and credits parsanol's engine rounds, not the competitor's
             regression. One floor stays at the top on purpose: xgrammar's ~1.2 µs/token at 32k
-            remains far below the constrained-decoding mask — against llguidance, parsanol is
-            <strong>now at/below parity at 32k (~7.0 vs 7.38 µs receipted) and ~2× faster at
-            128k (~10.0 vs 20.6 µs)</strong>. Everything else flipped this week, each with a receipt: the load
-            lane reads <strong>4.1 ms CPU vs tree-sitter's 6.2 ms verification-free
+            remains far below the constrained-decoding mask — against llguidance, the 2026-12-21
+            value-free round puts parsanol <strong>at roughly 6.2–6.3 µs/token at 32k (llguidance
+            7.38) and ~8.1 µs at 128k (llguidance 20.6)</strong>. Everything else flipped this
+            month, each with a receipt: the load lane reads <strong>4.1 ms CPU vs tree-sitter's
+            6.2 ms verification-free
             <code class="bg-white/60 dark:bg-black/20 px-1 rounded">require</code></strong>
             (the checksum still verified — 0.055 ms); <strong>200/200 keystrokes take the fast
-            path</strong> (the boundary-edit tail's former steps read 25 µs p50 on doc0, was 99);
+            path</strong> and the 2026-12-21 keystroke diet puts the all-step p50 at 14.5 µs on
+            doc0 (tree-sitter 13.9–15.4 — parity) and 77 µs on doc3 (tree-sitter 110.8–113.5 —
+            1.38–1.41× below);
             and structure recall went <strong>97.5% vs tree-sitter's 97.2%</strong> (the v2 wire
             untouched — an opt-in <code class="bg-white/60 dark:bg-black/20 px-1 rounded">shape_spans</code> side channel).
             A benchmark suite you can't lose in public can't be believed when it wins.
@@ -131,7 +134,7 @@
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Keystroke-scale incremental editing</h2>
           <p class="text-gray-600 dark:text-gray-400 mb-4">
             200-keystroke edit traces. The token-width fast path is <strong>on by default since
-            1.7.3</strong> (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">PARG_NO_TOKEN_FASTPATH</code> opts out); the 1.8.7 band took the dominant step below tree-sitter's re-receipted median; and the 1.8.10 boundary-edit fast path (the item-level splice, #973) extended it to the edits it used to refuse — <strong>200/200 steps on doc0–doc3 now take the fast path</strong>:
+            1.7.3</strong> (<code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">PARG_NO_TOKEN_FASTPATH</code> opts out); the 1.8.7 band took the dominant step below tree-sitter's re-receipted median; the 1.8.10 boundary-edit fast path (the item-level splice, #973) extended it to the edits it used to refuse — <strong>200/200 steps on doc0–doc3 now take the fast path</strong>; and the 1.8.20 keystroke diet (#1052) cut four O(document) maintenance passes out of every step — the sorted leaf-index prefix with a binary-searched span shift, the in-place input patch, deferred bound edits, and the leaf-table shift batch:
           </p>
           <div class="card mb-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
@@ -149,6 +152,8 @@
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc0 former-incumbent (boundary) steps — item-level splice (1.8.10)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">25 µs p50 <span class="text-gray-400">(was 99; p95 70, was 179; sum 0.51 ms, was 1.70)</span></td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 former-incumbent (boundary) steps — item-level splice (1.8.10)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">104 µs p50 <span class="text-gray-400">(was 291; p95 469, was 725; sum 5.57 ms, was 10.40)</span></td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">all-step sums (1.8.10, 200 steps each)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">4.59 ms (doc0, −8.2%) · 27.57 ms (doc3, −11.3%)</td><td class="px-4 py-3 text-right text-gray-400">—</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc0 (13 KB) all-step p50 — keystroke diet (1.8.20)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">14.5 µs <span class="text-gray-400">(was 17.0; sum 4.17 ms, was 4.55; −8.3%)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">13.9–15.4 µs → parity</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">doc3 (152 KB) all-step p50 — keystroke diet (1.8.20)</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">77 µs <span class="text-gray-400">(was 106; sum 25.60 ms, was 31.29; −18.2%)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">110.8–113.5 µs → 1.38–1.41× below</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">0</td></tr>
               </tbody>
             </table>
           </div>
@@ -165,7 +170,10 @@
             place — so <strong>every step on doc0–doc3 takes the fast path</strong> (incumbent
             n=0; identity 0 across 12/12 interleaved runs, 2,400 steps): the former-incumbent
             steps read <strong>99 → 25 µs (doc0) and 291 → 104 µs (doc3)</strong>, all-step sums
-            −8.2% and −11.3%. That is also why <strong>#798's L3 identity side table was measured
+            −8.2% and −11.3%. The 2026-12-21 keystroke diet then took the all-step p50 from
+            17.0 → 14.5 µs (doc0) and 106 → 77 µs (doc3), sums −8.3% and −18.2% (identity 0 in
+            12/12 runs, 2,400 steps) — doc3 now reads 1.38–1.41× below tree-sitter's same-host
+            110.8–113.5 µs p50, doc0 at parity (13.9–15.4 µs). That is also why <strong>#798's L3 identity side table was measured
             out and not built</strong>: its target evaporated (the side table's ceiling is
             ~0.5–1.5% of an incumbent step, and the O(1)-read primitive it would ride measures
             as a wash — the receipt says so). Per-trace sums (every step, fast path on) run
@@ -185,12 +193,13 @@
           <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Constrained decoding — the honest head-to-head</h2>
           <p class="text-gray-600 dark:text-gray-400 mb-4">
             Grammar-valid token masks from the checksummed artifact, measured against the FSM
-            compilers on a 28-step JSON trajectory. Six receipts: the 2026-11-28 head-to-head
+            compilers on a 28-step JSON trajectory. Seven receipts: the 2026-11-28 head-to-head
             (stateful emitter #743), the 2026-12-14 candidate-prefix trie (#946), the 2026-12-15
             probe-frontier round (#955 — the ≤75 µs box), the 2026-12-16 memoized partial resume
             (#972 — the arena-alive probe), the 2026-12-17 completion-certificate round (#982 —
-            the mask gap), and the 2026-12-17 definitive-failure retention round (#988 — the
-            last 32k gap). Per-token mask cost, median:
+            the mask gap), the 2026-12-17 definitive-failure retention round (#988 — the
+            last 32k gap), and the 2026-12-21 value-free session parse and parser-construction
+            diet (#1040 — the per-step AST-value and construction cost). Per-token mask cost, median:
           </p>
           <div class="card mb-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
@@ -206,6 +215,7 @@
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">xgrammar</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.17</td><td class="px-4 py-3 text-right text-green-600 dark:text-green-400 font-semibold">1.54</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">297–331 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">llguidance 1.9.1</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">7.38</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">20.58</td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">42–97 MB</td></tr>
                 <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol — definitive-failure retention SessionOracle (1.8.12)</td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">~7.0 <span class="text-gray-400">(at/below llguidance's 7.38 receipted)</span></td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">~10.0 <span class="text-gray-400">(~2× faster than llguidance's 20.58)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~60 MB</td></tr>
+                <tr class="bg-primary-50/50 dark:bg-primary-900/20"><td class="px-4 py-3 font-medium text-gray-900 dark:text-white">parsanol — value-free SessionOracle (1.8.20)</td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">~6.2–6.3 <span class="text-gray-400">(projected from the 12-21 delta; official bench 7.67 on the loaded host)</span></td><td class="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">~8.1 <span class="text-gray-400">(projected)</span></td><td class="px-4 py-3 text-right text-gray-800 dark:text-gray-200">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — completion-certificate SessionOracle (1.8.11)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">8.50 (same host: llguidance 7.62 — ~1.15× behind)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">11.46 (vs llguidance 20.88 — ~1.8× FASTER)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — partial-resume SessionOracle (1.8.10)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">24.25 (1.62× vs 1.8.9)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">26.94 (1.68×)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
                 <tr><td class="px-4 py-3 text-gray-500 dark:text-gray-400">parsanol — probe-frontier SessionOracle (1.8.9)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">39.12 (clean legs ~41)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">78.88 (legs 43–78)</td><td class="px-4 py-3 text-right text-gray-500 dark:text-gray-400">~60 MB</td></tr>
@@ -249,7 +259,22 @@
             when the prefix covers every entry, and a reusable wire buffer. Instrumented
             <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">mask_for</code> 9,042 → 7,229 ns/step (1.25×); the delta applied to the clean-host receipt
             puts the mask at <strong>~7.0 µs/token at 32k — at/below parity with llguidance's
-            7.38 µs — and ~10.0 µs at 128k, ~2× faster than llguidance's 20.58</strong>. xgrammar
+            7.38 µs — and ~10.0 µs at 128k, ~2× faster than llguidance's 20.58</strong>. The
+            2026-12-21 value-free session parse round (#1040, 1.8.20) then cut the per-step AST
+            construction: a leaf-certificate-gated
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">set_value_free</code> makes
+            composite atoms return nil without building values (no tagged arrays, no named hashes,
+            no capture-scope pushes), the boundary-ending success insert is skipped, the
+            per-step parser's default diagnostic vectors share one empty Arc, and the two
+            constructor O(atoms) passes are precomputed once per session. Interleaved A/B: 32k
+            8.90 → 8.17 µs/token (1.09×), 128k 11.75 → 9.69 (1.21×); the official bench's
+            parsanol cell 8.54 → 7.67 µs at 32k. Applied to the clean-host receipt that puts the
+            mask at <strong>~6.2–6.3 µs/token at 32k and ~8.1 µs at 128k</strong> — the wire
+            byte-identical at every step (zero byte differences across every leg × 28 steps ×
+            both vocab sizes). The remaining levers named by the receipt: an explicit
+            frontier/continuation resume or a derivative/automaton mask engine for the Rust core,
+            and (in parsanol-python) hoisting the per-call ctypes argtypes and avoiding the
+            prefix re-encode (~1.25 µs/token). xgrammar
             remains the 32k floor. The wire is unchanged, byte-identical to the stateless oracle
             under the differential gates. Outlines is an explicit NA cell: its mask step requires a live HF
             tokenizer object, so the tokenizer-less harness is not expressible in its own feature

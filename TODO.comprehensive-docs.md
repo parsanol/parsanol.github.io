@@ -1,5 +1,12 @@
 # TODO: Comprehensive Documentation Overhaul
 
+> **Re-baselined 2026-12-23.** This plan predates the Astro rewrite and the
+> PARG/artifact-era documentation. The site is now Astro
+> (`src/pages/*.astro` + `src/data/views/*.html`), and the Vue-specific
+> pages below (Phase 4) no longer exist. The current coverage ledger is the
+> website's open issues (parsanol/parsanol.github.io#156, #157) and
+> `TODO.renew-website.md`. Kept for history.
+
 ## Status: Phase 1-4 COMPLETED (2026-02-24)
 
 **Completed:**
