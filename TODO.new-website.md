@@ -1,5 +1,9 @@
 # TODO: Parsanol Documentation Website
 
+> **Superseded (re-baselined 2026-12-23).** The site shipped on Astro +
+> Tailwind (`src/pages/*.astro`, `src/data/views/*.html`), not the Vue 3 +
+> Vite stack planned below. Kept as the original plan.
+
 This document outlines the complete implementation plan for the Parsanol documentation
 website at parsanol.github.io.
 

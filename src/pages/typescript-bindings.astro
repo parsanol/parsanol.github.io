@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro'
+import PrevNext from '../components/PrevNext.astro'
+import DocsShell from '../components/DocsShell.astro'
+import content from '../data/views/typescript-bindings.html?raw'
+---
+<Layout title="TypeScript Bindings — Parsanol" description="The parsanol TypeScript runtime: npm install parsanol, the vendored wasm engine, checksummed PARG artifacts, parse + bind, provenance, recovery, the browser entry, and resource guards.">
+  <DocsShell showSections={['typescript']} content={content} />
+  <PrevNext />
+</Layout>

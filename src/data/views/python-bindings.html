@@ -1,0 +1,219 @@
+
+        <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-8">Python Bindings</h1>
+        <p class="text-lg text-gray-600 dark:text-gray-400 mb-12">
+          The Python runtime for <a href="/parg" class="underline">PARG artifacts</a> — checksummed
+          <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">parsanol-tree/v2</code>
+          envelopes that Ruby, Rust, WebAssembly, TypeScript, and Python all parse identically.
+          The engine is the real one: the package drives <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">libparsanol</code>
+          (the pure-portable C ABI cdylib, the same binary the Ruby ffi tier ships) via
+          <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">ctypes</code> — no second
+          parser, no reimplementation.
+        </p>
+
+        <div class="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/40 rounded-xl p-5 mb-12">
+          <p class="text-primary-900 dark:text-primary-200 font-medium">
+            Every platform wheel vendors the cdylib, and the full conformance suite runs on every
+            wheel platform at build time (the 14-wheel matrix below). A parse on the Python runtime
+            is the same parse on every other runtime — the artifact's envelope and checksum are the
+            contract. See the <a href="/api#parg-api" class="underline">API reference</a>.
+          </p>
+        </div>
+
+        <!-- Install -->
+        <section id="install" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Install</h2>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>pip install parsanol</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            There is no sdist — the Rust sources are a submodule of the repository, not of the
+            archive, so a source install could never load the engine. Point a locally built library
+            at the runtime with the <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">PARSANOL_CDYLIB</code>
+            environment variable.
+          </p>
+        </section>
+
+        <!-- Quickstart -->
+        <section id="quickstart" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Quickstart</h2>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>from parsanol import PargArtifact
+
+artifact = PargArtifact.from_path("demo.artifact.json")  # verifies sha256
+tree = artifact.parse("iso 12345", "identifier")         # shaped tree
+run = artifact.run_tests()                               # embedded tests replayed</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            On rejection, <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parse</code>
+            raises <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">ParseFailed</code> carrying
+            the engine's failure wire (offset, ranked positions, expected set). The failure wire also
+            carries the structured diagnostic: code, offset, line, column, expected, rule path,
+            message, severity.
+          </p>
+        </section>
+
+        <!-- Bind, canonical, writer -->
+        <section id="bind-canonical" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Parse + bind, canonical gate, writer, text export</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            The engine owns the whole model surface — parse + bind in one call, the RFC 8785
+            canonical form of a value map, the reverse writer, and the normative grammar text — so no
+            runtime ports any of them:
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>bound = artifact.parse_and_bind("iso 12345", "identifier")  # the attribute map
+
+artifact.canonical_sha256(bound)   # the cross-runtime identity (RFC 8785 JCS)
+artifact.canonical_json(bound)     # its canonical JSON text
+artifact.render_templates(         # the reverse writer (GetPut)
+    bound,
+    {"identifier": "ISO {number}"},
+)
+artifact.export_text("abnf")       # the normative grammar document (>= 1.8.5)
+artifact.export_text("ebnf")       #   "abnf" (RFC 5234 + RFC 7405) or
+                                   #   "ebnf" (W3C XML notation); a construct
+                                   #   no dialect spells raises naming it</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parse_and_bind</code> pairs group
+            instances position-aware and reads wire leaves exactly;
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">canonical_*</code> sort keys by
+            UTF-16 code unit and spell floats the ECMAScript way
+            (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">-0.0</code> → <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">0</code>)
+            — the same sha every runtime reproduces.
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">render_templates</code> refuses
+            (never silently drops) a value with no template or a template naming an absent field.
+            Availability probes: <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">bind_available()</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">canonical_available()</code>.
+          </p>
+        </section>
+
+        <!-- Packed artifacts -->
+        <section id="packed" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Packed artifacts (format v2, engine ≥ 1.7.0)</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            The JSON artifact is the source of truth. The engine can also carry the same artifact as
+            bytes: one sha256 over the file, and a load that decodes only the small envelope — an
+            entry's grammar decodes at that entry's first parse. On the largest real artifact
+            (364 KB) the engine's load drops from 4.44 ms to 0.32 ms; in Python the load drops from
+            49.7 ms to 0.89 ms, because a JSON load spends nearly all of its time in the Python
+            canonical verification.
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>from parsanol import PargArtifact
+
+# Produce: the engine verifies the JSON artifact with its own JSON load,
+# then packs it. Deterministic -- the same artifact, the same bytes.
+data = PargArtifact.pack(open("demo.artifact.json").read())
+
+# Load from bytes: the engine verifies the digest over them.
+artifact = PargArtifact.from_bytes(data)
+assert artifact.is_packed
+
+# Or let the file decide: from_path loads whichever format it is.
+artifact = PargArtifact.from_path("demo.artifact.pargc")   # or .json</code></pre>
+          </div>
+          <ul class="list-disc pl-5 text-gray-600 dark:text-gray-400 space-y-2 mb-4">
+            <li>Only an artifact that passed the engine's JSON verification is ever packed; the canonical checksum rides inside (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">artifact.checksum</code>).</li>
+            <li><code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">from_path("&lt;stem&gt;.json")</code> prefers the <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">&lt;stem&gt;.pargc</code> beside it when it exists and is not older than the JSON; a stale sibling is skipped.</li>
+            <li><code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">artifact.envelope</code> is the whole tree (assembles on first read for a packed load); <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">artifact.small_envelope</code> is the view a load decodes — the accessors read that view and never assemble the tree.</li>
+            <li><code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">artifact.close()</code> releases the native handles early; a packed file requires edition 2 (the engine's own load rule).</li>
+          </ul>
+          <p class="text-gray-600 dark:text-gray-400">
+            The format, the C ABI and the measurement:
+            <a href="https://github.com/parsanol/parsanol-rs/blob/main/docs/PACKED-ARTIFACTS.md" class="text-primary-600 dark:text-primary-400 hover:underline">parsanol-rs: docs/PACKED-ARTIFACTS.md</a>.
+          </p>
+        </section>
+
+        <!-- Wheel matrix -->
+        <section id="wheels" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">The 14-wheel matrix</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            Each platform wheel vendors the cdylib, and the full conformance suite runs on every
+            wheel platform at build time:
+          </p>
+          <div class="card mb-6 overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+              <thead class="bg-gray-50 dark:bg-gray-800">
+                <tr>
+                  <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">platform</th>
+                  <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">tag</th>
+                  <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">proof</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux x86_64 (glibc)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>manylinux2014</code> + <code>manylinux_2_17</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite inside the glibc 2.17 container</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux i686 (glibc)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>manylinux2014</code> + <code>manylinux_2_17</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite inside the glibc 2.17 32-bit container</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux aarch64 (glibc)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>manylinux2014</code> + <code>manylinux_2_17</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite inside the glibc 2.17 container on a native arm runner</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux armv7l (glibc)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>manylinux2014</code> + <code>manylinux_2_17</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">cross-built against the glibc 2.17 sysroot; C ABI harness plus the full suite under qemu</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux ppc64le (glibc)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>manylinux2014</code> + <code>manylinux_2_17</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">cross-built; full suite inside the glibc 2.17 container under qemu</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux s390x (glibc)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>manylinux2014</code> + <code>manylinux_2_17</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">big-endian; same proof as ppc64le</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux x86_64 (musl)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>musllinux_1_2</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite inside the musl container</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux i686 (musl)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>musllinux_1_2</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite inside the musl 32-bit container</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux aarch64 (musl)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>musllinux_1_2</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite inside the musl container on a native arm runner</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Linux armv7l (musl)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>musllinux_1_2</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite inside the musl container under qemu</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">macOS x86_64 + arm64</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>macosx_11_0_universal2</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">lipo'd engine; native runners</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Windows x64 / ARM64 / x86</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>win_amd64</code> / <code>win_arm64</code> / <code>win32</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">full suite, native runner</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            riscv64 ships no wheel: it is not in the semalume-matched matrix. The artifact load,
+            parse and bind surface is the same across every wheel — the checksum is verified before
+            any parsing.
+          </p>
+        </section>
+
+        <!-- Boundaries -->
+        <section id="boundaries" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Status and honest boundaries</h2>
+          <div class="card mb-6 overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+              <thead class="bg-gray-50 dark:bg-gray-800">
+                <tr>
+                  <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">capability</th>
+                  <th class="px-4 py-3 text-left font-medium text-gray-900 dark:text-white">state</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Artifact load + sha256 verification</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>works</strong> — canonical-form port byte-exact against the reference compiler</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Native parse (shaped tree, slice wire)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>works</strong></td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Packed artifacts (format v2)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>works</strong> (engine ≥ 1.7.0)</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Failure wire (structured diagnostic)</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>works</strong></td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Embedded tests: accept / reject / capture / example / shape</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>works</strong></td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><code>parse_recovering</code></td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>works</strong> — the recovery envelope through the C ABI</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">State atoms / Unicode boundaries</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>works</strong> — portable state atoms, Unicode classes, word boundaries, lookbehind</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Incremental sessions</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300">not exposed — the engine's <code>IncrementalParser</code> is Rust-only (no C ABI export)</td></tr>
+                <tr><td class="px-4 py-3 text-gray-600 dark:text-gray-300">Wheels on PyPI</td><td class="px-4 py-3 text-gray-600 dark:text-gray-300"><strong>published</strong> — a post-publish audit replays the corpus through the installed wheel</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Explicit native libraries -->
+        <section id="native-context" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Explicit native libraries</h2>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>from parsanol import PargArtifact, NativeContext
+
+# An independent native context: never changes the process environment
+# or the default runtime; an invalid path never falls back.
+artifact = PargArtifact.from_path(
+    "demo.artifact.json",
+    library_path="/absolute/path/to/library",
+)
+
+# Share one engine between artifacts.
+context = NativeContext("/absolute/path/to/library")
+first = PargArtifact.from_path("a.json", native_context=context)
+second = PargArtifact.from_path("b.json", native_context=context)
+context.engine_version()</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            The library loads lazily on the first native operation. Each context binds its own
+            parse, error, recovery and free functions; every owned result is freed through the
+            context that created it. Pass either <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">library_path</code>
+            or <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">native_context</code>; the
+            existing constructors keep their default lookup and singleton behavior.
+          </p>
+        </section>

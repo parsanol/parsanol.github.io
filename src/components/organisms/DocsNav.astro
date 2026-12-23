@@ -149,6 +149,38 @@ const getShortTitle = (title: string): string =>
       </div>
     )}
 
+    <!-- Python -->
+    {show('python') && (
+      <div>
+        <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Python Bindings</h3>
+        <ul class="space-y-1">
+          <li><a href="/python-bindings#install" class="nav-link text-sm">Install</a></li>
+          <li><a href="/python-bindings#quickstart" class="nav-link text-sm">Quickstart</a></li>
+          <li><a href="/python-bindings#bind-canonical" class="nav-link text-sm">Bind, Canonical, Writer</a></li>
+          <li><a href="/python-bindings#packed" class="nav-link text-sm">Packed Artifacts</a></li>
+          <li><a href="/python-bindings#wheels" class="nav-link text-sm">The 14-Wheel Matrix</a></li>
+          <li><a href="/python-bindings#boundaries" class="nav-link text-sm">Honest Boundaries</a></li>
+          <li><a href="/python-bindings#native-context" class="nav-link text-sm">Explicit Native Libraries</a></li>
+        </ul>
+      </div>
+    )}
+
+    <!-- TypeScript -->
+    {show('typescript') && (
+      <div>
+        <h3 class="font-semibold text-gray-900 dark:text-white mb-3">TypeScript Bindings</h3>
+        <ul class="space-y-1">
+          <li><a href="/typescript-bindings#install" class="nav-link text-sm">Install</a></li>
+          <li><a href="/typescript-bindings#usage" class="nav-link text-sm">Usage</a></li>
+          <li><a href="/typescript-bindings#provenance" class="nav-link text-sm">Provenance</a></li>
+          <li><a href="/typescript-bindings#recovery" class="nav-link text-sm">Recovery</a></li>
+          <li><a href="/typescript-bindings#browser" class="nav-link text-sm">Browser Runtime</a></li>
+          <li><a href="/typescript-bindings#guards" class="nav-link text-sm">Resource Guards</a></li>
+          <li><a href="/typescript-bindings#conformance" class="nav-link text-sm">Conformance</a></li>
+        </ul>
+      </div>
+    )}
+
     <!-- Docs -->
     {show('docs') && (
       <div>

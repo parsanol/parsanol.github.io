@@ -8,18 +8,21 @@ import DocsNav from '../components/organisms/DocsNav.astro'
 // regression gate — lives in the repository:
 // https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/latest.md
 const libraries = [
-  { name: 'json/parsanol/tiny', ns: 3190 },
-  { name: 'json/parsanol/small', ns: 3155 },
-  { name: 'json/parsanol-parslet/small', ns: 3161 },
-  { name: 'expression/parsanol/tiny', ns: 1711 },
-  { name: 'expression/parsanol/medium', ns: 1817 },
-  { name: 'expression/parsanol/large', ns: 1909 },
+  { name: 'json/parsanol/tiny', ns: 2286 },
+  { name: 'json/parsanol/small', ns: 2665 },
+  { name: 'json/parsanol-parslet/small', ns: 2558 },
+  { name: 'expression/parsanol/tiny', ns: 600 },
+  { name: 'expression/parsanol/medium', ns: 703 },
+  { name: 'expression/parsanol/large', ns: 788 },
+  { name: 'express/parsanol/tiny', ns: 1401 },
+  { name: 'express/parsanol/small', ns: 1659 },
+  { name: 'throughput/parsanol_json', ns: 2572 },
 ]
 const stamp = {
-  machine: 'Darwin 23.1.0 arm64',
-  rustc: 'rustc 1.98.0',
-  commit: '25a3ce9',
-  date: '2026-11-12',
+  machine: 'GitHub Actions 1000113402',
+  rustc: 'rustc 1.100.1 (20ddd0171 2026-11-25)',
+  commit: 'f74f5a6',
+  date: '2026-12-21',
 }
 ---
 <Layout title="Benchmark receipts — Parsanol" description="Published, reproducible benchmark receipts: parsanol's native engine against the parslet-compatibility path, CI-tracked weekly with a regression gate.">

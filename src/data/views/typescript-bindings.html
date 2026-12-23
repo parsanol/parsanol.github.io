@@ -1,0 +1,181 @@
+
+        <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-8">TypeScript Bindings</h1>
+        <p class="text-lg text-gray-600 dark:text-gray-400 mb-12">
+          The PARG artifact runtime for TypeScript: load a checksum-verified
+          <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">.parg</code> artifact, parse
+          through the parsanol wasm engine, apply the artifact's bindings, and materialize
+          schema-driven models. The engine is the vendored parsanol wasm build — <strong>no grammar
+          code lives here</strong>; the baked artifact is the contract.
+        </p>
+
+        <div class="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/40 rounded-xl p-5 mb-12">
+          <p class="text-primary-900 dark:text-primary-200 font-medium">
+            One npm package serves both Node and the browser: <code class="bg-white/60 dark:bg-black/20 px-1 rounded">parsanol</code>.
+            <code class="bg-white/60 dark:bg-black/20 px-1 rounded">parsanol/browser</code> is the
+            same verified wasm binary the Rust and Ruby conformance suites validate (~1.4 MB) —
+            parsing runs locally, nothing is uploaded. See the
+            <a href="/parg" class="underline">PARG guide</a> and the
+            <a href="/api#parg-api" class="underline">API reference</a>.
+          </p>
+        </div>
+
+        <!-- Install -->
+        <section id="install" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Install</h2>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>npm install parsanol</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            The package ships the vendored wasm engine for Node plus the browser entry
+            (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parsanol/browser</code>). No
+            Rust build or Node polyfill runs in the browser.
+          </p>
+        </section>
+
+        <!-- Usage -->
+        <section id="usage" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Usage</h2>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>import { PargRuntime } from "parsanol";
+
+// PARG_ARTIFACT_DIR (or an explicit dir) holds the baked artifacts.
+const rt = PargRuntime.load("iso", undefined, process.env.PARG_ARTIFACT_DIR);
+
+const bound = rt.parseAndBind("ISO 5537:2025");   // bound capture map
+const shape = rt.parseShape("ISO 5537:2025");     // parsanol-shape tree
+const text = rt.renderString("ISO 5537:2025");    // F6 render</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            Construction throws unless the artifact's embedded checksum verifies.
+          </p>
+        </section>
+
+        <!-- Provenance -->
+        <section id="provenance" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Provenance</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            Every artifact embeds its provenance; the runtime exposes and verifies it:
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>rt.sourceHash;                    // SHA-256 of the .parg source (bare hex)
+rt.compilerVersion;               // the compiler that produced the artifact
+rt.source;                        // the embedded .parg source text
+rt.shape;                         // wire-format family, "parsanol-tree/v2"
+rt.compiledFrom(currentSource);   // false = the artifact is stale</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            A stale artifact (<code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">compiledFrom</code>
+            false against the current grammar text) means the source moved since compilation —
+            recompile or fall back. <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">shape</code>
+            moves independently of <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">compilerVersion</code>:
+            the same <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parsanol-tree/v2</code>
+            artifact parses identically on every engine, forever.
+          </p>
+        </section>
+
+        <!-- Recovery -->
+        <section id="recovery" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Recovery (best-effort partial parses)</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parseShapeRecovering</code> never
+            throws: on success it returns <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{ ok: true, shape }</code>;
+            on failure it returns the “what did match” answer alongside the failure:
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>const r = rt.parseShapeRecovering("ab 4");
+// { ok: false,
+//   error: { offset: 4, expected: [...] },
+//   captures: { text: [{ value: "ab", offset: 0, ... }] },
+//   consumed_upto: 4 }</code></pre>
+          </div>
+          <ul class="list-disc pl-5 text-gray-600 dark:text-gray-400 space-y-2">
+            <li><code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">captures</code> carries every capture observed before the failure (best-effort: it may include captures from branches that later failed — same semantics as the rs recovery journal).</li>
+            <li><code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">consumed_upto</code> is the furthest position any successful match ended.</li>
+            <li>The strict <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parseShape</code> contract is unchanged; recovery is the editors-and-linters answer.</li>
+          </ul>
+        </section>
+
+        <!-- Browser runtime -->
+        <section id="browser" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Browser runtime</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            The browser entry uses the official <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">@parsanol/wasm</code>
+            web build shipped with this package. It fetches WASM relative to the generated web module.
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>import initialize, { PargRuntime } from "parsanol/browser";
+await initialize();
+const parser = await PargRuntime.fromURL("/artifacts/example.json");
+const shape = parser.parseShape("input");</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            To provide your own WASM location or bytes, pass them to
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">initialize</code>. A synchronous
+            constructor requires initialization first. Pass original artifact and binding JSON text
+            unchanged; parsing and reserializing checksum-bound resources can change their numeric
+            representations.
+          </p>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3 mt-8">Cloudflare Workers</h3>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            A Cloudflare Worker cannot fetch the WASM relative to the module. Import it as a WASM
+            module through the <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parsanol/wasm</code>
+            subpath and pass the module to <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">initialize</code>:
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code>import wasm from "parsanol/wasm";
+import initialize, { PargRuntime } from "parsanol/browser";
+await initialize(wasm);
+const parser = new PargRuntime(artifactJson);</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            Build scripts can locate the same file with
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">require.resolve("parsanol/wasm")</code>.
+            The browser entry has HTTP <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">fromURL</code>
+            instead of Node filesystem helpers; its asynchronous WebCrypto
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">compiledFrom(source)</code> must be
+            awaited. The Node entry retains its synchronous API.
+          </p>
+        </section>
+
+        <!-- Resource guards -->
+        <section id="guards" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Resource guards</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            Parser resource guards are distinct from syntax refusals. The WASM engine keeps its
+            1000 rule-reference recursion budget and additionally limits simultaneous VM atom calls
+            to 1024, before the host call stack can throw and strand a borrow.
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">RecursionLimitExceeded</code> and
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">CallDepthLimitExceeded</code>
+            expose <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">category</code>,
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">depth</code> and
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">maxDepth</code>.
+          </p>
+          <ul class="list-disc pl-5 text-gray-600 dark:text-gray-400 space-y-2 mb-4">
+            <li>For an explicit per-invocation budget, call <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">runtime.parseShapeWithCallDepth(input, compatibility, reporter, maxCallDepth)</code> (integer budgets in 1..8192). Existing methods retain their default budget.</li>
+            <li>Binding shape JSON has a separate 512-container budget: <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">applyBindings</code> and <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">applyBindingsArtifact</code> throw <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">ShapeDepthLimitExceeded</code> (<code>category: "shape_depth_limit"</code>) above it.</li>
+            <li>A resource abort leaves the artifact reusable and freeable; generic VM/host errors retain their original type.</li>
+            <li>A host <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">RangeError</code> from a deep JS stack: in Node, after a <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">RangeError</code> or <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">WebAssembly.RuntimeError</code> from a native call, the runtime drops that engine instance and rebuilds every <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">PargRuntime</code> artifact on a fresh one before its next call; the error is rethrown unchanged.</li>
+          </ul>
+        </section>
+
+        <!-- Conformance -->
+        <section id="conformance" class="mb-16">
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Conformance and freshness</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">PargRuntime</code> parses with
+            the same wasm binary the Rust and Ruby engines validate against, so artifact-level
+            conformance is inherited: any baked artifact that passes its embedded tests on the other
+            engines passes here identically.
+          </p>
+          <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
+            <pre class="text-sm text-gray-100 overflow-x-auto"><code># Run the runtime tests against a baked artifact directory
+PARG_ARTIFACT_DIR=&lt;artifacts&gt; npm test</code></pre>
+          </div>
+          <p class="text-gray-600 dark:text-gray-400">
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">vendor/parsanol-wasm/BUILT_FROM</code>
+            records the parsanol-rs commit the wasm was built from;
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">scripts/check-wasm-freshness.sh</code>
+            fails when parsanol-rs has moved. Refresh with
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">npm run refresh-wasm</code>.
+          </p>
+        </section>

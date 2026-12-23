@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro'
+import PrevNext from '../components/PrevNext.astro'
+import DocsShell from '../components/DocsShell.astro'
+import content from '../data/views/python-bindings.html?raw'
+---
+<Layout title="Python Bindings — Parsanol" description="The parsanol Python runtime: pip install parsanol, the 14-wheel matrix, checksummed PARG artifacts, one-call parse + bind, the canonical gate, the reverse writer, and packed .pargc loads.">
+  <DocsShell showSections={['python']} content={content} />
+  <PrevNext />
+</Layout>
