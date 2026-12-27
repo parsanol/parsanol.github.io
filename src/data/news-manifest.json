@@ -741,6 +741,49 @@
           "Units with an accept test: 313 -> 505 (of 552 deep grammars); embedded test blocks 347 -> 458; corpora 499 -> 545; cases 1,795 -> 2,056.",
           "Still without an accept test: 47 \u2014 42 where no accepted input was found (grammar/translation dead ends), 4 rejected by the Ruby VM shadowed-alternative validation at test time (`sql_db2`, `sql_tsql`, `z_z`, `z_zoperator`), and `php` (its corpus was dropped in the re-bake)."
         ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How the accept tests are generated"
+      },
+      {
+        "type": "paragraph",
+        "text": "The generator is grammar-directed rather than example-directed. `tools/antlr/gen_tests.py` parses a PARG grammar source, then synthesizes candidate inputs by bounded derivation from the entry rule: representatives for alternatives, for character classes and literals, the minimum repetition count, optional elements taken and skipped, and an SCC fixpoint so that left-recursive rules terminate. It also tries hand-written snippets for well-known languages and the unit's own grammars-v4 examples files, then checks each candidate against the compiled artifact through the example runner and writes a deterministic manifest of the accepted inputs."
+      },
+      {
+        "type": "paragraph",
+        "text": "For each unit accepted the change is three things: the grammar gains an embedded `test { accept \"...\" reject \"...\" }` block, the artifact is recompiled with parsanol 1.8.18.3, and the corpus gains an accept case plus a reject case carrying the updated artifact checksum. `parsanol parg test grammars/<id>.parg` was run for every touched grammar and passes; every corpus and artifact checksum pair agrees."
+      },
+      {
+        "type": "paragraph",
+        "text": "A candidate only counts if the compiled artifact accepts it. The generator does not trust its own derivation: every synthesized string is handed to the compiled artifact through the same example runner the registry uses, and only the accepted ones are written to a deterministic manifest. The fallbacks are tried too \u2014 hand-written snippets for well-known languages and the unit's own grammars-v4 examples files \u2014 and synthesis is what covers the units whose examples are absent or whose examples the artifact rejects."
+      },
+      {
+        "type": "paragraph",
+        "text": "The result is a test corpus anyone can re-run. The manifest is deterministic \u2014 the same grammar produces the same candidate list \u2014 and the counts after the round were replayed end to end: 313 units with an accept test became 505 of 552, 347 embedded test blocks became 458, 499 corpora became 545, and 1,795 cases became 2,056. The gap that remains is recorded by cause rather than left blank: 42 units where no accepted input was found, four the Ruby VM's shadowed-alternative validation refuses at test time, and php."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What is left without a test, and why"
+      },
+      {
+        "type": "paragraph",
+        "text": "The 47 units that still carry no accept test are named by cause, not left implicit. Forty-two found no accepted input: grammar-derived candidates and the unit's own examples all fail the compiled artifact \u2014 grammar or translation dead ends such as python_python2 and python_python2-js, whose NEWLINE rule cannot match, plus arden, databank, esolang_dgol, infosapient, clazz, argus, asn_asn_3gpp, tinyos_nesc and objc_one-step-processing, and the reject-only units where synthesis found no derivation. Four are rejected by the Ruby VM's shadowed-alternative validation at test time \u2014 sql_db2, sql_tsql, z_z and z_zoperator \u2014 where any `test { ... }` block triggers the check independent of the input. The last is php, whose corpus the re-bake dropped and for which no accepted input was found."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What a test block buys"
+      },
+      {
+        "type": "paragraph",
+        "text": "An embedded test block travels with the artifact, so every runtime replays the same expectation: the Ruby runtime, the Rust engine, and the wasm engine all run the accept and reject pins when the artifact's suite runs. A corpus accept case adds the byte-identical tree and bound-output digests to the same freeze. The registry's gates compile every grammar and run its tests, replay the corpora through the native and wasm engines, and fail on any checksum drift \u2014 so a unit with an accept test is a unit whose behavior is pinned on every engine the registry ships to."
+      },
+      {
+        "type": "paragraph",
+        "text": "What it means for a consumer of the registry: an accept test is an executable statement of what a unit accepts, embedded in the grammar source and carried inside the artifact, so a runtime can replay the expectation before it trusts the grammar. A unit that carries one is a unit whose contract fails CI when a converter change or a grammar edit breaks it \u2014 and a unit that does not carry one is now counted, with its cause, instead of being silently unverified."
       }
     ]
   },
@@ -765,6 +808,19 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "What the re-bake changed"
+      },
+      {
+        "type": "paragraph",
+        "text": "The re-bake is a full pass, not a patch: all 554 units were reconverted with the converter state after #16, which fixed how the entry rule is chosen, how hidden channels and explicit trivia are mapped, and how prefix alternatives are ordered. 516 files changed; 552 units shipped (the two bcpl units remain upstream-invalid). All 552 artifacts were recompiled with parsanol 1.8.18.3, and 499 corpora were rebuilt from the unit examples through the new artifacts: 1,795 cases, 1,047 accept and 748 reject, with 347 embedded test blocks. The ledger was regenerated \u2014 compile ok 552, failed 2, unknown 2 \u2014 and the CI pins moved from 1.8.18.2 to 1.8.18.3."
+      },
+      {
+        "type": "paragraph",
+        "text": "The re-bake re-ran the converter over the pinned upstream checkout \u2014 antlr/grammars-v4 at the 2026-12-18 pin \u2014 and rebuilt every unit's derived material: the grammar source, the report the converter writes per unit, the sealed artifact, the corpus, and the ledger entry that records tier, rule counts, compile status and the Semalume lite match. The conversion report is where a construct the converter cannot express is named, and the ledger where a unit that does not compile is marked \u2014 so the two upstream-invalid bcpl units stay visible as gaps rather than disappearing."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Measured effect"
       },
       {
@@ -777,6 +833,23 @@
         ]
       },
       {
+        "type": "paragraph",
+        "text": "The measured effect is mixed and says so. Units accepting at least one upstream example went from 270 to 312 \u2014 plus 42, with 100 units improved \u2014 and eight units regressed: asn_asn, asn_asn_3gpp, cql3, html, mermaid, mps, vmf and xyz, where PEG ordered choice meets the explicit trivia prefix, tracked in issue #9. One unit, php, became pathologically slow under the expanded trivia \u2014 its lexer's named channels include an error channel whose catch-all rule lets the skip match anything \u2014 and its parse was killed after four minutes on a single example, so its corpus is dropped from this re-bake. asm_nasm compiled, slow under host load, and is included."
+      },
+      {
+        "type": "paragraph",
+        "text": "The \"accepts at least one upstream example\" count is measured against the unit's own grammars-v4 examples: the oracle runs the real ANTLR 4 tool over the same example set and records accept, reject and token counts, and the audit runs that example set through the sealed artifact, recording per-unit accept, reject, timeout and agreement. A re-bake that moves the count from 270 to 312 moved it on the same example set and the same oracle, which is what makes the comparison meaningful."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How it was validated"
+      },
+      {
+        "type": "paragraph",
+        "text": "The corpus and artifact checksum freeze agrees on 506 of 506 corpora. Embedded tests were spot-checked with parsanol 1.8.18.3 parg test on the re-baked grammars that carry them \u2014 alef, golang, uxn, sgf, sexpression, glsl_glsl, glsl_glslpre, objc, lark, pest, spl, sql_mariadb and others \u2014 all green; the grammar gate compiles all 552 grammars and runs their embedded tests, and the rust and wasm replay gates replay every artifact's suite and corpus cases."
+      },
+      {
         "type": "heading",
         "level": 2,
         "text": "Ruby runtime 1.8.18.3"
@@ -784,6 +857,15 @@
       {
         "type": "paragraph",
         "text": "**parsanol-ruby 1.8.18.3** (#673/#674) adds a file-level opt-out for the DuplicateCaptures lint: a `# parg-lint: allow duplicate-captures` comment exempts a legacy grammar. The 94 Semalume lite grammars that trip the lint carry the comment (parsanol/grammars#20) and the lite tier rides 1.8.18.3. ENGINE-COMPAT follows via parsanol-rs#1043."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for a grammar user"
+      },
+      {
+        "type": "paragraph",
+        "text": "The port's numbers are the honest kind: they say out loud that a PEG grammar over ANTLR token-stream grammars accepts a subset of the upstream examples and that eight units moved the wrong way in this pass. What a consumer gets is a sealed artifact per unit with a recorded checksum and a frozen corpus, a ledger that records which units accept which upstream examples, and a conversion report that names every construct the converter could not express. A unit that is a tracked gap is marked, not hidden."
       },
       {
         "type": "paragraph",
@@ -846,6 +928,28 @@
         "text": "**parsanol-ruby 1.8.18.2** (#672, fixing #671) corrects #667's exact `nullable?`: it marked `:pred` as nullable, so a branch ending in a predicate (EOF assertions, guards) read as empty-matching and the alternatives lint rejected the compiled grammar \u2014 the grammars-v4 `java`, `javadoc`, `smtlibv2`, `wat`, `sql/tsql`, `gherkin` and `creole` units hit it. Predicates fall back to the first-set convention; a branch ending in a predicate is not an empty-matching branch."
       },
       {
+        "type": "heading",
+        "level": 2,
+        "text": "What the converter does with the hard cases"
+      },
+      {
+        "type": "paragraph",
+        "text": "The conversion rules are where the port's honesty lives. ANTLR's adaptive prediction has no PEG equivalent, so the converter reproduces the precedence ANTLR's lexer would get from longest match: keyword and identifier rules exclude the keyword literals with a lookahead, token-literal choices order the longer literal first, and a token whose mandatory core extends its neighbour is ordered ahead of it. A parser alternative that is a bare rule reference and a proper prefix of a longer alternative is reordered so the longer one is tried first; left-recursive rules keep their top-level alternative order, because PARG's left-recursion rewrite relies on the non-recursive alternatives coming first. Lexer rules declared inside a lexer mode are excluded from the skip declaration, because they are only active after a mode switch and folding them into an always-on skip lets a catch-all token swallow arbitrary input. The full rule list is in tools/antlr/README.md."
+      },
+      {
+        "type": "paragraph",
+        "text": "Character sets become PARG range alternations with surrogates stripped; Unicode properties map to PARG general categories or the named classes, and the several properties PARG cannot name (Grapheme_Cluster_Break, EmojiPresentation, Emoji, Extended_Pictographic) are reported per unit rather than silently dropped. Labels, alt labels and element options are dropped; semantic predicates, embedded actions, lexer modes, token-level negation sets and rule arguments are recorded in the per-unit report."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the numbers mean"
+      },
+      {
+        "type": "paragraph",
+        "text": "The ledger is the port's scoreboard and its limits. Of 556 grammar units, 554 were ported \u2014 one is not a language, one case-insensitive id collides \u2014 552 compile and 2 are upstream-invalid; 270 of 554 accept at least one upstream example through the compiled artifact, and 345 carry an embedded test block. The ANTLR 4.13.2 oracle ran 456 of 556 units over 3,528 examples, so agreement with the upstream tool is a measured quantity and not a claim, and the per-unit numbers live in coverage/ledger.json plus coverage/ANTLR-DIAGNOSTICS.md."
+      },
+      {
         "type": "paragraph",
         "text": "The engine stays at 1.8.18: crates.io `parsanol`/`parsanol-lsp` 1.8.18, npm `@parsanol/wasm`/`parsanol` 1.8.180, PyPI 1.8.18.0, RubyGems 1.8.18.2 \u2014 the ENGINE-COMPAT manifests ride parsanol-rs#1038/#1039. The site rides 1.8.18.2: all 46 playground artifacts re-baked (producer drift only, semantics unchanged) and 46/46 embedded-test replays green through wasm 1.8.180 (225 tests). No performance pages changed \u2014 the receipts are unchanged."
       }
@@ -873,6 +977,36 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "What the text export is for"
+      },
+      {
+        "type": "paragraph",
+        "text": "The export is the inverse of the import path: PARG's importer brings ABNF or EBNF text in, and this renders a verified artifact back out as the grammar a standards reader expects. That round trip is the point \u2014 a grammar language that claims to replace ABNF for specification has to be able to hand the specification back. An artifact you can diff against the text it was compiled from is an artifact a reviewer can audit."
+      },
+      {
+        "type": "paragraph",
+        "text": "The render is a pure function of the verified envelope: the same artifact bytes produce byte-identical text, and a header pins the artifact's checksum, the grammar name, its version and the declared entries. Doc comments travel as comment lines, the skip declaration sits in the rule list, and atomic annotations carry. That determinism is what makes the diff meaningful: two artifacts that differ only in a rule's body cannot pass as the same text, and the same artifact cannot render two ways on two runs."
+      },
+      {
+        "type": "paragraph",
+        "text": "Two dialects are supported \u2014 RFC 5234/7405 ABNF and W3C XML-notation EBNF. Constructs that a context-free text cannot state are rejected by name rather than silently dropped: of the 49 conformance grammars, 37 export in both dialects, and each of the 12 rejections names its construct."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it took to get every tier there"
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.0 shipped `PargArtifact::export_text` and `export_text_envelope` on the Rust crate, and crossed `apply_bindings` through the C ABI in the same release. That door was crate-level only at first \u2014 the Ruby CLI and the wasm lanes carried the decoder targets alone. 1.8.5 closed the gap: `Parsanol::PARG.export_text(envelope_json, format:)` on the Ruby tier through the Magnus extension, natively, and a module-level `exportText` on the wasm package."
+      },
+      {
+        "type": "paragraph",
+        "text": "The Ruby side needed the canonical gate first. 1.8.1 added a crate-level RFC 8785 (JCS) canonical form \u2014 a one-traversal canonical writer with the sha256 fed straight off it \u2014 and 1.8.4 moved the gate inside the Magnus extension, so canonical JSON and its sha256 are computed natively there with no round trip through the interpreted key-sort path. Those were internal doors. 1.8.5 made them public: `canonical_available?`, `canonical_json(value)` and `canonical_sha256(value)` now answer on the Ruby module, so a caller can run the same gate the loader runs."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "The doors"
       },
       {
@@ -894,8 +1028,31 @@
         "text": "`Parsanol::PARG.canonical_available?`, `.canonical_json(value)` (the JCS canonical form), and `.canonical_sha256(value)` now answer on the Ruby module, running natively - the canonical gate 1.8.4 installed internally becomes a public surface."
       },
       {
+        "type": "heading",
+        "level": 2,
+        "text": "The fleet is whole again"
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.4 had already made the fleet whole \u2014 crates.io and the language server, RubyGems, npm and PyPI all publishing the same engine, the first time every registry did \u2014 and 1.8.5 kept it there while the text export spread to the remaining tiers. That is the quieter achievement: the artifact contract held while the doors multiplied, re-verified at every release by re-baking all 46 playground artifacts and replaying every grammar's embedded tests through the shipped wasm in Node. A runtime that lags is a runtime whose users cannot use the feature at all, which is why each train's release note lists all four registries rather than only the one that changed."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How it was verified"
+      },
+      {
         "type": "paragraph",
         "text": "Verified before publication: the Ruby and wasm doors emit the same normative text for the same artifact (deterministic, checksum-pinned header - `; normative ABNF export of a sealed PARG artifact.`, grammar, version, entry), packed and JSON artifacts render identically, and all 46 playground artifacts re-baked at 1.8.5.0 replay their embedded tests green through wasm 1.8.50 in Node with **zero semantic drift**. The API reference documents the every-tier surface; the language tour and playbook now tell the full round trip - PN 3 imports ABNF/EBNF in, every tier renders a verified artifact back out."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "If you author a grammar in PARG and need to hand a reviewer the grammar as text, the export gives you the normative form of the exact artifact you are shipping \u2014 checksum included \u2014 on Ruby, wasm and Rust alike. If you maintain a tool that already speaks ABNF or EBNF, you can now start from a verified artifact instead of a second source that may have drifted. And if you run the canonical gate yourself, the same RFC 8785 canonical JSON and sha256 the loader verifies is one call away."
       }
     ]
   },
@@ -915,6 +1072,62 @@
       {
         "type": "paragraph",
         "text": "The 1.7.5 engine carries one fix: `fix(portable)` #905 - deep derivations now run on the engine's own parser stack, sized below Rust's 2 MiB spawned-thread default on every target, so deep grammars parse where the native rule-recursion budget no longer fit a 1 MiB Windows main thread."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The failure"
+      },
+      {
+        "type": "paragraph",
+        "text": "The report (rs#905) was specific: on Windows, every EXPRESS-parsing entry of a consumer built against parsanol 1.7.3 died with STATUS_STACK_OVERFLOW \u2014 0xC00000FD, exit code \u22121073741571, empty stderr. The same content parsed fine against 1.5.37. The overflow was depth-dependent: version and help, and the shallower legs (one parse, one write, a cross-reference over small fixtures), kept passing; only the deep EXPRESS schema parses crashed."
+      },
+      {
+        "type": "paragraph",
+        "text": "The evidence came from a downstream CI run on windows-latest: at the 1.5.37 pin the suite was green, and a one-line pin bump to 1.7.3 failed all five file-parsing CLI tests with the overflow. The root cause as recorded in the issue: Windows main threads get a 1 MiB stack, and the named-dispatch recursion's per-level frames in 1.7.x no longer fit the native rule-recursion budget there \u2014 a deep schema aborts before any typed guard can fire, where 1.5.37's smaller frames fit. Rust's own spawned-thread default of 2 MiB is also below the budget on every target."
+      },
+      {
+        "type": "paragraph",
+        "text": "The impact was not confined to a CLI. Consumers that parse on the host's main thread hit the same overflow in process: the magnus extension inside Ruby and the PyO3 module have no subprocess boundary, so on Windows a deep schema could take the host interpreter down. Every embedded consumer would otherwise have had to wrap each parse in a deep-stack thread."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The fix: the engine's own stack"
+      },
+      {
+        "type": "paragraph",
+        "text": "The fix (#907, released as 1.7.5) moves the derivation. The plain portable entry points \u2014 parse, parse_with_end_pos, parse_from_pos and try_atom \u2014 now dispatch their derivation to the scoped 64 MiB worker the artifact tier already ran on. A StackDispatch policy selects the stack: Auto, the default, uses the worker on Windows and the caller's own stack elsewhere, because 8 MiB main-thread defaults hold the budget and the timed lanes must not pay a ~100 \u00b5s spawn per call; Worker and Caller override the choice."
+      },
+      {
+        "type": "paragraph",
+        "text": "Three details keep the dispatch exact. A grammar with a dynamic atom always stays on the caller's thread regardless of policy \u2014 the callback is host-affine, and the Ruby bridge resolves through a lookup that fails off a Ruby thread. A panic on the worker keeps its payload. And a worker that cannot be spawned runs the derivation on the caller's stack, as every parse did before."
+      },
+      {
+        "type": "paragraph",
+        "text": "The PARG suite keeps its error wire through an adapter over the same primitive, so a suite parse reaching back into the portable parser still spawns once, not per level. The regression spec derives 800 applications deep on a 1 MiB caller stack \u2014 it aborts the whole test process without the dispatch \u2014 and CI's Windows release step runs that module on exactly a 1 MiB stack. The existing 1 MiB frame canary pins itself to the caller's stack so it keeps measuring the engine's own frames."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How it was found"
+      },
+      {
+        "type": "paragraph",
+        "text": "The issue was filed against 1.7.3 from a downstream CI comparison, and the diagnosis was narrowed the same way: a standalone CLI that ran its work on a 64 MiB thread went green on Windows with that wrapper alone, which located the fault in pure stack depth and not in anything content-specific. The issue also names the likely cause in the 1.7 eval-loop work \u2014 the lazy capture state, the lazy items vectors, the dense cache sizing for the input, plus the deepest-failure-label changes \u2014 which deepened or widened the per-frame recursion just enough that the deep EXPRESS grammar's depth no longer fit a 1 MiB Windows main-thread stack, where 1.5.37's frames had fit. The reproduction is a cargo test on windows-latest at the 1.7.3 pin: five file-parsing CLI tests failing on 0xC00000FD."
+      },
+      {
+        "type": "paragraph",
+        "text": "That is also why the fix is a dispatch, not a diet. The engine cannot know how deep an arbitrary grammar will recurse, so it stops betting that the caller's stack is big enough. The frame canary that shipped earlier \u2014 a 1 MiB stack on which the engine's own frames must fit \u2014 is pinned to the caller's stack, so it keeps measuring what it was designed to measure while the derivation has moved."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "On Windows, a deep schema that crashed a 1.7.x process now parses: the derivation runs on a stack the engine controls, sized below Rust's spawned-thread default on every target, and the host interpreter is no longer at risk when the parse runs on its main thread. On other platforms nothing changes by default \u2014 the caller's stack is still the stack, because 8 MiB defaults hold the budget and the timed paths do not pay for a worker they do not need. A caller who wants the worker, or the caller's stack, everywhere says so with the StackDispatch policy."
       },
       {
         "type": "paragraph",
@@ -943,6 +1156,15 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "The corpus, the harness, the honesty clause"
+      },
+      {
+        "type": "paragraph",
+        "text": "The JSON corpus is 447,801 bytes of JSON across four documents. Every engine runs through its canonical native binding \u2014 the parsanol runner takes a compiled artifact and a VM or interpreter engine, tree-sitter runs through its Rust binding, Lark through its Python binding, ANTLR 4.13.2 through its python3 target over the grammars-v4 JSON grammar. Each cell is tied to a dated receipt under benchmarks/sota/results/, and the receipts are immutable: a new hardware or engine revision produces a new receipt rather than overwriting the old one. The suite's own honesty clause is the reason this post prints its losses \u2014 a benchmark suite that only shows victories is marketing, not measurement."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Throughput: the race that started 37\u00d7 behind is won"
       },
       {
@@ -961,6 +1183,15 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "The recovery corpus, scored"
+      },
+      {
+        "type": "paragraph",
+        "text": "The recovery numbers come from a 48-case corrupted corpus scored under the ok-row protocol, receipted 2026-11-30 and re-baked 2026-12-03: a clean-parse row counts as recovered for both engines, which is what the earlier scorer got wrong for everyone. Diagnostic distance is a mean in bytes, suffix coverage is scored per class and depth, truncation is measured at \u00b11 byte, and on the 42 cases both engines report, the paired diagnostic distance reads \u00b113,608 bytes against ANTLR's \u00b116,231. The pre-2026-12-03 \u00b124.7 KB figure was a scorer artifact \u2014 clean parses of corrupted documents were scored as if the error sat at byte zero \u2014 found, re-accounted and re-published in the receipt itself."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Incremental: at parity, the tail disclosed"
       },
       {
@@ -975,6 +1206,15 @@
       {
         "type": "paragraph",
         "text": "Against the FSM compilers on a 28-step JSON trajectory: parsanol's stateful SessionOracle emits a mask in **~1.3 ms/token at a 32k vocabulary where xgrammar takes 1.25 \u00b5s** \u2014 usable for small vocabularies, still behind per token at Llama scale, stated as measured. What no competitor has: the mask's grammar provenance is cryptographically pinned (the checksum verifies before the oracle builds), PARG states recursive capture-aware grammars their EBNF fragments cannot express, and the relaxed rollout re-masks through fresh oracle parses. The named successor lever is suffix-only candidate parsing \u2014 a parser resume mechanism that does not exist yet."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the receipts mean for a user"
+      },
+      {
+        "type": "paragraph",
+        "text": "For the reader the claim is narrow and auditable: on this corpus, with this harness, at this date, the artifact lane parses JSON faster than tree-sitter and recovers from corruption with closer diagnostics \u2014 and every loss the same harness found is printed next to the win. The mask at this point was still far behind the FSM compilers at a 32k vocabulary \u2014 ~1.3 ms/token against xgrammar's 1.25 \u00b5s \u2014 and the post says so: that is the baseline the later rounds were measured against. What the harness will not do is score a competitor's recovery by writing one for it: a tool that raises on bad input stays unscored rather than being handed a resume loop of the suite's own invention, because that would measure our own algorithm on someone else's parser."
       },
       {
         "type": "paragraph",
@@ -1003,6 +1243,50 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "Why a binary encoding alone was not enough"
+      },
+      {
+        "type": "paragraph",
+        "text": "Building the envelope's tree is the cost of a load, not the parse of the text. Measured on the 364 KB ieee artifact (release build, min of 15): the JSON text parses to a Value in 3.34 ms, MessagePack bytes to the same Value in 3.07 ms, and CBOR bytes in 4.19 ms. The tree is about 45,000 allocations \u2014 12k objects, 21k strings, 8.6k numbers \u2014 so the packed format is organised so that a load never builds it: the small envelope decodes at load, and each entry's grammar decodes from its own block the first time that entry is used."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The format"
+      },
+      {
+        "type": "paragraph",
+        "text": "The file opens with the eight-byte PARGBIN1 magic, a 32-byte sha-256 over everything after it, a little-endian 4-byte index length, the MessagePack index, then the MessagePack body blocks concatenated. The index carries the format version, the small envelope, the body blocks' offsets and lengths, and the member order of every touched entry plus the envelope's original top-level member order, so the whole tree reassembles in the order the JSON had it. The encoding is MessagePack through serde, a standard self-describing format; the tree on every side of it is a JSON value, so the same bytes decode to the same tree everywhere."
+      },
+      {
+        "type": "paragraph",
+        "text": "The small envelope is the artifact envelope with every entry's grammar and resync members taken out. What remains is the scalars: shape, version, schema_version, grammar, checksum, compiler_version, edition, binding_version, source_hash, semantics_hash; the entries' other members, root and bindings; and preprocess, tables, render, derive, default_entry."
+      },
+      {
+        "type": "paragraph",
+        "text": "Packing is deterministic: the same artifact packs to the same bytes, so a packed file caches and verifies like any build output. The file is named for its grammar with a .pargc suffix \u2014 the compiled form of a .parg \u2014 and it is a build output: never committed to a source repository, produced locally, or shipped inside a package payload for the runtimes that load it. The container version is the magic's last byte, and the index carries its own format version, so a later revision of the index is detectable rather than ambiguous."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The verification model"
+      },
+      {
+        "type": "paragraph",
+        "text": "A JSON artifact is verified by the byte tier (a sealed bake) or the canonical tier (the JSON walk); a packed artifact is verified by one sha-256 over the file's bytes. A flipped byte is refused whatever region it lies in, on either carrier. The canonical checksum rides inside the packed file as provenance and was verified before packing: packing runs the JSON load first \u2014 every JSON tier, byte or canonical \u2014 and only a verified envelope is ever packed. There is no other way to produce a packed artifact from this engine, so a packed file's provenance chain is its JSON's."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What a load costs, and the trade"
+      },
+      {
+        "type": "paragraph",
+        "text": "The measurements come from a rotated A/B with three arms \u2014 the previous release's JSON load, the branch's JSON load (the control) and the branch's packed load \u2014 six rotated rounds of eleven loads on a host at load 13\u201317. The largest artifact, ieee at 364,001 bytes, loaded in 4.44 ms of CPU as JSON and 0.32 ms packed (\u221293%); nist went 1.94 \u2192 0.18 ms (\u221291%), iso 2.07 \u2192 0.28 ms (\u221287%), bsi 1.40 \u2192 0.13 ms (\u221290%) and iec 1.09 \u2192 0.11 ms (\u221290%). The trade is that a packed load moves each entry's grammar decode to that entry's first use \u2014 on ieee, first use goes from 2.76 to 4.65 ms \u2014 so load plus the first use of every entry still drops 31\u201337%: 7.20 \u2192 4.96 ms on ieee, 2.93 \u2192 1.84 on nist, 3.04 \u2192 1.99 on iso, 2.06 \u2192 1.30 on bsi and 1.67 \u2192 1.12 on iec. A consumer that loads an artifact and uses one of several entries pays less still; at about 0.9 \u00b5s per KB a 3 MB artifact loads in about 2.7 ms."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "The numbers"
       },
       {
@@ -1021,6 +1305,23 @@
           "**wasm**: `packArtifact` / `packedArtifactFromBytes` / `wasmParserFromPackedArtifact`, with `smallEnvelopeJson()` reading the index-only envelope",
           "**The playbook**: a verified end-to-end recipe \u2014 pack, load back, parse identical trees, compare the semantics hash"
         ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The doors on every runtime"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Rust the doors are PargArtifact::pack, from_bytes, from_path (the magic opens a packed artifact, anything else is JSON text), is_packed, small_envelope and envelope_value. The C ABI takes JSON as NUL-terminated strings, and a packed artifact carries NUL bytes, so it has byte-based doors: parsanol_parg_pack, parsanol_parg_artifact_load, parsanol_parg_artifact_prepare, parsanol_parg_artifact_small_envelope_json, parsanol_parg_artifact_envelope_json and parsanol_parg_artifact_free. The Ruby extension's packed-artifact binding mirrors the same set behind a plain-data registry, so the calls are Ractor-callable and no Ruby object crosses them; the wasm exports are packArtifact, packedArtifactFromBytes and wasmParserFromPackedArtifact."
+      },
+      {
+        "type": "paragraph",
+        "text": "A loader refuses a damaged magic, a digest mismatch, an index that overruns the file, an unsupported index format, a block that overruns the body, and JSON text handed to the bytes door. The JSON artifacts do not change and stay loadable by every engine: a .json and a .pargc of the same artifact carry the same envelope and the same canonical checksum, and the parsanol-tree/v2 output contract is untouched \u2014 the carrier changed, not the contract."
+      },
+      {
+        "type": "paragraph",
+        "text": "Provenance: the format and its entry points landed in rs#863 (engine 1.7.0), and the envelope accessors followed in the same release. The measurements above are that change's rotated A/B \u2014 three arms: the previous release's JSON load, the branch's JSON load as the control, and the branch's packed load \u2014 and the corpus gate replays every pubid-grammar artifact through both loads with identical trees, bound maps, renders and derivations."
       },
       {
         "type": "paragraph",
@@ -1133,6 +1434,123 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "The grammar, from the header down"
+      },
+      {
+        "type": "paragraph",
+        "text": "A PARG file opens with a small header: the grammar keyword, the grammar's name, its version in quotes, and the rule block in braces. One rule per line, and newlines are significant \u2014 except inside brace bodies, where newlines and comments are whitespace, which makes the brace form the right choice for anything that wraps. A hash starts a comment to the end of the line; a double hash is a doc comment that attaches to the following rule and ships inside the artifact, where the language server surfaces it as a hover. An entry declaration names an artifact entry point, and several entries can share one rule set."
+      },
+      {
+        "type": "paragraph",
+        "text": "The terminals are deliberately few: an exact literal, a case-insensitive literal, a single byte, a byte range and a byte sequence. The case-insensitive form is worth a note because it is the one that surprises people \u2014 it captures the raw input form, so a case-insensitive publisher literal matched against IEEE captures IEEE and not the lowercase spelling the grammar wrote. The operators are the PEG set: sequence by juxtaposition, ordered choice, the optional bracket, grouping, repetition with a min and max, and the two lookaheads. PEG semantics hold throughout \u2014 choice is ordered and repetition is greedy \u2014 and a repetition prefix binds one primary, so a composite that should repeat needs its parentheses."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The two declarations that do the unglamorous work"
+      },
+      {
+        "type": "paragraph",
+        "text": "Every practical grammar has to deal with whitespace and comments, and PARG makes that one declaration rather than a rule sprinkled through the grammar. An optional match of the skip rule is injected before every terminal, and entries take leading and trailing skips. The injected trivia is capture-free, and failures inside it never surface \u2014 a deepest-failure position always points at real content, which is the difference between a useful error message and one that blames a space. The skip rule must be non-nullable and may only reference rules; those rules build without injection, so recursive trivia such as nested block comments works."
+      },
+      {
+        "type": "paragraph",
+        "text": "Comments can become data instead of noise: a capture annotation on the skip declaration attaches comment-shaped trivia to the capture it precedes, so a grammar that needs to keep remarks does not need a dedicated capture rule for them. Whitespace is never recorded, and trailing trivia attaches to the enclosing entry capture. Token-shaped rules opt out of injection entirely with an atomic annotation, because an identifier or a number must match contiguously \u2014 injection inside a repetition run is what makes a whitespace-skipping grammar read two words as one."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Left recursion, behind-guards and declared recovery"
+      },
+      {
+        "type": "paragraph",
+        "text": "Direct left recursion is rewritten at compile time, using the ANTLR 4 model, into left-folding precedence tiers: alternatives in source order bind tightest-first and the non-recursive alternatives are the primary. What ships in the artifact is ordinary atoms, so every engine folds identically \u2014 the rewrite is a compiler concern, not a runtime one. Indirect left recursion is a compile error rather than a silent misparse."
+      },
+      {
+        "type": "paragraph",
+        "text": "The behind-guards are the feature people miss until they need them: they inspect the text behind the current position and consume nothing, which is how a language states an intraword constraint such as emphasis that must not break a word. The compiler keeps them honest \u2014 a character-class body compiles to an end-anchored flanking match and a case-sensitive literal to a fixed byte window, while anything else is a compile error, because an arbitrary rule has no bounded behind-window."
+      },
+      {
+        "type": "paragraph",
+        "text": "Declared recovery is the other half of the contract. A resync declaration is a recovery policy, not part of the match relation: at a failure point under the rule it decorates, the engine consumes each pattern match as one annotated error span and resumes. On a recovering parse the answer carries the deepest position, the partial tree and the exact spans consumed \u2014 byte-identically on every engine. No trial scanning, no heuristics: the author owns the spans, and the engine owns determinism."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Tests that travel with the artifact"
+      },
+      {
+        "type": "paragraph",
+        "text": "In-file tests are the part of the language that makes the rest of it trustworthy. Four kinds of assertion are available: accept and reject pin parseability; a capture assertion pins the raw capture tree, with strings compared by text; an example assertion pins the bound attribute hash, so bindings are applied; and a shape assertion pins the canonical whole tree, which is the only phase that can observe repetition flattening and sequence merging. Tests run at compile time \u2014 a failing test fails the bake \u2014 and they ride the artifact, so every runtime replays the same expectations rather than trusting the grammar author's memory of them."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The lint, and why order is decisive"
+      },
+      {
+        "type": "paragraph",
+        "text": "Because choice is ordered, order is a correctness question and not a style one, so the compiler analyses the first set of every alternative. Shadowed branches, empty shadowing, duplicates and left recursion are build failures; order-dependent branch pairs are warnings, recorded in the artifact so a consumer's CI can decide what to do with them. The language's keywords cannot name or reference rules, which removes a whole class of confusing grammar."
+      },
+      {
+        "type": "paragraph",
+        "text": "Foreign grammars can come in as PARG text: existing ABNF, EBNF and pest grammars import through the language's importer, with everything the scoped importers cannot express rejected with a position rather than dropped. That is the same rule the rest of the toolchain follows \u2014 a construct the target cannot state is named, not silently approximated."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the artifact guarantees"
+      },
+      {
+        "type": "paragraph",
+        "text": "The guarantees are worth listing because they are what a consumer is actually buying. Integrity: the sha256 over the canonicalized envelope is verified on load, and a mismatch fails loudly rather than silently mis-parsing. Portability: the grammar section is the exact wire format every engine registers, so one serialization serves every runtime. Self-containment: the original grammar text rides inside, so a runtime can rebuild atoms without the source file. Behaviour pinned: the in-file tests travel with the artifact and consumers replay them. Versioned: capture renames are major, new alternatives minor and literal fixes patch, with model-side-only changes moving a separate binding version."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Captures, and the flattening law"
+      },
+      {
+        "type": "paragraph",
+        "text": "A capture is declared with an as annotation, and where it sits decides what it collects: an annotation on a sequence captures the values the sequence produced, an annotation on a repetition captures the whole repeated run, and an annotation inside the repetition captures each iteration separately. Those three forms are the difference between a scalar, an array of one shape and an array of hashes, and choosing among them is most of the work of designing a tree."
+      },
+      {
+        "type": "paragraph",
+        "text": "What a capture contains is not ad hoc. Flattening follows parslet's fold exactly, including its data-loss rules for mixed repetitions, and it is verified byte-for-byte against parslet 2.0.0. The laws are normative \u2014 the value domain, the flattening of sequences, optionals and repetitions, and the named-capture rule \u2014 and each is pinned by conformance cases rather than described and hoped for. The stable idiom follows from them: capture every structural rule, so each iteration of a repetition yields one hash instead of a mixture the flattening law has to resolve."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Bindings and tables"
+      },
+      {
+        "type": "paragraph",
+        "text": "Bindings map captures to typed model fields \u2014 string, integer, float or boolean, with cardinalities for exactly one, optional one, one-or-more and zero-or-more, and one array-grouping level. Preprocess steps are declarative data operations rather than code: a table lookup, and the rest of that vocabulary, run as data on every engine. Data-driven alternatives expand a table column into literal alternatives sorted longest-first, so a keyword list can live in a table instead of being spelled out in the grammar."
+      },
+      {
+        "type": "paragraph",
+        "text": "The reason this matters is where the logic runs. A model-side transformation written in the host language has to be written once per runtime and tested once per runtime; a preprocess step written in the artifact's vocabulary is executed by one implementation on every engine, byte-identically. Anything not expressible there is genuinely application logic and belongs in the model layer \u2014 a rule of thumb a team can apply without an argument about each case."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for a team"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a team, the change is that a grammar becomes a reviewable artifact. The text a reviewer reads and the bytes a runtime loads are connected by a checksum, so an artifact can be diffed against the grammar it claims to come from. The tests that pin the grammar's behaviour ship inside the artifact rather than in a separate test suite that only one runtime runs. And a consumer in another language does not re-implement the grammar: they load the same file, verify the same checksum, and get the same tree."
+      },
+      {
+        "type": "paragraph",
+        "text": "The import direction is half of that argument. Existing ABNF, EBNF and pest grammars come in as PARG text, so adopting the language does not mean rewriting a grammar that already exists \u2014 and everything the importer cannot express is rejected with a position rather than dropped, the same honesty rule the compiler applies to a grammar you write yourself."
+      },
+      {
+        "type": "paragraph",
+        "text": "None of this needs a new toolchain to evaluate. The playground runs the shipped wasm build in a browser, including an error-recovery grammar with a declared resync policy, so the recovery story can be broken on purpose and inspected \u2014 the strict failure, the partial tree and the consumed spans side by side \u2014 before a team commits to the language."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Where to start"
       },
       {
@@ -1179,11 +1597,46 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "Update (2026-10-26): recovery became a measured metric"
+      },
+      {
+        "type": "paragraph",
+        "text": "Declarative resync recovery is measurable, and the measurement is a standing gate between engines rather than a one-off benchmark. For an artifact's clean input a seeded corruption model draws per-byte deletes, substitutes, inserts and duplicates \u2014 count 1 + (seed % 3), from a fixed u64 LCG stream \u2014 over 64 seeds. Each run reports the recoverable fraction (the parse succeeds, or the resync phase consumed at least one annotated junk span and parsing resumed), the precision of recovery (the recovered trees' non-error nodes that also appear in the uncorrupted document's node set) and bytes-to-recovery (the consumed position at the first resync, relative to the deepest failure offset). The corruption stream, the metric and the pins live in two harnesses that must move together \u2014 the Rust recovery_metrics test and the Ruby recovery_metrics spec \u2014 and a count change in one without the twin is engine drift and fails the gate by its own contract."
+      },
+      {
+        "type": "paragraph",
+        "text": "The published numbers, with both engines anchoring the resync scan at the spine boundary and running it whenever the parse fails: a grammar with a declared resync recovers 58 of 64 corruptions (91%) at precision 1.00, and the same grammar under an inferred, trial-scan policy recovers 33 of 64 (52%) at precision 1.00. Measured on the same seeded stream and the same key-value language, tree-sitter 0.27's always-on GLR resync recovers 62 of 64 (97%) at precision 0.66, while parslet and pest have no recovery at all and abort at the first violation \u2014 0 of 64 by construction. The honest reading is that tree-sitter recovers slightly more often and mangles a third of the recovered trees (its ERROR nodes swallow or reshape the neighbouring pairs), while the declared policy recovers 91% with exact fidelity: the recovered trees contain only clean nodes, the junk spans are the author's declared pattern consumed deterministically, and the same numbers reproduce on every engine."
+      },
+      {
+        "type": "paragraph",
+        "text": "The comparative columns come from the same seeded stream over the same key-value language, measured per tool: parslet and pest abort at the first violation, and tree-sitter's always-on GLR recovery is measured with its own parser over a generated key-value grammar. Both harnesses run in the repository \u2014 a cargo test for the Rust side and an RSpec twin for Ruby \u2014 and both print the seeds and the counts they scored, so the numbers above can be re-derived rather than trusted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Declared, not guessed"
+      },
+      {
+        "type": "paragraph",
+        "text": "The declared/inferred split is the grammar author's control surface: a resync declaration raises the recoverable fraction because the junk span is deterministic \u2014 no trial scan \u2014 and always resumable, while an inferred policy has to feel its way to the next anchor. That is also why the recovery language is exportable: the spans are a grammar-level contract, not a heuristic living in one engine's error path. Trivia never becomes the failure point \u2014 failures inside injected trivia do not surface, and the deepest-failure position points at real content \u2014 so a recovered span starts where the author's pattern says it does."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "A fifth engine keeps it honest"
       },
       {
         "type": "paragraph",
         "text": "The nightly differential fuzz grew a fifth path: a **reference walker** with every memo table, fused scan, and fast path switched off \u2014 the plain recursive relation the normative semantics document states, nothing more. The whole conformance corpus (32 artifacts, 125 cases) replays identically through it, and an archived one-shot validator \u2014 an independent implementation of the semantics written from the document \u2014 agrees on **304/304** cases. Two spec ambiguities that run surfaced were fixed in the document, not papered over."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "Concretely, a document that fails to parse still returns the deepest clean prefix shaped exactly as the root rule would have shaped it, the deepest real-content failure position with its expected set, and \u2014 where the grammar declares a resync policy \u2014 the exact spans consumed to resume. Because every engine returns those spans byte-for-byte and the nightly differential fuzz replays the corpus, a recovery result is portable: the same artifact and the same input answer the same on Ruby, Rust, wasm and TypeScript."
       },
       {
         "type": "heading",
@@ -1455,6 +1908,23 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "Why one engine matters"
+      },
+      {
+        "type": "paragraph",
+        "text": "One engine behind two package managers means a grammar behaves the same whichever door you came in: the Ruby gem's parser and the Rust crate's parser compile the same grammar to the same tree, raise the same error message for the same position, and share the C ABI that non-MRI runtimes use. The versions do not have to match \u2014 the Ruby gem leads on release tooling and the Rust crate leads on engine features \u2014 but the semantic contract is shared, which is what lets the platform table above promise the same behaviour on every row."
+      },
+      {
+        "type": "paragraph",
+        "text": "The 1.3.52 pairing also lines the packaging story up. The gem ships one source gem plus eleven prebuilt platform gems that carry the Ruby extension and the vendored cdylib; the crate compiles the same engine from source. The source gem carries no binaries, so a platform without a prebuilt gem still installs and runs the pure-Ruby engine \u2014 the same fallback ladder as the runtime table: native extension first, the FFI tier as the resilience path and the default on TruffleRuby, pure Ruby last."
+      },
+      {
+        "type": "paragraph",
+        "text": "The capability list is the same on both sides \u2014 PEG grammars, named captures, scopes, dynamic dispatch, transformations, error reporting and incremental reparsing \u2014 because it is the same list of atoms. That is the point of the shared build matrix: a grammar or an artifact moves between the two packages without a translation layer, and a bug fixed in one engine is a fix in the other."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Release cadence"
       },
       {
@@ -1495,6 +1965,32 @@
           "**MRI** gets a resilience fallback: if the extension ever fails to load on an exotic libc, the ffi tier picks up the cdylib instead of dropping to pure Ruby",
           "The **ruby source gem stays binary-free** \u2014 binaries live only in per-platform gems, never in git"
         ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How the cdylib gets into every gem"
+      },
+      {
+        "type": "paragraph",
+        "text": "The packaging problem is that a cross-built gem needs a second binary that cargo does not put where RubyGems looks. The mechanism that worked is a `cross_compiling` callback: rb-sys invokes it at platform-spec finalization, inside the rake process, and the callback derives the target triple from the toolchain info, builds the cdylib crate with the container's toolchain, copies the artifact into the tree, and declares it in the spec's file list \u2014 which is what lets rake-compiler stage it into the package. Earlier attempts are recorded in the branch history because they failed: environment gates (the dock container does not inherit the job environment), workflow pre-script splicing (fragile quoting plus hand-rolled arm triples), and additive rake prerequisites (the Rust target variable is unset at load). Two subtleties were caught on the way: the libparsanol glob also matched cargo's `.d` depfile, and staging needs the file in the tree, not in cargo's target directory."
+      },
+      {
+        "type": "paragraph",
+        "text": "The result was verified on the build-gems run across ten platform legs: linux and musl produce libparsanol.so, darwin produces libparsanol.dylib, mingw produces parsanol.dll, each present at lib/parsanol/native/ inside its platform gem \u2014 while the ruby source gem carries zero binaries. `Parsanol::Native::Parser.extension_loaded?` tells a caller which tier is active."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the ffi tier actually is"
+      },
+      {
+        "type": "paragraph",
+        "text": "The ffi tier depends on the ffi Ruby gem; it binds the vendored libparsanol by its plain C ABI. On TruffleRuby that path is the default engine, because the platform gem it resolves is its host-triple gem; on MRI it is a resilience fallback for a libc the extension cannot load on. Some features need the extension \u2014 `Parsanol::IncrementalSession`, dynamic atoms and packed PARG artifacts \u2014 so the tier is stated rather than assumed. The rest of the surface is reachable through the cdylib: the same C ABI the extension exports is the one the cdylib exports."
+      },
+      {
+        "type": "paragraph",
+        "text": "The C ABI the cdylib exports is the one the extension exports: the same entry points and the same calling convention, so a caller that binds them does not care which artifact it got. Two smaller changes in the same release touch that boundary and the caches behind it: parsanol_c_parse_len takes a length so interior NULs survive the boundary, and the compiled-program cache is a logical-recently-used cache \u2014 closing the unbounded memory growth reported on dynamic-fragment grammars. The 32-bit x86 Linux target still has no gem: rb-sys stopped publishing i686 dock images and rake-compiler ships no prebuilt i686 rubies for the 3.2 floor."
       },
       {
         "type": "heading",
@@ -1543,7 +2039,20 @@
       },
       {
         "type": "paragraph",
+        "text": "The triples covered are the ones the build matrix can actually produce: x86_64 and aarch64 linux on glibc and musl, 32-bit armv7 linux, arm64 and x86_64 darwin, and the mingw ucrt targets for Windows \u2014 plus a legacy x64-mingw32 stub, because Ruby 3.0 is below the floor. The source gem is the row for everything else, including JRuby. What a consumer sees on each platform is the same: the gem installs, the extension loads on MRI, and the cdylib sits next to it under the gem's native directory."
+      },
+      {
+        "type": "paragraph",
         "text": "32-bit x86 Linux is not shippable today: rb-sys stopped publishing i686 dock images and rake-compiler ships no prebuilt i686 rubies for the 3.2+ floor."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for a user"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a normal `gem install parsanol` on a supported platform, nothing changes \u2014 the extension still loads and is still the default. What the cdylib buys is coverage: a ruby that cannot load a C extension (TruffleRuby) now gets native parsing, an MRI on an exotic libc falls back to native parsing instead of pure Ruby, and a platform gem remains self-contained: one install, no compiler, no Rust toolchain. The source gem stays the portable fallback it always was."
       },
       {
         "type": "paragraph",
@@ -1571,6 +2080,27 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "The flattening laws, in one place"
+      },
+      {
+        "type": "paragraph",
+        "text": "The value domain is small: epsilon; a text value; a map of named captures, merged on flatten; and the tagged sequence, repetition and optional containers that flatten reduces. Text may be represented as a string or as a slice, but the abstract value is the text \u2014 engines must not expose representation differences through any conformance surface, which is what keeps Slice offsets out of tree equality."
+      },
+      {
+        "type": "paragraph",
+        "text": "The flattening contract is parslet's CanFlatten behaviour written down as laws, including its data loss. A sequence flattens its children left to right and merges: epsilon is neutral and skipped, maps merge with the right value winning a duplicate key, text concatenates, text next to a non-text value is dropped, and a map beside an array appends flat. A repetition flattens each iteration, then keeps exactly the map iterations if any iteration is a map; otherwise concatenates the array iterations if any; otherwise yields the empty list if the repetition is directly inside a capture and is empty; otherwise concatenates the text iterations. An optional flattens to its value when it matched, and to epsilon inside a capture or the empty text otherwise."
+      },
+      {
+        "type": "paragraph",
+        "text": "That is why \"including its data loss\" is a compatibility contract rather than a recommendation: a repetition whose iterations mix maps and non-maps keeps the maps and drops the rest. The stable idiom is to capture every structural iteration so the map rule applies uniformly \u2014 the bar is that parsanol reproduces parslet's behaviour, not that it improves on it. Each law is pinned case by case in the differential corpus rather than described and hoped for."
+      },
+      {
+        "type": "paragraph",
+        "text": "The odd corner is what \"inside a capture\" means: it is the capture's direct value only, and a sequence never carries the named context to its children \u2014 so an optional nested inside a sequence inside a capture flattens with the unnamed rule. The named variant also decides an empty repetition's result: a repetition directly inside a capture that matched nothing yields an empty list, while one outside a capture yields the empty text. These are the rules the differential corpus exists to pin."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "The dynamic bridge, completed"
       },
       {
@@ -1588,11 +2118,33 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "What the dynamic bridge needs across the boundary"
+      },
+      {
+        "type": "paragraph",
+        "text": "A coradoc-style dispatch grammar is mutually recursive rules keyed on captures, so the bridge has to carry three things across the FFI boundary: the captures of the state (content-fingerprinted, so equal captures hit the same cache entry), a write into the enclosing capture scope, and a cache key that decides when a computed block can be reused. A deterministic block is a pure function of input, position and captures, so a hit replays the grammar and the writes without re-entering the host. The failures that used to be invisible \u2014 a write lost on a backtracked branch, an empty optional captured as nil rather than the empty text \u2014 are exactly what the law and the differential corpus now pin."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How the parity is pinned"
+      },
+      {
+        "type": "paragraph",
+        "text": "The differential suite runs the same corpora through the Ruby engine, the Rust engine and parslet itself and compares the trees; a disagreement is a test failure, not a warning. The historically fragile shapes are in the corpus by name: the bare-repeated-sibling captures (#36) and the repetition and optional flatten paths (#83), where the value tree \u2014 not the parse \u2014 is where implementations disagree. The named-capture law is the subtle one: a capture's inner flattening uses the named variant of the optional and repetition rules, but only for the capture's direct value, so an optional or repetition nested inside a sequence never sees the named arm."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "When trees differ anyway"
       },
       {
         "type": "paragraph",
         "text": "`Parsanol::TreeDiff.why(a, b)` reports the first divergence with a path \u2014 the debugging tool we used to chase the remaining edge cases ourselves."
+      },
+      {
+        "type": "paragraph",
+        "text": "The comparison is on values, not on inspect strings: string content, map keys, array length and the shape of each container, with Slice equality content-based by contract. That is what makes \"byte-identical\" a meaningful claim for trees that hold slices: the offsets may differ between runs and still be, by the contract the differential suite enforces, the same tree."
       }
     ]
   },
@@ -1615,6 +2167,23 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "Two backends, one tree"
+      },
+      {
+        "type": "paragraph",
+        "text": "Packrat memoization guarantees O(n) time and is safe for every grammar; the bytecode VM gives that guarantee up \u2014 its time complexity runs from O(n) to O(2^n) on nested repetition \u2014 in exchange for a stack machine with no memo table and memory proportional to the nesting depth. The engine keeps both because they win on different grammars: on the backend guide's microbenchmarks a simple token match is 5\u00d7 faster on the packrat backend (222 ns against 1,127 ns for a four-byte literal), while expression parsing is where the VM earns its name \u2014 3,882 \u2192 865 ns on 1+2 (4.5\u00d7), 10,875 \u2192 1,032 ns on 1+2*3 (10.5\u00d7), 15,429 \u2192 1,090 ns on (1+2)*3 (14\u00d7), and 54,868 \u2192 1,727 ns on a 55-byte complex expression (32\u00d7). The default-for-grammar selector runs that choice automatically: it analyses the grammar for nested repetition and picks Packrat when it finds one, Bytecode otherwise."
+      },
+      {
+        "type": "paragraph",
+        "text": "The backend guide's decision tree is short: nested repetition goes to the packrat backend, expressions and recursive structures go to the bytecode VM, and a configuration file or a simple token grammar answers to either. The bench harness ships with the guide, so a grammar's own numbers can be re-run on the target machine rather than taken on trust."
+      },
+      {
+        "type": "paragraph",
+        "text": "The backend traits are public: a parsing-backend trait lets a caller register a custom backend, and the default-for-grammar selector is the shipped auto-selector. Their characteristics are stated rather than implied: the packrat backend's memory is O(n \u00d7 r) in the rule count and it supports incremental but not streaming; the bytecode VM's memory is O(d) in nesting depth, and it supports streaming but not incremental. The cache is a dense packrat table with open addressing \u2014 FNV-1a hash, linear probing, load factor 0.75 \u2014 so a lookup is O(1), and the high bit of the packed reference carries the success flag over the 31-bit arena node index. Parse-level resource limits \u2014 input size, recursion depth, timeout and memory \u2014 live in a ResourceGovernor that checks them at the parse boundary rather than in each backend."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Bytecode VM (`Backend::Bytecode`)"
       },
       {
@@ -1628,6 +2197,15 @@
           "**Selective rule memoization**: a CFG dataflow over the compiled program memoizes only rules that never cross host calls or capture writes \u2014 sound by construction, no memory tax on dynamic grammars",
           "**Compile-once**: `Parser::with_program` plus an on-disk artifact cache (XDG, versioned format) amortizes compilation across processes"
         ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the VM actually is"
+      },
+      {
+        "type": "paragraph",
+        "text": "The program is flat: alternatives compile to interleaved ordered choice, backtrack state lives in kinded frames on an explicit stack, and the value model builds parslet-shaped trees directly instead of re-walking an AST. Two properties make it practical at production grammar sizes. BYTE_DISPATCH collapses alternatives with provably disjoint lead-byte sets into a single table jump. Selective rule memoization runs a CFG dataflow over the compiled program and memoizes only those rules that never cross a host call or a capture write \u2014 sound by construction, so dynamic grammars do not pay a memory tax for a table they would never use. Compile-once then amortizes the program across processes: Parser::with_program plus an on-disk artifact cache, keyed by grammar content in the XDG cache directory, in a versioned format."
       },
       {
         "type": "heading",
@@ -1646,6 +2224,24 @@
       {
         "type": "paragraph",
         "text": "`Parsanol::IncrementalSession` (and `mode: :incremental`) reparse only the dirty span: per-edit tree equality against full reparse is CI-gated, and measured keystroke latency on ~600 KB documents is ~1.5\u20131.7\u00d7 better than reparse. Retention is sound across edits \u2014 failure entries are never retained, and pool-backed values are re-walked instead of adopted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The memory layout underneath"
+      },
+      {
+        "type": "paragraph",
+        "text": "Both backends sit on the same arena. A cache entry is 16 bytes \u2014 a 4-byte position, a 4-byte end position, a 4-byte packed AST reference and a 2-byte atom id with 2 bytes of padding \u2014 and an AST node is 8 bytes: a 1-byte tag and a 7-byte payload. The arena's pools separate string data from the string, array and hash pools, so an arena reset is O(1), cache lookup is O(1) amortized, and a parse is O(n) time and O(n \u00d7 m) space in the grammar's atom count."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "Nothing here changes a grammar or a tree \u2014 the two backends are required to produce identical parsing results, and the bytecode VM is an opt-in backend that the auto selector will also pick for linear patterns. What changes is the shape of the cost: expression-heavy and recursive grammars get their 4\u201332\u00d7, a packrat grammar keeps its O(n) floor and its safety net for nested repetition, and the incremental session is the door for editors \u2014 an edit re-runs only the dirty span, with per-edit tree equality against a full reparse enforced in CI."
       }
     ]
   },
@@ -1735,6 +2331,44 @@
       {
         "type": "paragraph",
         "text": "Large-input memoization recycles packrat caches at capacity instead of freezing them (expressir's 605 KB giants: 99.8 \u2192 11.5 ms/KB), and a bounded-RSS spec now guards release CI: dozens of distinct documents and repeated parses of one document must not grow RSS."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Two engines, one semantic contract"
+      },
+      {
+        "type": "paragraph",
+        "text": "The gem ships two engines that share one semantic contract \u2014 identical parse trees and identical error messages. The native engine is the default and handles every parsing mode, including error cause trees, prefix parsing and reporter feeding, with no Ruby fallback during parsing. The pure-Ruby engine keeps two roles: portability (no prebuilt gem, no Rust toolchain, non-MRI rubies) and serving as the semantic reference implementation that the native engine is differentially tested against, including against Parslet. When both are available the native engine is used unless the caller asks for the Ruby engine explicitly."
+      },
+      {
+        "type": "paragraph",
+        "text": "The parse surface exposes three modes. The native mode is the default and returns Slice values with Symbol keys; the Ruby mode is pure-Ruby parsing for debugging grammars and stepping through them; the JSON mode returns JSON-serialisable output with inline position information for APIs and serialisation. All three return the same Slice objects with position information, so switching a mode never changes the shape of the answer. The low-level door hands a serialised grammar to the native engine and gets Ruby objects back directly \u2014 no serialisation and re-parse between the FFI boundary and the caller's code."
+      },
+      {
+        "type": "paragraph",
+        "text": "Two smaller doors round out the native surface. Slice carries a byte offset and a length, a line and column computed lazily on first access, and content-based equality, so a capture compares equal to the string it matched and can still be extracted from the original input. Native parsing is also reachable as a handle: a grammar handle is registered once and parsed repeatedly, which is what makes the native calls cheap on repeated parses of the same grammar."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the native-first switch means in practice"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a consumer the switch is invisible when things work and loud when they do not: a grammar that cannot be serialised to the native engine fails fast at registration with an explicit unsupported-grammar error and is routed to the Ruby engine instead of silently diverging. Position information is the default return of every parse rather than an opt-in slice mode, so an editor or a linter gets offsets, lengths and lazily computed line and column without asking for them. And because the Ruby engine remains underneath as the portable floor, the gem still installs and parses on a platform where no prebuilt native extension exists."
+      },
+      {
+        "type": "paragraph",
+        "text": "The error path is native too. A failure builds a parslet-compatible cause tree in Rust rather than re-parsing in Ruby for a reporter; prefix parsing returns the end position from the native engine; and a reporter on the call is fed one error from the native cause. When a grammar cannot be serialised natively \u2014 a Cut, an Infix, a custom atom \u2014 registration fails fast with an explicit unsupported-grammar error rather than silently falling back mid-parse."
+      },
+      {
+        "type": "paragraph",
+        "text": "What this does to a grammar author's day-to-day: the default parse runs the Rust engine and returns Slice values, so nothing needs a mode switch; the pure-Ruby engine is still one argument away for debugging a grammar or for a ruby without the extension; and position information \u2014 byte offset, length, and a line and column computed lazily \u2014 is the default return of every parse rather than an opt-in slice mode. A parser that worked on the pure-Ruby engine keeps the same trees on the native one: that identity is the contract, and the differential tests are what police it."
+      },
+      {
+        "type": "paragraph",
+        "text": "The ordering matters for the failure modes it removes. Before native-first a parse could start in Rust and hand control back to Ruby partway through \u2014 for a failure, for a prefix parse, for a reporter \u2014 so the same document could take two engines. Now every mode is answered by the engine that parsed it, and the Ruby engine is a choice the caller makes up front rather than a door the engine opens behind their back."
       }
     ]
   },
@@ -1774,6 +2408,27 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "One parse function instead of five"
+      },
+      {
+        "type": "paragraph",
+        "text": "The Ruby FFI's entry points had multiplied by mode: a Parslet-shaped parse, a parse with positions, a parse with a transform, a parse into objects, and a raw parse of a bare atom. 0.4.0 collapses the first four into a single parse call, because the difference between them was never what the caller wanted \u2014 it was how the result was shaped on the way back across the boundary. The raw entry point stays, renamed to say what it is: parsing a bare atom rather than a grammar."
+      },
+      {
+        "type": "paragraph",
+        "text": "This is a breaking change and it is the good kind: one call to learn, one result shape to handle, and no way to pick a mode that quietly returns something else. The Ruby gem's side of the same simplification is recorded in its own migration notes, which point at the same single call."
+      },
+      {
+        "type": "paragraph",
+        "text": "For a consumer upgrading, the migration is mechanical and the changelog lists each mapping: the Parslet-shaped call, the with-positions call, the with-transform call and the into-objects call all become the one parse call, and the raw-atom call is renamed to say what it does. What does not change is the tree \u2014 the same grammar parses the same input to the same result; only the door you came in by is different."
+      },
+      {
+        "type": "paragraph",
+        "text": "What the single call returns is the tree with position information attached, which is the other half of the release: a caller no longer chooses between a positional and a non-positional result, because the result always carries a byte offset and the content, and computes a line and column only when something asks for one."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Lazy line/column"
       },
       {
@@ -1788,6 +2443,36 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "Position information that costs nothing until you read it"
+      },
+      {
+        "type": "paragraph",
+        "text": "The other half of the release is about the cost of knowing where a value came from. A slice carries two things that are free \u2014 a byte offset and the content, both available without computation \u2014 and one that is not: the line and column, which need a scan of the input up to that offset. 0.4.0 makes the line and column lazy: computed on demand, cached after the first access, with the slice holding a reference to the input string so the computation can happen at all. The consequence is that position information costs nothing unless a consumer reads it, and a consumer that reads it repeatedly pays once."
+      },
+      {
+        "type": "paragraph",
+        "text": "The lazy computation is the whole trick. Eager line and column means every parse pays a scan of the input up to each capture's offset, whether or not anyone reads the position \u2014 pure waste for a consumer that only wanted the values. Making it lazy moves the cost to the read, and caching after the first read means a consumer that reads the same position repeatedly \u2014 an error reporter, a linter, a formatter \u2014 pays once per slice instead of once per read."
+      },
+      {
+        "type": "paragraph",
+        "text": "It also changes what a slice is for. Offset and content are the two things a consumer needs to extract text from the original input; the line and column are for humans. Splitting them means the machine-facing part is free and the human-facing part is on demand \u2014 and a slice compares equal to the string it matched, so a grammar's tests can assert on values without caring about positions."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Platform work: Ruby 4.0 and the wasm target"
+      },
+      {
+        "type": "paragraph",
+        "text": "Two build changes ride along. The extension matrix gains Ruby 4.0, which needed a magnus release new enough for the Ruby 4.0 ABI; the dependency structure is simplified at the same time, so rb-sys is no longer a direct dependency and the ruby feature flag enables only magnus. On the wasm side the build configuration for the wasm32-unknown-unknown target is added, and the getrandom crate configuration is fixed so both of its 0.3.x and 0.4.x lines build for wasm \u2014 the wasm target stays behind its feature flag, but it builds."
+      },
+      {
+        "type": "paragraph",
+        "text": "The platform work is unglamorous and load-bearing. Ruby 4.0 support means the extension matrix covers the ruby a new project is likely to run; the dependency simplification means one fewer direct dependency in the lock file and a feature flag that enables exactly what it says; and the wasm configuration fix means the wasm target builds at all, which is the precondition for the browser runtime that followed."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Also in this release"
       },
       {
@@ -1796,6 +2481,10 @@
           "Ruby 4.0 support in the extension matrix",
           "WASM build fixes (the wasm target stays behind its feature flag)"
         ]
+      },
+      {
+        "type": "paragraph",
+        "text": "The shape of the release is a simplification with a purpose: fewer entry points, no eager cost for information you may not need, and a wider platform surface underneath. For a grammar author nothing changes about the grammar; for a consumer of the Ruby gem the API gets smaller and the position information gets cheaper."
       }
     ]
   },
@@ -1814,6 +2503,23 @@
       {
         "type": "paragraph",
         "text": "Parsanol 0.3.0 introduces three powerful new features for extracting and managing parsed data: **Capture Atoms**, **Scope Atoms**, and **Dynamic Atoms**."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What each atom is for"
+      },
+      {
+        "type": "paragraph",
+        "text": "A capture atom extracts a named value from the input \u2014 like a named group in a regular expression, but integrated into the grammar rather than bolted onto it. The result exposes a small API over what was captured: read one capture by name, enumerate the capture names, ask whether a capture exists. A capture state carries the strings without copying them out of the input."
+      },
+      {
+        "type": "paragraph",
+        "text": "A scope atom creates an isolated capture context. Captures made inside a scope are discarded when the scope exits, which is what prevents an inner rule's captures from polluting the outer context. The use cases are the ones that bite in practice: nested parsing where inner captures should not affect outer state, repetitive patterns where each iteration should start fresh, and context isolation in recursive grammars where the same rule is entered at several depths."
+      },
+      {
+        "type": "paragraph",
+        "text": "A dynamic atom is runtime-determined parsing through a registered callback: the callback sees the current position, the input, and the captures made so far, and answers with an atom to try at that position \u2014 so a grammar can branch on a value it captured earlier. The callback is registered once and referenced by id in the grammar, and the registry is thread-safe."
       },
       {
         "type": "heading",
@@ -1894,6 +2600,40 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "Backend compatibility, stated per feature"
+      },
+      {
+        "type": "paragraph",
+        "text": "The three atoms are not equally at home on every backend, and the release says which. Captures are fully supported on the packrat backend natively, on the bytecode backend through capture instructions, and on the streaming backend \u2014 where captures persist across chunks, so a capture made in one chunk is still readable after the next one arrives. Dynamic atoms are fully supported natively on the packrat backend, and the bytecode and streaming backends fall back to packrat internally for them; for heavy dynamic-atom usage the recommendation is to select the packrat backend outright rather than pay for a fallback per call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Why this release matters"
+      },
+      {
+        "type": "paragraph",
+        "text": "Before these atoms a PEG grammar could say what matched but not what it meant: extracting values meant walking the returned tree by hand, and context-sensitive parsing meant leaving the library. With captures, scopes and dynamic atoms the grammar itself names the values it produces, keeps temporary values local, and consults runtime state where the language requires it. The DSL helpers make that readable \u2014 capture, scope and dynamic-with-id are ordinary functions in the builder chain \u2014 and the test count moved from 396 to over 400 with the new atoms covered."
+      },
+      {
+        "type": "paragraph",
+        "text": "Consider the shape the three atoms make together. A grammar declares a capture for every value a consumer needs, so no consumer walks the tree to find it; a scope keeps a helper rule's captures out of the result, so the capture set stays the shape the consumer expects; and a dynamic atom lets the grammar consult runtime state \u2014 the position, the input, the captures made so far \u2014 where the language itself is context-sensitive. Each is a small primitive; together they are what lets a grammar describe a language whose keyword set depends on a value it has already read."
+      },
+      {
+        "type": "paragraph",
+        "text": "The streaming case deserves its own note, because it is where capture persistence is easiest to get wrong. A streaming parser hands the grammar one chunk at a time, so a capture made near a chunk boundary has to survive into the next chunk to be readable at all. The release states that it does, and the compatibility table records which backend implements the atoms natively and which falls back to packrat internally."
+      },
+      {
+        "type": "paragraph",
+        "text": "The DSL grew matching helpers, so the atoms read as grammar rather than as constructor calls: capture, scope and dynamic-with-id sit in the builder chain like any other combinator. And the surface that did not change is recorded too: the atoms are new variants on the existing atom enum, and the parse result gains methods rather than a new result type."
+      },
+      {
+        "type": "paragraph",
+        "text": "For the Ruby side these are the same three atoms the gem's 1.2 line wired through the FFI, which is why the two releases read together: the Rust 0.3.0 release defines the atoms and their backend behaviour, and the Ruby line carries them across the boundary so a Parslet-shaped grammar can use them without leaving the DSL. The engine's atom vocabulary and the gem's surface moved together from here on."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "What's Changed"
       },
       {
@@ -1926,6 +2666,27 @@
       {
         "type": "paragraph",
         "text": "Parsanol 0.2.0 introduces backend abstraction with trait-based selection, a new Bytecode VM backend for improved performance, and pre-commit hooks for local development."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Why a backend abstraction"
+      },
+      {
+        "type": "paragraph",
+        "text": "One parser cannot be the right shape for every grammar. The packrat backend is guaranteed O(n) and safe for every grammar, but it pays for the memo table in memory and in per-atom bookkeeping; a bytecode VM flips that trade \u2014 a flat instruction program, a stack instead of a memo table, less memory, and time that runs from O(n) up to O(2^n) on nested repetition. 0.2.0 makes that choice a trait: a parsing-backend trait that a caller can implement, a packrat backend, a bytecode backend, and a default-for-grammar selector that analyses the grammar and picks one."
+      },
+      {
+        "type": "paragraph",
+        "text": "The selector's rule is the honest one: nested repetition is the criterion, because that is the shape where the VM's missing memo table turns into exponential time. A grammar with nested repetition goes to packrat; everything else may take the VM. A caller who disagrees can override the selection explicitly, and the guide documents when that is worth doing."
+      },
+      {
+        "type": "paragraph",
+        "text": "Where the VM is a poor fit, the guide says so before a user finds out. Nested repetition is the pattern, because a VM without memoization can revisit the same rule at the same position exponentially many times. Auto-selection detects the pattern and routes the grammar to the packrat backend, which is why the default choice is safe; a caller who selects the VM explicitly for such a grammar has traded predictability for speed and should measure it."
+      },
+      {
+        "type": "paragraph",
+        "text": "One more consequence of making the backend a trait: the backend stops being a global property of the library and becomes a decision at the parse site. The same grammar can run through the packrat backend for a debug build and the bytecode backend for a release build, and a consumer with an unusual workload \u2014 a grammar whose shape neither shipped backend suits \u2014 can implement the trait and plug in their own engine without forking the crate."
       },
       {
         "type": "heading",
@@ -1983,6 +2744,28 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "The VM, and the ordered-choice fix"
+      },
+      {
+        "type": "paragraph",
+        "text": "The bytecode backend compiles the grammar to instructions ahead of the parse, which is why it needs pre-compilation and why it wins on linear patterns: no memo table to consult, one dispatch per instruction. The release also fixed a real semantics bug in it: after a successful alternative the VM emitted a plain jump where PEG's ordered choice requires a commit that pops the choice points, so backtracking could re-enter alternatives that had already been decided. The fix changed the jump to a commit, popped the choice points correctly, and added tests for PEG choice behaviour \u2014 the kind of bug that shows up as a parse that succeeds with the wrong tree rather than failing loudly."
+      },
+      {
+        "type": "paragraph",
+        "text": "The release also carries the first version of a rule the project still keeps: a speed claim comes with the tree it produced. The VM fix was accompanied by tests for PEG choice behaviour, and both backends produce identical parsing results for valid inputs \u2014 the difference between them is performance characteristics, not the tree. That identity is the contract every later backend and runtime inherits."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The breaking changes are in the module layout"
+      },
+      {
+        "type": "paragraph",
+        "text": "0.2.0 is a breaking release, and every break is a move rather than a behaviour change. The FFI code is consolidated under a single ffi module: the portable FFI utilities, the C ABI and the Ruby FFI each have one home, with backward-compatible re-exports at the root where the old path still resolves. The once_cell feature flag is gone in favour of the standard library's own once lock; a caller who needs the crate can add it directly. The standalone drop-lexer is removed in favour of driving the parser directly, and the migration guide spells out each rename."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Pre-commit Hooks"
       },
       {
@@ -1997,6 +2780,10 @@
       {
         "type": "paragraph",
         "text": "Checks: format, clippy, docs, machete, typos, semver."
+      },
+      {
+        "type": "paragraph",
+        "text": "Pre-commit hooks round the release out: the CI checks \u2014 format, clippy, docs, machete, typos and semver \u2014 run locally through either the pre-commit framework or a plain shell script, with a skip mechanism for the cases where a commit has to land now. It is a small addition that matters for a library whose public surface is its API: the semver check is the one that catches an accidental breaking change before it is released."
       },
       {
         "type": "heading",
@@ -2153,6 +2940,53 @@
       {
         "type": "heading",
         "level": 2,
+        "text": "What the first release is for"
+      },
+      {
+        "type": "paragraph",
+        "text": "Parsanol-rs is a generic, domain-agnostic PEG parser library. Its four stated aims are speed (packrat memoization for O(n) parsing complexity), memory efficiency (arena allocation for zero-copy AST construction), developer experience (a fluent API for building grammars and rich error reporting), and flexibility (a transform system that converts parse trees into typed Rust structs through derive macros). Everything in the 0.1.0 feature list serves one of those four."
+      },
+      {
+        "type": "paragraph",
+        "text": "The core is a packrat parser: memoizing every (rule, position) attempt turns PEG's ordered choice from a potentially exponential walk into a linear one, at the price of the memo table. On top of that sits the arena: AST nodes are allocated into pools rather than the general-purpose heap, slices of input are referenced rather than copied, and the whole arena is reset in constant time between parses. The parser DSL is the layer a grammar author touches \u2014 combinators with names, sequences, choices, repetition and lookahead \u2014 and a generic lexer framework sits beside it for grammars that want a separate token pass."
+      },
+      {
+        "type": "paragraph",
+        "text": "Errors are first-class rather than a string at the end. A failure reports a tree-structured error with the source location attached, so a consumer can show the position and the construct that was expected instead of a bare \"parse failed\". Debug tooling ships with it: tracing and visualization hooks that show how a parse walked the grammar, which is the tool you reach for when a PEG grammar commits to the wrong branch."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "From a parse tree to your own types"
+      },
+      {
+        "type": "paragraph",
+        "text": "A parse tree is not the artifact a program wants, so 0.1.0 ships a transformation system with pattern matching over the tree and derive macros that derive the typed AST conversion. The infix expression parser covers the operator-precedence case directly, with precedence handling built in, so a calculator or a query language does not have to hand-write a precedence-climbing rule set."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The bindings are optional features"
+      },
+      {
+        "type": "paragraph",
+        "text": "Ruby FFI bindings and WASM bindings are both optional features of the crate: the same engine compiles for a native host, for the Ruby C API, and for the wasm target, and a consumer who wants none of them does not pay for any of them. On the Ruby side that is what makes the five integration approaches possible \u2014 pure Ruby, native through the FFI, JSON serialisation, Slice objects for lazy extraction, and direct FFI pointer access \u2014 each trading a little convenience for a little less copying. The Ruby DSL is deliberately Parslet-shaped so an existing grammar can be pointed at the library without a rewrite."
+      },
+      {
+        "type": "paragraph",
+        "text": "Thirty-plus complete examples ship with the release, across data formats (JSON, CSV, XML, TOML, YAML), code-shaped grammars (a Ruby-like syntax, S-expressions, ERB templates), network formats (URL, email, IP address, ISO 8601 and 6709) and text (Markdown, balanced parentheses, comments). They are runnable reference grammars rather than snippets, and the documentation website is part of the release."
+      },
+      {
+        "type": "paragraph",
+        "text": "The design bet is worth naming. A grammar that is cheap to write and a parse that is cheap to run are usually different goals, and the release's answer is to keep the grammar small \u2014 a DSL with named combinators \u2014 while spending the complexity on the engine side: the memo table, the arena and the transform layer. The examples are the evidence that the bet holds: thirty-plus grammars over real formats, each one short enough to read and fast enough to use."
+      },
+      {
+        "type": "paragraph",
+        "text": "The release is also the first published statement of what the crate's surface is: a portable core of atoms and combinators, optional bindings on either side of it, and an examples directory that doubles as documentation. Later releases changed the engine underneath that surface several times over; the combinator vocabulary a 0.1.0 grammar was written in is the same vocabulary the later releases extended rather than replaced."
+      },
+      {
+        "type": "heading",
+        "level": 2,
         "text": "Installation"
       },
       {
@@ -2226,6 +3060,51 @@
         "text": "One open interaction is under review: under v2, a text capture over a rule assembled from lexical references (for example, digits built from a digit rule) arrives as an array of named leaves rather than a string. No reconstruction recipe is documented while the language decision is open."
       },
       {
+        "type": "heading",
+        "level": 2,
+        "text": "What an edition is, and is not"
+      },
+      {
+        "type": "paragraph",
+        "text": "An edition is the shape of the tree the compiler bakes into the artifact \u2014 nothing else. The grammar text is unchanged apart from the header: the rules, the terminals, the skip declaration and the tests all read exactly as they did. What changes is what a consumer sees when the artifact parses. Under edition 1 a rule reference that produces no capture contributes nothing to the tree; under edition 2 it contributes a named leaf. That is why moving between editions means recompiling and redistributing the artifact rather than flipping a flag on the consumer side."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How the wrapping works"
+      },
+      {
+        "type": "paragraph",
+        "text": "The mechanism is a compile-time wrap pass: every rule reference that produces no capture is wrapped in a node named after the rule, so a consumer reads a fully named tree that mirrors the grammar's rule structure. Two exemptions keep that tree readable. Rules that can only match whitespace \u2014 literal-only bodies whose literals all strip to empty, the glue between tokens \u2014 are exempt and stay unnamed, so the gaps between atoms never appear as captures. And capture-reachable rules compile unwrapped, so the capture tree and its values are exactly what the earlier edition produced. The exemption can also be extended by declaring the glue explicitly, so a separator that carries non-whitespace text \u2014 a semicolon, a comment scan \u2014 stays unnamed."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The migration radar"
+      },
+      {
+        "type": "paragraph",
+        "text": "The tool for the move is the migration radar: run the lint with the captures flag against an edition-1 grammar and it reports exactly which reference sites edition 2 would wrap \u2014 the complete list of tree nodes whose shape changes. Glue is not reported, because glue does not change. Each radar entry is a node a tree reader will see as a named value instead of a bare value, and the two recurring cases are the ones to expect: whitespace glue, which stays anonymous, and character runs, where a named character rule repeats as an array of named captures and a builder that joined the raw text should concatenate the values."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Why pin the edition even on edition 1"
+      },
+      {
+        "type": "paragraph",
+        "text": "The guide's advice is to pin the edition explicitly in every grammar, including one staying on edition 1: the envelope records it, the loader asserts it, and a default can never move underneath a grammar that declared its own. A pinned edition is one word of insurance against the day the default changes \u2014 and it is also documentation, because a reader of the grammar file learns the tree shape from the header rather than from the compiler's current behaviour."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a consumer reading trees, an edition is a statement about the shape of the answer: the same grammar and the same input produce different trees depending on the edition the artifact was baked with. For a grammar author it is a choice with a documented cost \u2014 recompile, re-release, and re-freeze any recorded tree expectations. And because the wrap lowers to ordinary named atoms at compile time, nothing new crosses the wire: the engines that run edition-2 artifacts are the engines that ran edition-1 ones, and edition-2 trees are byte-identical on every engine."
+      },
+      {
         "type": "paragraph",
         "text": "**Update (2026-10-30):** parsanol 1.3.113 switched the envelope field to integers \u2014 `\"edition\": 1 | 2`. The loaders still read the earlier quoted spellings (`\"v1\"` / `\"v2\"`), and artifacts without the field parse as edition 1. The grammar header keeps `edition \"v2\"`."
       }
@@ -2263,6 +3142,53 @@
         "text": "The loader reader is `nil` on artifacts baked before the field existed \u2014 nothing old stops loading. The wasm, Python, and TypeScript runtimes ride the same rs engine, so the field and the edition validation travel with them."
       },
       {
+        "type": "heading",
+        "level": 2,
+        "text": "Why one digest was not enough"
+      },
+      {
+        "type": "paragraph",
+        "text": "An artifact already carried a checksum, and the checksum is the right tool for the question it answers: is this exactly the artifact that producer baked? It covers the whole canonicalized envelope, compiler version included. That is what makes it a producer pin rather than a behaviour pin \u2014 recompile the same grammar with a newer compiler and the checksum legitimately moves, because the bytes legitimately moved. A byte-exact freshness gate therefore goes red on a compiler-only change, and a site that re-bakes its artifacts on every release learns to stop reading the gate."
+      },
+      {
+        "type": "paragraph",
+        "text": "The semantics hash answers the other question. It is a sha256 over everything except producer metadata \u2014 the checksum, the compiler version, the unicode tables and the field itself \u2014 so a re-bake that changed nothing but the producer leaves it byte-identical, while a grammar change moves it. Two questions, two digests: gate on the semantics hash to ask whether the grammar's behaviour changed, and keep the checksum to ask whether this is the artifact that producer baked."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it looks like on the artifact"
+      },
+      {
+        "type": "paragraph",
+        "text": "On the loader the field is a reader: nil on artifacts baked before the field existed, so nothing old stops loading, and a value where it exists. The wasm, Python and TypeScript runtimes ride the same engine as the Rust crate, so the field and the edition validation travel with them instead of being re-implemented per language. The CLI's freshness check uses the same idea: it can answer whether an artifact is still current for a grammar source without comparing producer bytes."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for a consumer"
+      },
+      {
+        "type": "paragraph",
+        "text": "The practical change is that a consumer gate can compare behaviour instead of bytes: warn on producer drift, fail on a real grammar change. That is the difference between a gate a team reads and a gate a team mutes, and it is what makes an automatic re-bake on every release compatible with an automatic check that still means something. The same split is what lets a registry publish re-baked artifacts on a compiler release without asking every downstream consumer to re-review a grammar that did not change."
+      },
+      {
+        "type": "paragraph",
+        "text": "The rule to carry away is short. Use the checksum when the question is about identity \u2014 is this the file that was baked \u2014 and the semantics hash when the question is about behaviour \u2014 did the grammar change. A pipeline that confuses the two either fails on every compiler release or passes a change it should have caught."
+      },
+      {
+        "type": "paragraph",
+        "text": "The producer-drift problem is concrete. A compiler release legitimately re-bakes every artifact: the compiler version sits inside the canonicalized envelope, so a new version changes the bytes of every artifact it touches even when the grammar did not move. For a site that re-bakes on every release \u2014 this one re-bakes forty-six playground artifacts at a time \u2014 a byte-exact gate fires on every train, and a gate that fires on every train is a gate someone turns off. Splitting the digests is what keeps the gate on: the re-bake reads as a warning, and only a semantics change reads as a failure."
+      },
+      {
+        "type": "paragraph",
+        "text": "The same split serves a registry. Publishing re-baked artifacts on a compiler release is routine maintenance; asking every downstream consumer to re-review a grammar that did not change is not. With a behaviour fingerprint in the envelope, a consumer can diff the fingerprint and know whether there is anything at all to review \u2014 which is the difference between an update a team applies and an update a team postpones."
+      },
+      {
+        "type": "paragraph",
+        "text": "A note on what the hash is not: it is not a signature and it does not authenticate anything. It tells a consumer whether the grammar's behaviour changed between two bakes of the same source; it does not tell them who baked it, or that the source is the one they intended. Those questions belong to the checksum and to the chain that delivered the file."
+      },
+      {
         "type": "paragraph",
         "text": "Guidance for consumers: gate on `semantics_hash` to answer *\"did the grammar's behavior change\"*, and keep the checksum for *\"is this exactly the artifact that producer baked\"*. This site's own playground freshness gate works that way since today."
       }
@@ -2291,6 +3217,66 @@
         "text": "grammar Demo version \"1.0.0\" edition \"v2\" { ... }  # canonical\ngrammar Demo version \"1.0.0\" mode \"v2\" { ... }    # parse error \u2014 removed"
       },
       {
+        "type": "heading",
+        "level": 2,
+        "text": "Where the keyword sits in the header"
+      },
+      {
+        "type": "paragraph",
+        "text": "The grammar skeleton is small: the grammar keyword, the grammar's name, its version in quotes, optionally the edition, and then the rule block in braces. Comments run from a hash to the end of the line, and a double hash is a doc comment that attaches to the following rule and ships inside the artifact, where the language server surfaces it as a hover. One rule per line, with newlines significant, except inside brace bodies where newlines and comments are whitespace. The header's keywords are reserved \u2014 the words that name the grammar, its version, the capture marker, the bindings, preprocess, entry and table sections cannot also name or reference a rule."
+      },
+      {
+        "type": "paragraph",
+        "text": "That is why a header keyword is worth being strict about. The header is the one place a grammar states its identity and its contract, and a second spelling for one of its fields is a second thing for every tool to understand: the compiler, the linter, the language server and the documentation all have to agree on what a header says."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Why the axis was renamed, and then the alias removed"
+      },
+      {
+        "type": "paragraph",
+        "text": "The axis itself is the shape of the tree the compiler bakes. It was called mode when it first appeared \u2014 a quoted v1 or v2 value \u2014 and the spelling was consolidated to edition when the envelope's field moved to integers. The old keyword then survived as an alias for a few releases, canonicalizing to edition in the artifact, so a grammar written against the earlier spelling kept compiling while its artifact already spoke the new one."
+      },
+      {
+        "type": "paragraph",
+        "text": "An alias is a debt. Two spellings for one axis means two things to document, two things to lint, and a question every new grammar author has to ask. The removal closes it: from parsanol 1.3.119 the older spelling fails the parse, and the failure names the fix rather than leaving the author to guess \u2014 the same shape as every other header error in the language."
+      },
+      {
+        "type": "paragraph",
+        "text": "The reason the removal is cheap is that the artifact never had two spellings. The envelope's field was consolidated first and the grammar header's keyword second, and the alias existed only to keep older sources compiling in between. A grammar that used the old keyword still produced an artifact with the canonical field, so the artifact surface was already settled; the header was the last place the old spelling survived."
+      },
+      {
+        "type": "paragraph",
+        "text": "That ordering \u2014 canonicalize the artifact, then retire the source spelling \u2014 is the pattern the language uses for header changes generally. It means a consumer never sees a transition: artifacts either carry the field or predate it, and both load. Only the grammar author meets the change, and for them the failure names the fix."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Migrating"
+      },
+      {
+        "type": "paragraph",
+        "text": "The migration is one word: replace the old keyword with edition in the grammar header, and recompile. The value does not change \u2014 the same quoted v1 or v2 the grammar already carries is the value edition takes. What changes is that the grammar now states its axis in the language's canonical spelling, so the next reader, the next lint and the next compiler release all agree on what the header says."
+      },
+      {
+        "type": "paragraph",
+        "text": "The failure is a parse failure at the header, which is the most useful place for it: the compiler stops before any rule is read, so the error cannot be confused with a rule-body problem, and the message names the removed keyword and the replacement. Nothing else in the file is lost \u2014 the rules, the bindings and the tests are exactly as they were, and the file compiles as soon as the header is corrected."
+      },
+      {
+        "type": "paragraph",
+        "text": "For a repository holding many grammars the check is a search: the removed keyword appears only in a header position, so a search for it at the top of a grammar file finds every grammar that needs the rename. That is the shape of migration the language aims for \u2014 mechanical, findable, and finished in one pass, with a compiler that refuses to guess which axis a header meant."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a grammar author, if a grammar stops compiling with a parse error naming the removed keyword, the fix is the rename and nothing else. For a consumer of artifacts there is nothing to do, because the artifact surface did not change: the envelope has carried the edition field since the earlier consolidation, and the loaders still read artifacts baked before it. And for anyone reading the language documentation there is now one word for the axis, which is the whole point of removing the alias."
+      },
+      {
         "type": "paragraph",
         "text": "Artifacts are unaffected: the envelope has carried `edition` since 1.3.113, and the loaders still read artifacts baked before that consolidation. Migrating a grammar is one word: replace `mode` with `edition` in the header."
       }
@@ -2316,6 +3302,62 @@
       {
         "type": "paragraph",
         "text": "The invariant: **a v2 tree is the v1 tree plus `Named` leaves for non-captured references.** Migrating to v2 can only add leaves; it never changes an existing capture's value. The migration radar mirrors the new verdicts."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The problem the wrap created"
+      },
+      {
+        "type": "paragraph",
+        "text": "Edition 2's wrap pass introduces a named node for every rule reference that produces no capture. That is exactly right for structure a consumer wants to see, and exactly wrong for a rule a capture spans: a text capture over a rule assembled from other rules \u2014 digits built from a digit rule, a number built from digits \u2014 could come back as an array of named leaves instead of the matched text, because the wrap had reached inside the capture's span. The consumer saw the rule's internals rather than the text it captured."
+      },
+      {
+        "type": "paragraph",
+        "text": "The fix is a rule about scope rather than a special case: the wrap pass skips every rule a text capture transitively spans. A capture therefore gets the matched text, exactly as edition 1 produced, and the named leaves attach only to structure that sits outside every capture span."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The invariant, and why it matters"
+      },
+      {
+        "type": "paragraph",
+        "text": "The invariant that makes edition 2 safe to adopt is now exact: a v2 tree is the v1 tree plus named leaves for non-captured references. Migrating can only add leaves; it never changes an existing capture's value. That is what turns the migration from a re-audit of every consumer into a mechanical recompile with a known diff \u2014 the added leaves are the only thing that can appear, and the migration radar lists them in advance."
+      },
+      {
+        "type": "paragraph",
+        "text": "The remaining shape a consumer has to know about is the character run. A named character rule repeats as an array of named captures, so a builder that joined the raw text should concatenate the values; the flatten laws keep a single-iteration case scalar, so a run of one reads as a scalar and a run of many as an array. That is documented behaviour rather than a surprise, and it is the same on every engine because the tree is the same on every engine."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How it is pinned"
+      },
+      {
+        "type": "paragraph",
+        "text": "The fix shipped in parsanol 1.3.120 on the Ruby side and 0.19.19 on the Rust side, and the wasm, Python and TypeScript runtimes ride the same engine, so they get it with the engine. The conformance corpus pins it as a named case, so the behaviour is checked on every engine that runs the corpus rather than asserted in a document. The migration radar mirrors the new verdicts, which means what the radar reports and what the compiler produces are the same answer \u2014 the two cannot drift apart quietly."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a grammar author still on edition 1, this is the change that makes edition 2 adoptable: a capture keeps its value across the move, so the models, builders and mappers that read the tree keep working, and the added named leaves are additive information about the grammar's structure. For an author already on edition 2, it restores the expected text where a capture had started returning leaves, with no change to the grammar and no change to the capture's name."
+      },
+      {
+        "type": "paragraph",
+        "text": "A tree-shape change can go two ways, and only one of them is safe to ship. Adding leaves means a consumer that reads captures is unaffected and a consumer that reads the whole tree sees more information than before; changing or removing leaves means every consumer must be re-audited at once. Edition 2 was specified as the additive direction from the start, and the capture-span fix is what made the specification true rather than aspirational."
+      },
+      {
+        "type": "paragraph",
+        "text": "It also lets the conformance corpus do real work. If the invariant holds, a case that pins a capture's value under edition 2 must produce the value it produced under edition 1, and a case that pins a non-captured reference must produce the new named leaf. Both are checkable on every engine that runs the corpus, which is why the fix shipped with a named case rather than a paragraph in a document."
+      },
+      {
+        "type": "paragraph",
+        "text": "One way to read the invariant is as a promise about diffs: recompile an edition-1 grammar at edition 2 and diff the two trees for the same input, and every difference is an added named leaf \u2014 no value that existed before has changed. If a diff shows anything else, the invariant is broken and the case belongs in the conformance corpus."
       },
       {
         "type": "paragraph",
@@ -2350,6 +3392,62 @@
         "text": "Migration is mechanical: change the header to `edition \"v2\"`, recompile, re-release. Edition 2 is purely additive (ruby#400) \u2014 the tree is the capture tree plus `Named` leaves for non-captured references \u2014 so capture expectations hold unchanged. Every grammar on this site has been re-baked at edition 2."
       },
       {
+        "type": "heading",
+        "level": 2,
+        "text": "What removal means, exactly"
+      },
+      {
+        "type": "paragraph",
+        "text": "Removal is a parse-time and load-time contract, not a deprecation note. In the grammar header the compiler accepts only the edition-2 spellings \u2014 the integer and the quoted form kept for grammars written before the numeric surface \u2014 and a grammar that asks for edition 1 by any spelling fails the parse with the fix named. Omitting the header compiles as edition 2, so a grammar that never declared an edition needs no edit at all."
+      },
+      {
+        "type": "paragraph",
+        "text": "The loaders mirror the compiler rather than trusting it. An envelope's edition field must be the edition-2 value; the quoted spelling stays loadable for artifacts baked before the numeric surface, and a missing field reads as edition 2 for artifacts older than the field. An edition-1 artifact is rejected before the checksum is verified, and the order matters: verifying first would let a stale artifact look merely stale instead of wrong, and the loader's job is to fail loudly with the recompile instruction rather than parse with the wrong tree shape."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Why removal rather than a permanent mode"
+      },
+      {
+        "type": "paragraph",
+        "text": "Keeping edition 1 alive as a supported mode would have meant every engine maintaining two tree shapes, every fixture carrying two expected trees, and every consumer asking which one an artifact was baked with. Removal collapses that: one tree shape, one set of expectations, and an artifact that either states its edition or inherits the only one there is. It also makes the conformance corpus mean more \u2014 a tree that matches on every engine is a statement about one shape rather than a coincidence of two."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Migrating"
+      },
+      {
+        "type": "paragraph",
+        "text": "The migration is mechanical, and the reason it is safe is the additive rule: change the header to edition 2, recompile, re-release. Edition 2's tree is the capture tree plus named leaves for non-captured references, so capture expectations hold unchanged \u2014 the only new nodes are the named leaves, and the migration radar lists them before the move. Every grammar on this site was re-baked at edition 2, which is the check that the migration is as mechanical as it claims to be."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "A consumer that loads an artifact and reads captures sees the same values it did before. A consumer that reads the whole tree sees more nodes, named after the grammar's rules, and never a changed capture. An old artifact fails at load with an instruction rather than silently parsing \u2014 which is the behaviour the whole edition axis was designed to guarantee, and the reason the rejection happens before the checksum rather than after."
+      },
+      {
+        "type": "paragraph",
+        "text": "An artifact that fails its checksum is stale; an artifact that carries a removed edition is wrong. Those are different failures and they deserve different answers, so the loader checks the edition first: an edition-1 artifact is rejected with the recompile instruction before any digest is computed. A consumer sees the instruction that helps \u2014 recompile this grammar \u2014 rather than a checksum mismatch that would send them hunting a corrupted file."
+      },
+      {
+        "type": "paragraph",
+        "text": "That is a small design decision with a large effect on support burden. Every artifact baked before the removal fails the same way, with the same message, naming the same fix. Nothing fails halfway through a parse, and nothing parses with a tree shape the consumer's reader was never written for \u2014 which is the failure mode a silent fallback would have produced."
+      },
+      {
+        "type": "paragraph",
+        "text": "The other spellings fail too, and the message is the same: a quoted v1, a bare 1, or any other value the axis never had. One message for every wrong answer is deliberate \u2014 a consumer does not need to know which spelling the compiler rejected, only what to write instead."
+      },
+      {
+        "type": "paragraph",
+        "text": "It also makes the documentation simpler: a guide no longer needs a section explaining which tree shape an artifact produces, because there is one. The language tour states the edition rule in a paragraph, and that paragraph is now complete \u2014 one edition, one spelling to write, one rejection message to read."
+      },
+      {
         "type": "paragraph",
         "text": "Shipped in parsanol 1.3.128 (ruby) and 0.20.1 (rs \u2014 wasm, Python, TypeScript ride the same engine)."
       }
@@ -2380,6 +3478,54 @@
       {
         "type": "paragraph",
         "text": "The declared per-target binding layer (ruby#432) also ships: from one compiled grammar the toolchain emits one checksummed `artifact_kind=parg-bindings` payload per target (ruby / rs / ts / python), pinned to the grammar by source hash. Loaders pair it with the parse artifact and apply through the same binding core as the embedded records \u2014 identical bound maps by construction, declared and diffable rather than baked."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What compile-time composition buys"
+      },
+      {
+        "type": "paragraph",
+        "text": "Composition could have been a link step \u2014 a consumer resolving imports at load time, chasing files through an import path. Baking the expansion into the artifact instead keeps the artifact self-contained: a consumer never resolves an import, so an imported grammar's behaviour is exactly the merged grammar's behaviour, and the artifact's checksum covers the whole expansion rather than a promise to fetch the rest."
+      },
+      {
+        "type": "paragraph",
+        "text": "Namespacing is what makes the merge safe. Every imported rule is renamed with the helper's name as a prefix, references inside the imported rules are rewritten to match, and capture names are preserved \u2014 so two helpers can both define a digit rule without colliding, while a grammar's captures keep the names its bindings expect. Entries, bindings, preprocess steps, tests and docs merge under the same prefix. Imports are recursive, and a cycle or a missing file fails the compile rather than producing a half-merged grammar."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Import helpers"
+      },
+      {
+        "type": "paragraph",
+        "text": "A source file with no compiled sibling artifact is an import helper, and its contract is deliberately narrow: the only thing it promises is what importing grammars observe. That is why a helper can live in a repository without an artifact beside it \u2014 nothing loads it directly, and nothing should. The conformance corpus pins the composition laws as named cases, so the merge behaviour is checked on every engine rather than described in a document."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Declared binding artifacts"
+      },
+      {
+        "type": "paragraph",
+        "text": "The other half of the release is the declared per-target binding layer. From one compiled grammar the toolchain emits one checksummed bindings payload per target \u2014 ruby, rs, ts and python \u2014 pinned to the grammar by source hash. Loaders pair that payload with the parse artifact and apply it through the same binding core the embedded records use, so the bound maps are identical by construction: the declaration changes where the records live, not what they produce. Declared and diffable beats baked and opaque, because a reviewer can read the bindings a target will apply without loading the grammar."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a grammar author, the import declaration is the end of copy-pasted token rules: a helper's rules arrive namespaced, its captures keep their names, and the expansion is baked into the artifact. For a consumer, the artifact is unchanged in kind \u2014 still one file, one checksum \u2014 and the bindings payload beside it is optional and inspectable. For anyone shipping a grammar as a dependency, the pairing pin is the guard: a bindings artifact that does not match its grammar fails to pair rather than applying the wrong records."
+      },
+      {
+        "type": "paragraph",
+        "text": "The pattern the playbook recommends is a helper grammar for shared tokens: a file that declares the lexical rules several grammars need, with no entry point and no artifact of its own. An importing grammar names it once at the top of the file, and from then on the helper's rules are available under the helper's prefix while the importing grammar's own rules keep their bare names. Capture names are not prefixed, because a capture is data rather than a rule \u2014 the bound map a consumer reads stays the shape the bindings declared."
+      },
+      {
+        "type": "paragraph",
+        "text": "Recursive imports mean a helper can itself import a helper, and the cycle check is what keeps that from becoming a hang: a cycle fails the compile with the cycle named, and a missing file fails with the path. Both are compile-time failures, which is the only place they are cheap \u2014 a load-time import would turn both into a runtime surprise for a consumer who never wrote the import."
       },
       {
         "type": "paragraph",
@@ -2419,6 +3565,55 @@
         "text": "`parg compile --bindings TARGET|all` writes one checksummed `artifact_kind=parg-bindings` payload per target (ruby / rs / ts / python) beside the parse artifact, pinned to the grammar by source hash. `parg compile --model-bindings FILE` embeds a versioned rule-to-model sidecar as additive `model_bindings` metadata, and `parg bindings ARTIFACT` dumps the table as JSON \u2014 no grammar source or class loading needed. Artifacts compiled without a sidecar are byte-identical."
       },
       {
+        "type": "heading",
+        "level": 2,
+        "text": "Two tiers of verification, and why both"
+      },
+      {
+        "type": "paragraph",
+        "text": "The canonical checksum answers a subtle question \u2014 is this envelope the one the producer canonicalized \u2014 and answering it requires canonicalizing: parsing the JSON, walking it in a defined order and hashing the result. That is the right check for an artifact that arrives as text and may have been re-serialized on the way. It is also work a loader does before it can parse anything, and it is work that cannot be skipped without giving up the guarantee."
+      },
+      {
+        "type": "paragraph",
+        "text": "The byte checksum splits the problem. A SHA-256 over the exact file bytes, with the digest's own region zeroed, can be verified in one pass over the bytes with no parse and no canonicalization at all. Anything that changes a byte \u2014 a flipped bit, the wrong file, a CRLF-mangled checkout, a hand edit \u2014 is rejected before any parse work happens. The digest is fixed-width, so the substituted and written bytes differ only inside the digest itself, which is what makes the scheme self-consistent. And because the field is excluded from the canonical payload, a loader that only ever sees a parsed envelope falls back to the canonical tier unchanged."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The bake receipt"
+      },
+      {
+        "type": "paragraph",
+        "text": "The second field answers a question a checksum cannot: was this grammar validated when it was baked? The validated receipt is inspectable envelope data \u2014 lint errors, which are always zero because the compiler refuses to emit with lint errors; lint warnings; the embedded test totals with their failures, since the tests replayed green at bake or the bake failed; and the self-test flag. Covered by both digests, it is a field read rather than an out-of-band promise, and a consumer can refuse an artifact whose tests failed without trusting the producer's say-so."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What stayed stable"
+      },
+      {
+        "type": "paragraph",
+        "text": "Neither field enters the semantics hash, so behaviour fingerprints stay stable across re-bakes: every grammar on this site re-baked with zero semantic drift, and the freshness gate stayed warn-and-pass throughout. A consumer gating on the semantics hash saw nothing change; a consumer gating on the checksums saw exactly the new fields."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The honesty note"
+      },
+      {
+        "type": "paragraph",
+        "text": "One defect shipped and is recorded rather than buried: the Rust loader's first cut still hashed the byte checksum in the canonical tier, so it rejected artifacts baked by the Ruby compiler. It was fixed in the next patch and tracked in the engine repository, and this site held its re-bake until the fix rode the following train \u2014 the right order for a change to a verification path, where shipping the re-bake first would have published artifacts the newest loader refused."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "For a runtime, the fast tier is a load-time win with a stronger guarantee: one hash pass instead of a parse plus a canonical walk, and byte-level tamper detection on top. For a consumer, the receipt is the part that changes behaviour: whether an artifact is validated stops being a question you ask the producer and becomes a field you read. And for a team shipping grammars, the bindings and model-binding payloads beside the parse artifact are inspectable \u2014 a reviewer can diff them without loading a grammar source or a model class."
+      },
+      {
         "type": "paragraph",
         "text": "Shipped in parsanol 1.3.131/1.3.133 (ruby) and 0.20.3\u20130.20.5 (rs \u2014 the wasm engine this site's playground runs). One honesty note: rs 0.20.3's loader initially still hashed `byte_checksum` in the canonical tier, rejecting ruby-baked artifacts \u2014 fixed in 0.20.4 ([rs#397](https://github.com/parsanol/parsanol-rs/issues/397)), and this site held its re-bake until the fix rode the 0.20.5 train."
       }
@@ -2446,6 +3641,58 @@
       {
         "type": "paragraph",
         "text": "This closes a six-for-six round of improvement issues filed from this site's build-out (2026-11-08), all shipped within a day or two: the envelope-members corpus matrix and the release-direction load test (rs#420), the engine-compat manifest \u2014 `ENGINE-COMPAT.json`, CI-verified against the live registries (rs#421), machine-readable feature-status metadata in the guide (ruby#459), the dead-capture lint on `parg lint --captures` (ruby#461), and the CLI stderr diagnostics guarantee with `--json` errors (ruby#462)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Why export from the artifact"
+      },
+      {
+        "type": "paragraph",
+        "text": "The export reads the artifact \u2014 the checksummed envelope \u2014 rather than the grammar source. That choice is what makes the export trustworthy: every runtime lowers the same grammar to the same backend format, because there is only one artifact and its checksum was verified before anything read it. A source-level export would reintroduce the problem the artifact format exists to solve: two compilers, two source trees, two answers."
+      },
+      {
+        "type": "paragraph",
+        "text": "The other half of the contract is rejection. Constructs that do not map to constrained decoding are rejected loudly at export time and never silently dropped: a grammar feature a decoder cannot express becomes a failed export with a name, not a schema that quietly accepts more than the grammar does. It is the same artifact-first contract as the tree format, applied to a new consumer class."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Two targets, one lane"
+      },
+      {
+        "type": "paragraph",
+        "text": "Two decoder targets ship: xgrammar, and llguidance with the Lark-subset dialect it consumes. The lane also has a text half \u2014 the normative ABNF or EBNF render \u2014 so the same artifact can be handed to a decoder as a machine-facing grammar or to a standards reader as text. The CLI keeps the two halves apart: the export subcommand lowers to the decoders, and the text render is a library door."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The improvement round it closed"
+      },
+      {
+        "type": "paragraph",
+        "text": "The export shipped as part of a six-for-six round of improvement issues filed from this site's own build-out, all closed within a day or two: the envelope-members corpus matrix and the release-direction load test, the engine-compat manifest verified in CI against the live registries, machine-readable feature-status metadata in the guide, a dead-capture lint on the captures report, and a CLI stderr guarantee with JSON error output. None of them is a parser feature; all of them are the difference between a claim a consumer can check and a claim they have to trust."
+      },
+      {
+        "type": "paragraph",
+        "text": "That is worth pausing on, because a release is only as good as its edges. A compat manifest that names which engine version understands which feature is what lets a consumer plan an upgrade; a corpus that pins envelope membership is what makes a format change visible before it ships; a lint that names a capture nothing reads is what keeps a grammar from carrying dead weight into every artifact; and a CLI whose errors arrive on the right stream in a machine-readable shape is what makes the tool usable from a script."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "For anyone using an LLM with structured output, the practical effect is that a grammar written once in PARG can constrain a decoder without a second grammar in the decoder's own format, and the artifact is the single source for both. For a team, the round around the export means the release is checkable rather than trustworthy-by-assertion \u2014 which is the same standard the rest of the artifact format is held to, from the checksum on load to the test block that rides inside."
+      },
+      {
+        "type": "paragraph",
+        "text": "What a decoder receives is a grammar in its own input format, lowered from the verified artifact: the rule structure, the terminals and the repetition bounds, with everything the decoder cannot express already rejected rather than approximated. Because the lowering is a function of the artifact, running it twice gives the same text and running it from a different runtime gives the same text \u2014 the export is deterministic in the same way the text render is deterministic."
+      },
+      {
+        "type": "paragraph",
+        "text": "This lane is also where the artifact-first principle gets tested hardest. A decoder's grammar format is narrower than PARG: it has no captures, no preprocess steps, no state atoms and no declared recovery. An exporter that quietly mapped the expressible subset and ignored the rest would produce a schema that accepts inputs the grammar rejects \u2014 the opposite of what a constrained-decoding user wants. Rejecting by name is the only honest behaviour, and it is what the lane does."
       }
     ]
   }
