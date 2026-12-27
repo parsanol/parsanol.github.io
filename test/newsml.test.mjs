@@ -42,7 +42,7 @@ describe('NewsML-G2 spoke feed', () => {
     const itemsByCanonical = new Map(message.items.map((item) => [item.itemMeta.canonical, item]))
 
     for (const entry of manifest) {
-      const expectedCanonical = `${base}/news/${entry.id}`
+      const expectedCanonical = `${base}/news/${entry.id}/`
       const item = itemsByCanonical.get(expectedCanonical)
       assert.ok(item, `missing <newsItem> with canonical ${expectedCanonical}`)
       assert.equal(item.itemMeta.canonical, expectedCanonical)
