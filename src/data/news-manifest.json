@@ -1,5 +1,621 @@
 [
   {
+    "id": "engine-1-8-0-to-1-8-20-trains",
+    "date": "2026-12-28T10:00:00Z",
+    "title": "The 1.8.0-1.8.20 trains: normative text on every tier, and the performance gaps closed",
+    "summary": "Engine 1.8.0 to 1.8.20 (2026-12-12 to 2026-12-22, twenty-one releases): a sealed PARG artifact learns to render its own normative ABNF or EBNF text, crate-level at first and then on the Rust, Ruby and wasm tiers; the RFC 8785 canonical gate goes native inside every engine; the JSON head-to-head turns from 37x behind tree-sitter at the 1.5.1 baseline to 1.6x ahead; and the constrained-decoding mask falls from 6,000-8,600 us/token at a 128k vocabulary to parity with llguidance at 32k and about 2x its speed at 128k. This digest replaces the eleven per-train posts that covered the span; their URLs redirect here.",
+    "tags": [
+      "release",
+      "engine",
+      "parg",
+      "performance",
+      "benchmarks",
+      "constrained-decoding",
+      "incremental",
+      "rust",
+      "ruby",
+      "wasm"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Between 2026-12-12 and 2026-12-22 the `parsanol` crate published twenty-one releases, 1.8.0 through 1.8.20, and every one of them re-baked the site's 46 playground artifacts with zero semantic drift. Two stories run through that span. The first is about what a sealed artifact **is**: 1.8.0 taught a verified artifact to render its own grammar as normative text, and by 1.8.5 that render ran on every tier. The second is about where the engine stood against the field: the same eleven days took the JSON head-to-head from 37x behind tree-sitter to 1.6x ahead, and the constrained-decoding mask from a 128k-vocabulary wall of 6,000-8,600 us/token to parity with llguidance at 32k and roughly twice its speed at 128k."
+      },
+      {
+        "type": "paragraph",
+        "text": "This post is the digest of those trains, and it replaces the eleven per-train posts that covered them; their published URLs now redirect here. Every number below is the one its receipt published, with the method the receipt stated, and the per-version record at the end keeps the version-by-version facts with a link to each release."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The artifact learns to render its own grammar"
+      },
+      {
+        "type": "paragraph",
+        "text": "`PargArtifact::export_text` arrived in 1.8.0: a sealed, verified artifact renders as grammar text in **RFC 5234/7405 ABNF** or **W3C XML-notation EBNF**. The render is a pure function of the verified envelope, so the same artifact bytes produce byte-identical text, and a header pins the artifact checksum, the grammar name, its version and the declared entries. Doc comments travel as comment lines, the skip declaration sits in the rule list, and atomic annotations carry. Constructs that a context-free text cannot state are rejected by name rather than silently dropped: of the 49 conformance grammars, 37 export in both dialects and each of the 12 rejections names its construct. Packed and JSON artifacts render identically."
+      },
+      {
+        "type": "paragraph",
+        "text": "The point is not the pretty-printing. A grammar language that claims to replace ABNF for specification has to be able to hand you the specification back: an artifact you can diff against the text it was compiled from is an artifact a reviewer can audit. 1.8.0 also crossed `apply_bindings` through the C ABI, so a foreign embedder applies bindings without re-implementing the preprocess vocabulary. That door was crate-level only at first - the Ruby CLI and the wasm lanes carried the decoder targets alone - and 1.8.5 closed the gap: `Parsanol::PARG.export_text` on the Ruby tier through the Magnus extension, a module-level `exportText` on `@parsanol/wasm`, and the Ruby and wasm doors verified to emit the same normative text for the same artifact."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The canonical gate goes native, and the fleet becomes one"
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.1 added a crate-level RFC 8785 (JCS) canonical form: a one-traversal canonical writer with the sha256 fed straight off it, handling JSON's number range per section 3.2.2.3. It also fixed a real bug in binding application - `is_leaf` misjudged hash-valued captures. Canonical JSON matters here for the same reason the text export does: a checksum is only meaningful if two implementations agree byte-for-byte about what is being hashed."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.4 moved the gate inside the Ruby engine's Magnus extension, so RFC 8785 canonical JSON and its sha256 are computed natively there, with no round-trip through the interpreted key-sort path. Those are internal doors (`_parg_canonical_json` / `_parg_canonical_sha256` on the native module); the gem's public API did not change and the artifact contract needed no adjustment. 1.8.5 then made the canonical doors public on the Ruby module - `canonical_available?`, `canonical_json` and `canonical_sha256` - so a caller can run the same gate the loader runs."
+      },
+      {
+        "type": "paragraph",
+        "text": "The same train fixed identity across chained deletions (#917): the token-width fast path's deep surgery produced a divergent tree when consecutive boundary deletions chained, which is exactly the zero-divergence guarantee the incremental suite exists to catch. It was fixed and pinned. 1.8.4 also made the fleet whole - crates.io `parsanol` and `parsanol-lsp` 1.8.4, RubyGems 1.8.4.0, npm `@parsanol/wasm`/`parsanol` 1.8.40, PyPI 1.8.4.0 - the first time every registry published the same engine. That is the quieter achievement of the span: for eleven days the artifact contract held, re-verified at every release by re-baking all 46 playground artifacts and replaying every grammar's embedded tests through the shipped wasm in Node."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The throughput reversal"
+      },
+      {
+        "type": "paragraph",
+        "text": "The receipt that frames the span is dated 2026-11-15, on engine 1.5.1: parsanol read the JSON corpus at 1.073 us/byte against tree-sitter's 0.029, which is **37x behind**. The 2026-12-14 receipt re-ran the same head-to-head under the same conditions on engine 1.8.6 and read **0.020 us/byte against tree-sitter's 0.032 - 1.6x faster**, min-of-15 totals 8.9 vs 14.2 ms. tree-sitter itself measured 0.029 to 0.032 across the same period, inside its own noise, and the receipt says plainly that the reversal is parsanol's engine work and not a competitor's regression. On the same run parsanol measured 91x over ANTLR's python3 target and 178x over Lark LALR."
+      },
+      {
+        "type": "paragraph",
+        "text": "The rounds that closed a 37x gap were unglamorous and each one was measured: the Scan campaign (bulk class-run kernels plus scan-dispatch inlining), the dispatch-depth relaxation and charset merge, DFA-routed loops, the string-scan shape that treats quote-delimited rules as one table-driven span, pooled writes and the tag-kind cache, and the LR lane with the shift-preference default. Every round was interleaved-A/B'd against byte-identical trees, which is the only way to know that a speedup did not quietly change what the parser accepts."
+      },
+      {
+        "type": "paragraph",
+        "text": "Two caveats travel with the number and belong with it. tree-sitter parses a concrete syntax tree, where every token is a node, while parsanol produces a typed AST - so the comparison understates parsanol's per-node work. And the ANTLR row is carried forward rather than re-measured."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The boundary tail, the keystroke step and the load lane"
+      },
+      {
+        "type": "paragraph",
+        "text": "The incremental editor's long-disclosed cost was the boundary-edit steps the fast path refused. #798's tranche c, in 1.8.6, shifted and repaired the leaf table by binary search, and the repair walks fell from **735-935 us to 29-34 us**; the dominant keystroke step then sat at tree-sitter's band on both documents (doc0 10.0-13.2 us against \\~12, doc3 79-86 against 79-87 - parity), with tree identity at zero divergence across every receipted build. 1.8.6 also shipped a reusable 64 MiB parser worker for the parse-many pattern."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.7 pushed the fast-path band itself: deferred frame registration, scratch reuse and a single-pass leaf shift took doc0 to **12.3 us median (legs 11.4-12.7, from 17.5) against tree-sitter's re-receipted 12.5**, and doc3 to **84.8 (from 97.4) against 84.4**, with 0/800 identity failures across the interleaved runs. The incumbent boundary steps fell to \\~330-360 us CPU p50, from \\~906 on 12-08 and 1,155 before the diet. 1.8.9's memo diet - sliced frame compaction on fast-path steps plus one piecewise leaf-table repair pass - read doc3's incumbent step at p50 314 to 273 us and **p95 3,443 to 742 us** (sum 24.05 to 10.40 ms, -57%), doc0's 114 to 95 us (p95 455 to 175), all-step sums -21-22% on both traces, and identity 0 in all 12 runs."
+      },
+      {
+        "type": "paragraph",
+        "text": "#973, in 1.8.10, then removed the refusal itself: an item-level splice that validates the repetition-body shape, the read-marks provenance and the arena slot, then rebuilds the repetition array in place. **Every step on doc0-doc3 takes the fast path** - incumbent n=0, identity 0 across 12/12 interleaved runs over 2,400 steps. Former-boundary steps read 99 to 25 us p50 on doc0 and 291 to 104 us on doc3, with all-step sums down 8.2% and 11.3%."
+      },
+      {
+        "type": "paragraph",
+        "text": "The load lane moved just as far, and it is the leg a CLI or a language server feels first. #974 profiled `import parsanol` at 91% of load time - stdlib imports (`pathlib`, `typing`, `json` replaced by `re`, `threading`) - and took that leg from 9.03 to 2.01 ms, published as `parsanol==1.8.9.1` and carried in the 1.8.10 fleet. On the official harness against the published wheel: **parsanol-packed 4.1 ms CPU [4.1-4.7] against tree-sitter's 6.2 ms [6.2-12.5]** - where tree-sitter's figure is a bare `require`, with no artifact and no checksum - ANTLR at 15.4, Lark at 52.0 and parsanol-json at 4.5, with RSS 16.9 to 14.4 MB. The sha256 gate costs 0.055 ms of that. The honest bound stands too: packed-versus-JSON is a wash at the 9 KB artifact size, and the packed carrier's win is on real-size artifacts (364 KB: 4.44 to 0.32 ms, -93%)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The mask: from the 128k wall to parity"
+      },
+      {
+        "type": "paragraph",
+        "text": "The longest arc in the span is the constrained-decoding mask - `SessionOracle::mask_for`, the per-token vocabulary mask an LLM decoder asks for. The 11-28 head-to-head had named its successor lever: suffix-only candidate parsing. What followed is a sequence of receipts, each one profiling the residual the previous one left behind."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.7 built the first half: a candidate-prefix quotient trie whose edges are the grammar's own character classes, whose subtrees carry id-indexed bitmasks, and whose single shared parse surface replaces per-candidate re-derivation. At a 128k vocabulary the mask fell from **6,000-8,600 to \\~2,040 us/token (2.9-4.2x)**, which put it \\~100x from llguidance and \\~1,400x from xgrammar. The receipt's honest columns were as long as its result: 32k was a wash (\\~1,580-2,240 on a loaded host against the 1,270-1,340 receipted floor), because the cost there is \\~12 live string-interior chains x \\~40 probes and not vocabulary width; the <=75 us/token stretch box was not met (\\~20x at 32k); and the real parser-resume mechanism remained unbuilt, with the trie as the scaffolding it would ride."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.9 found where the rest of the step was going: **99.3% of it was 235 probes, and every step walked all 171 root trie children**, because the case-insensitive literals (`(?i:true/false/null)`) fell through a blind `mark_eof_all` - and every fresh parser cleared the session cache. Two probe-side levers followed. An exact fixed-regex probe frontier lets the HIR analysis decide the folded literals exactly, so root-active children collapse from 171 to \\~24; and a warm session cache stops the per-parser reset. That took the mask to **39.12 us/token at 32k - the <=75 us box met** - and 78.88 at 128k, still 5.3x behind llguidance at 32k (7.38 us) and 3.8x at 128k, with xgrammar receipted at 1.17 and 1.54 us."
+      },
+      {
+        "type": "paragraph",
+        "text": "#972, in 1.8.10, was the partial resume: the arena stays alive across probes - a checkpoint, not a reset - pool-backed structural successes strictly below the boundary are retained, and a probe replays the prefix skeleton from the memo instead of walking from the root. The soundness catch was measured in rather than assumed: a success whose derivation observed EOF is never cached (`ProbeState::eof_events`). Interleaved A/B read 32k 39.23 to 24.25 us/token (1.62x) and 128k 45.12 to 26.94 (1.68x), which left it \\~3.3x behind llguidance at 32k and \\~1.3x at 128k."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.11 removed the probe parse from the trajectory altogether. Profiling the residual found 220 probes over the 28-step JSON trajectory, each re-running a probe parse for \\~3-6 us. A **prefix-parse completion certificate** replaces them: the prefix parse records, per EOF observation, the ASCII bytes whose single-byte append completes a terminal past the boundary (`ProbeState::complete_ascii` / `complete_unknown`), so a depth-1 ASCII leaf is decided by set membership. **220 probes became 0** on the trajectory, alongside an `Option::take` cache hand-off (probe construction 0.75 to 0.36 us), a probe-only Entity unwrap, arena-alive retention from step 0 and a chunked `to_wire`. Interleaved A/B over 5 legs read 32k 27.33 to 9.08 us/token (3.01x) and 128k 31.62 to 12.38 (2.56x). The official bench on the same host: **32k 8.50 us against llguidance's 7.62, \\~1.15x behind where it had been \\~3.3x - and 128k 11.46 against llguidance's 20.88, about 1.8x faster**."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.12 (rs#988) then cut the prefix parse itself, by now \\~60% of `mask_for`. Retained definitive-failure entries remove **\\~35% of the spine's misses** (cache misses 34.5 to 22.3 per step); an atom-indexed probe table replaces the per-dispatch thread-local regex lookup; retention marks only the fresh tail; an LCP-prune skip fires when the prefix covers every entry; and the wire buffer is reusable. Instrumented `mask_for` read 9,042 to 7,229 ns/step (1.25x), interleaved A/B with a wire-identical output read 32k 12.29 to 10.69 us/token (1.15x) and 128k 16.21 to 15.40 (1.05x). Applied to the clean-host receipt: **\\~7.0 us/token at 32k, at or below parity with llguidance's 7.38, and \\~10.0 us at 128k, about 2x faster than llguidance's 20.58**."
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Engine",
+          "32k vocabulary (us/token)",
+          "128k vocabulary (us/token)",
+          "The lever"
+        ],
+        "rows": [
+          [
+            "1.8.7",
+            "1,580-2,240 on a loaded host; the receipted floor was 1,270-1,340",
+            "6,000-8,600 down to \\~2,040",
+            "The candidate-prefix quotient trie"
+          ],
+          [
+            "1.8.9",
+            "39.12 - the <=75 us box met",
+            "78.88",
+            "The exact probe frontier (171 root children down to \\~24) plus a warm session cache"
+          ],
+          [
+            "1.8.10",
+            "24.25",
+            "26.94",
+            "The memoized partial resume (#972)"
+          ],
+          [
+            "1.8.11",
+            "8.50 (official bench)",
+            "11.46",
+            "The prefix-parse completion certificate: 220 probes down to 0"
+          ],
+          [
+            "1.8.12",
+            "\\~7.0",
+            "\\~10.0",
+            "Retained definitive-failure entries and the atom-indexed probe table (rs#988)"
+          ],
+          [
+            "llguidance, as receipted",
+            "7.38-7.62",
+            "20.58-20.88",
+            "The reference the receipts measure against"
+          ],
+          [
+            "xgrammar, as receipted",
+            "1.17-1.54",
+            "not receipted in these posts",
+            "The floor at 32k"
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "One property held through every one of those rounds: the mask wire stayed byte-identical to the stateless oracle, checked under the differential gates at each step. A decoder integrating the mask got the same bytes at 1.8.12 as at 1.8.7 - the work was entirely in how fast those bytes were produced."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "One falsification, recorded"
+      },
+      {
+        "type": "paragraph",
+        "text": "One result in the span deserves keeping because it is not a win. #798's L3 identity side table was **not built**: it was re-baselined first, and its target had evaporated - the incumbent premium was \\~20x smaller than when the design was written, the side table's ceiling was \\~0.5-1.5% of an incumbent step, and the O(1)-read primitive it would have built on measured as a wash. The receipt records the falsification rather than the feature, which is the difference between a benchmark program and a benchmark habit."
+      },
+      {
+        "type": "paragraph",
+        "text": "The recovery work went the other way, and it settled a contract question. The decision was an **additive, opt-in side channel**: `parse_shape_recovering_with_spans` adds a `shape_spans` node table (exact extents, parent links) while the default v2 wire stays byte-identical - same envelope, same keys, same checksums. Recall went **91.5% to 97.5%** against tree-sitter's 97.2% (the engine spans alone read 96.9%), closing a 5.7pp loss; suffix coverage read 97.3% against 95.6%; and the diagnostics figures stand at +/-14,202 against +/-51,208."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The language surface grows"
+      },
+      {
+        "type": "paragraph",
+        "text": "While the mask work ran, the portable core's atom vocabulary grew. 1.8.13 and 1.8.14 added state-stack and counter atoms (#994: `StatePush`/`StatePop` plus `Counter` capture values), `StateSwitch` arm target ids on the wire (#1003: `arm_targets` / `default_target`, defaulted so old artifacts still load, so that a switch arm reaches capture-bearing rules that are never Named-wrapped), and the zero-width `StateCopy {src, dst}` and `StateEq {slot, value}` atoms (#1001/#1002). The trains also carried the `StateMatch` slice fix (#995). The scope was deliberate: these were portable-core atoms, and the PARG text frontend did not yet expose the new ones."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.15 made the envelope versioned and the load path lazy. Every PARG envelope now carries `schema_version: \"1.0.0\"` (#1007); loaders treat an absent or null value as a legacy artifact, accept 1.x.y, and reject unsupported majors deterministically. Snapshot-tier derivations route through the parser stack worker (#1008), so a deep derivation no longer overflows the caller's stack. And the compile-time-only members (`lint`, `source`, `docs`, `tests`) stay raw at sealed-JSON load and become lazy body blocks in packed index format 2 (#1009), with `strip_metadata_with_lint_sidecar` emitting the stripped runtime artifact plus the `parg.lint-meta` sidecar. On the sealed EXPRESS artifact that took the load from 3.98 ms CPU to 2.97 ms, with stripped JSON at 1.90 ms and packed stripped at 0.065 ms."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.16 brought the text surface itself: Unicode classes (#642 - `\\w`/`\\d`/`\\s` shorthands, `%c{name}` named classes, `%p{...}` general categories, the `\\b`/`\\B` word-boundary predicate as `Atom::WordBoundary`, lookbehind categories and multi-class sets, `%i`/`%s` case-fold controls, with the bytecode VM executing `Lookbehind`); lazy repetition (#641 - `*?x`, `1*?x`, `n*m?x`, `n?x` and `[? x ]` compiling to the additive `Atom::LazyRepetition`, with the walker and the VM both backtracking per k = min, min+1, ... in enclosing-sequence context); and structured parse diagnostics (#1010/#1023 - `ParseDiagnostic {code, offset, line, column, expected, rule_path, message, severity}`, `PargArtifact::parse_diagnostic`, `PortableParser::structured_diagnostic`, and rule-path tracking in both the walker and the VM)."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.17 brought the state machine into the frontend, which is where the 1.8.13/1.8.14 atoms had been waiting: the PARG state DSL (#644) - typed slot declarations with defaults, `state { ... }` scopes, `slot.key` map access, conditional switch arms, and the `StateMapSet`/`StateMapMatch`/`StateMapEq`/`StateSwitchCond`/`StateSeed` atoms with `CaptureValue::Map`. State grammars route to the packrat walker; the VM declines them, which is stated rather than left to be discovered. Lint parity followed (#639), grouping order-dependent branch pairs per rule and reason and suppressing word-boundary-guarded keyword pairs."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.18 fixed a compile-stack bug that only a real grammar could surface. The PARG frontend compiler's `walk_new` was one \\~300-line match whose debug frame was \\~10 KiB per recursion level, so the EXPRESS grammar compile needed \\~1.25 MiB of stack and overflowed the 1 MiB Windows main-thread stack (#1032). Splitting the per-kind bodies into small helpers (#1033) brought the minimum stack to \\~512 KiB, and `tests/frontend_compile_stack.rs` now pins a 60-rule chain compile on a 1 MiB thread stack."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The runtimes catch up"
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.19 and 1.8.20 were about correctness and reach. #1037/#1046 made arena generation monotonic across nested rollbacks, so **the incremental first parse equals a fresh parse**. #1041 gave the loop-DFA determinizer an O(1) byte-transition lookup and a state cap. #1040/#1051 gave constrained decoding a value-free session parse and a construction diet, and #1052 an incremental keystroke-step diet. 1.8.20's #1056 linked `StateSwitch`/`StateSwitchCond` dispatch targets into the dependence closure: a lookahead that evaluated a state-writing switch arm and rolled its capture state back could leave a dyn-cache entry that replayed a success without the arm's state write - the kind of bug that survives every test that does not happen to look ahead through a switch."
+      },
+      {
+        "type": "paragraph",
+        "text": "The runtimes rode along. Ruby went 1.8.20.0 to 1.8.20.7 with Ractor-safe FFI runtime state (#699), PARG preprocess (#691) and batch decoder (#700) state. npm published `parsanol` 1.8.200 (ts#170), with the wasm tier shipping in `parsanol/browser`. PyPI went 1.8.19.0 to 1.8.19.1 with a **semalume-matching 14-wheel matrix** - manylinux2014 x6, musllinux_1_2 x4, macosx_11_0_universal2, win32/amd64/arm64. One issue shipped and was disclosed in the same breath: the 1.8.20.5-.7 Ruby 4.1 platform binaries were built against 4.1.0-preview1 and do not load on 4.1.0-preview2 (parsanol-ruby#701), so the 4.1 binary is withheld until a preview2-capable dock image exists. The 1.8.20.0 PyPI publish was likewise pending a trusted-publisher renewal at publication time."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "list",
+        "items": [
+          "If you consume artifacts, `export_text` hands you the normative grammar text of a sealed artifact on the Rust, Ruby and wasm tiers - deterministic, checksum-pinned, and therefore diffable against the specification it came from.",
+          "If you run the incremental editor, the boundary-edit refusal is gone (200/200 steps on the fast path across doc0-doc3), the boundary tail is 29-34 us instead of 735-935, and tree identity is zero-divergence across every receipted build.",
+          "If you do constrained decoding, the mask is at parity with llguidance at a 32k vocabulary and about 2x faster at 128k; xgrammar's 1.17-1.54 us remains the floor at 32k. Because the mask wire never changed, none of this requires anything on your side.",
+          "If you write PARG, Unicode classes, lazy repetition, the state DSL, structured diagnostics with rule paths and a versioned envelope all landed inside this span - and state grammars route to the packrat walker, not the VM.",
+          "If you embed the engine from another language, `apply_bindings` crosses the C ABI, so you no longer re-implement the preprocess vocabulary to apply bindings."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The per-version record"
+      },
+      {
+        "type": "paragraph",
+        "text": "Dates below are the `parsanol` crate's release dates, and each version links to its release. The per-version notes stay in the releases and the compare view; this table is the index, not the replacement."
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Engine",
+          "Date",
+          "The headline change"
+        ],
+        "rows": [
+          [
+            "[1.8.0](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.0)",
+            "2026-12-12",
+            "`export_text` renders a verified artifact as RFC 5234/7405 ABNF or W3C EBNF; `apply_bindings` crosses the C ABI"
+          ],
+          [
+            "[1.8.1](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.1)",
+            "2026-12-12",
+            "The RFC 8785 canonical writer, with the sha256 off the same traversal; the `is_leaf` fix in binding application"
+          ],
+          [
+            "[1.8.2](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.2)",
+            "2026-12-12",
+            "Arena container records and the O(1) span probe, opt-in via `PARG_CONTAINER_SPAN`"
+          ],
+          [
+            "[1.8.3-1.8.4](https://github.com/parsanol/parsanol-rs/compare/parsanol-v1.8.3...parsanol-v1.8.4)",
+            "2026-12-12",
+            "The canonical gate and reverse writer native in the Ruby engine's Magnus extension; identity across chained deletions fixed (#917); every registry on one engine"
+          ],
+          [
+            "[1.8.5](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.5)",
+            "2026-12-12",
+            "The text export and the canonical doors public on the Ruby and wasm tiers - covered by [its own post](https://www.parsanol.org/news/train-1-8-5/)"
+          ],
+          [
+            "[1.8.6](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.6)",
+            "2026-12-13",
+            "The reversal receipt: 0.020 against tree-sitter's 0.032 us/byte on JSON; the boundary tail 735-935 down to 29-34 us; a reusable 64 MiB parser worker"
+          ],
+          [
+            "[1.8.7-1.8.8](https://github.com/parsanol/parsanol-rs/compare/parsanol-v1.8.7...parsanol-v1.8.8)",
+            "2026-12-14/15",
+            "The candidate-prefix quotient trie bounds the 128k mask wall; the fast-path band at or below tree-sitter's median; #798's L3 side table measured out"
+          ],
+          [
+            "[1.8.9](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.9)",
+            "2026-12-15",
+            "The exact probe frontier meets the <=75 us box at 39.12 us/token; `shape_spans` lifts recovery recall to 97.5%; the memo diet removes the spikes"
+          ],
+          [
+            "[1.8.10](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.10)",
+            "2026-12-16",
+            "The memoized partial resume (#972); the boundary-edit fast path (#973, 200/200 steps); the load cut (#974)"
+          ],
+          [
+            "[1.8.11](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.11)",
+            "2026-12-17",
+            "The prefix-parse completion certificate, 220 probes down to 0; faster than llguidance at 128k"
+          ],
+          [
+            "[1.8.12](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.12)",
+            "2026-12-17",
+            "Retained definitive-failure entries and the atom-indexed probe table (rs#988) bring the mask to parity; the `StateMatch` slice fix (#995)"
+          ],
+          [
+            "[1.8.13-1.8.14](https://github.com/parsanol/parsanol-rs/compare/parsanol-v1.8.13...parsanol-v1.8.14)",
+            "2026-12-17",
+            "State-stack and counter atoms (#994), `StateSwitch` arm target ids (#1003), `StateCopy` and `StateEq` (#1001/#1002)"
+          ],
+          [
+            "[1.8.15](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.15)",
+            "2026-12-18",
+            "`schema_version` on every envelope (#1007); snapshot-tier stack safety (#1008); the lazy metadata load (#1009)"
+          ],
+          [
+            "[1.8.16](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.16)",
+            "2026-12-18",
+            "Unicode classes (#642); lazy repetition (#641); structured parse diagnostics with rule paths (#1010/#1023)"
+          ],
+          [
+            "[1.8.17](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.17)",
+            "2026-12-19",
+            "The PARG state DSL lands in the engine (#644); lint parity (#639); the Ruby 1.8.17.1 runtime revision"
+          ],
+          [
+            "[1.8.18](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.18)",
+            "2026-12-19",
+            "The frontend compile stack fix (#1032/#1033): minimum stack \\~1.25 MiB down to \\~512 KiB"
+          ],
+          [
+            "[1.8.19](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.19)",
+            "2026-12-21",
+            "Monotonic arena generation (#1037/#1046); O(1) loop-DFA byte transitions (#1041); the value-free session parse (#1040/#1051); the keystroke-step diet (#1052)"
+          ],
+          [
+            "[1.8.20](https://github.com/parsanol/parsanol-rs/releases/tag/parsanol-v1.8.20)",
+            "2026-12-22",
+            "`StateSwitch` dispatch targets join the dependence closure (#1056); Ractor-safe Ruby runtime state"
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Where the detail lives"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Per-version release notes: [parsanol-rs releases](https://github.com/parsanol/parsanol-rs/releases).",
+          "The whole span in one diff: [parsanol-v1.8.0...parsanol-v1.8.20](https://github.com/parsanol/parsanol-rs/compare/parsanol-v1.8.0...parsanol-v1.8.20).",
+          "The receipts and the scoreboard they refresh: [the performance page](https://www.parsanol.org/performance/).",
+          "The 1.8.5 step, kept as its own post: [the normative text export on every tier](https://www.parsanol.org/news/train-1-8-5/).",
+          "The baseline the reversal closed, kept as its own post: [the 1.7 receipts, ahead of tree-sitter on throughput with the losses published](https://www.parsanol.org/news/receipts-1-7-ahead/).",
+          "The train that followed this one: [the 1.8.21 through 1.8.25 trains](https://www.parsanol.org/news/engine-1-8-21-to-1-8-25-trains/)."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ruby-1-0-to-1-2-bindings",
+    "date": "2026-12-28T09:00:00Z",
+    "title": "Parsanol Ruby 1.0-1.2: a Parslet-compatible core, then captures, scopes, dynamic atoms",
+    "summary": "Parsanol Ruby 1.0.0 (2026-03-03) shipped a Parslet-compatible parser DSL over an optional Rust native extension; 1.0.2 made it installable as precompiled platform gems; 1.1.0 (2026-03-05) made source position the default return value through Slice; and the 1.2.x line (2026-03-07) wired capture, scope and dynamic atoms through the FFI so they run natively. This digest replaces the four per-version posts that covered the line; their URLs redirect here.",
+    "tags": [
+      "release",
+      "ruby",
+      "ffi",
+      "slice",
+      "captures",
+      "scopes",
+      "dynamic-atoms"
+    ],
+    "featured": false,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Parsanol Ruby reached 1.2.2 inside four days, and the whole of that week is one argument: a parser library earns adoption by being cheap to try and cheap to keep. 1.0.0 (2026-03-03) shipped a Parslet-compatible DSL over an optional Rust native extension, so an existing Parslet grammar could be pointed at a different gem. 1.0.2 made the gem install without a compiler toolchain. 1.1.0 (2026-03-05) made source position part of the return value rather than an opt-in query. And the 1.2.x line (2026-03-07) carried the engine's new atom vocabulary - captures, scopes, dynamic atoms - through the FFI, so those constructs run on the native path instead of falling back to Ruby."
+      },
+      {
+        "type": "paragraph",
+        "text": "This post is the digest of that line, and it replaces the four per-version posts that covered it; their published URLs now redirect here. The per-version record at the end keeps the version-by-version facts. Where a figure is quoted, its source is the gem's release record or the post that published it, and the limits of that figure are stated with it."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.0.0: a Parslet-compatible surface over a native extension"
+      },
+      {
+        "type": "paragraph",
+        "text": "The initial release described itself as a high-performance PEG parser library for Ruby, and its feature list was a compatibility promise plus a speed claim. The promise: a Parslet-compatible API for easy migration, static frozen parsers for thread-safe operation, dynamic parsers for mutable grammars, error reporting with source location tracking, and packrat memoization for O(n) parsing complexity. The claim: an optional Rust native extension for 17-42x faster parsing. The native extension is optional by design - the pure-Ruby engine is the portable floor, and it is what runs when the extension is absent."
+      },
+      {
+        "type": "paragraph",
+        "text": "The shape of the API is the reason migration is cheap. A parser is a class that inherits from `Parsanol::Parser` and declares rules; the combinators are the Parslet ones - `str('if')`, `match('[0-9]')`, `>>` for sequence, `|` for ordered choice, `.repeat(n, m)`, `.maybe`, `.as(:name)`, `.absent?`, `.present?` - and `Parsanol::Transform` with `simple`/`sequence`/`subtree` covers the tree-to-AST step. The gem even aliases itself to `parslet` when required as such, so a `Parslet::Parser` subclass keeps working with the gem name swapped in the Gemfile."
+      },
+      {
+        "type": "code",
+        "language": "ruby",
+        "text": "require 'parsanol'\n\nclass MyParser < Parsanol::Parser\n  rule(:keyword) { str('if') | str('while') }\n  rule(:expression) { keyword >> str('(') >> expression >> str(')') }\n  root(:expression)\nend\n\nparser = MyParser.new\nresult = parser.parse('if(x)')"
+      },
+      {
+        "type": "paragraph",
+        "text": "The release shipped with three integration modes, and they were the whole performance story: pure Ruby for maximum compatibility, the native path for speed, and a JSON mode that serializes the result for consumers outside the process. The per-version post published with 1.0.0 also carried a per-grammar table - 45 ms down to 1.2 ms on JSON, 120 ms down to 2.7 ms on CSV, 8 ms down to 0.4 ms on a calculator grammar - but it stated no corpus, no input size and no measurement method, and its own 37x/44x/20x figures sit outside the 17-42x range the release record claims. Read the table as an order-of-magnitude indication and the range as the claim; neither is a measured comparison you should plan against."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.0.2: installable without a compiler"
+      },
+      {
+        "type": "paragraph",
+        "text": "A native extension is a support burden until it is precompiled, and 1.0.2 is the release that removed the burden: precompiled native gems for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x86_64), so `gem install parsanol` gets the fast path without a Rust toolchain on the machine. Underneath that sat the plumbing that makes it repeatable - a GitHub Actions workflow for automated gem builds, RubyGems.org publishing on tag push, and automated version synchronization with parsanol-rs - plus fixes for native extension loading across platforms and better error messages when the extension is missing. The version synchronization is the part worth noticing: from here on, the Ruby gem and the Rust crate move on one number, which is what makes a claim like \"1.2.x syncs with parsanol-rs 0.3.x\" checkable."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.1.0: position becomes the return value"
+      },
+      {
+        "type": "paragraph",
+        "text": "1.1.0 changed what a parse returns. Position information is now the default: every parse method returns `Parsanol::Slice` objects carrying `offset`, `length` and `line_and_column`, extraction is zero-copy through `Slice#extract_from(input)`, and the JSON output format carries the position inline with each value. A `Slice` also behaves as a string - `to_s`, `to_str`, content-based `==` - so existing code that treated results as strings keeps working."
+      },
+      {
+        "type": "code",
+        "language": "ruby",
+        "text": "result = parser.parse(\"hello world\", mode: :native)\nname = result[:name]\n\nname.to_s             # => \"hello\"\nname.offset           # => 0 (byte offset in the original input)\nname.length           # => 5\nname.line_and_column  # => [1, 1] (1-indexed)\n\nname.extract_from(input)  # => \"hello\""
+      },
+      {
+        "type": "paragraph",
+        "text": "This is the feature that turns a parser into a toolchain component. A linter needs to map a failure back to a line and column; an IDE needs offsets for go-to-definition; comment attachment needs the extent of a node; anything that reports an error to a human needs the original text. Making position part of the value rather than a second API means every one of those consumers works off the same object, and the zero-copy extraction means the position-carrying path does not pay for a copy of the input. In JSON mode the position travels with each value - `value`, `offset`, `length`, `line`, `column` - so the same information survives a process boundary."
+      },
+      {
+        "type": "paragraph",
+        "text": "1.1.0 also carried the performance work that made the position-carrying path viable: a ZeroCopy API for direct FFI object construction, and `Parsanol::Parallel` for parallel batch parsing across cores. The release record puts the native extension at \\~20x faster than pure Ruby at this point. Note what that number is not: it is not a comparison against another parser library, and it is not a claim about any particular grammar. It is the native path against this library's own pure-Ruby path."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "1.2.x: the atom vocabulary crosses the FFI"
+      },
+      {
+        "type": "paragraph",
+        "text": "The 1.2.x line is where the Ruby bindings pick up the engine work. parsanol-rs 0.3.0 had added three atom kinds to the engine - `Atom::Capture`, `Atom::Scope` and `Atom::Dynamic` - and 1.2.0 updated the native extension to that engine with a new backend abstraction (Packrat, Bytecode, Auto) and a streaming parser with capture extraction. 1.2.2 then delivered the full FFI support: capture extraction, isolated scopes and context-sensitive parsing all run natively, with the performance that implies."
+      },
+      {
+        "type": "paragraph",
+        "text": "A precision worth stating, because the era's own documentation is uneven about it: the `capture`, `scope` and `dynamic` combinators were part of the Ruby DSL from the first release. What 1.2.x added was not the vocabulary but the wiring - the engine-side atoms and the FFI callbacks that let those constructs run on the native path instead of degrading to it."
+      },
+      {
+        "type": "paragraph",
+        "text": "**Capture atoms** extract named values from the input without building a full AST, like named groups in a regular expression but integrated into the grammar. Extraction is zero-copy via offset and length, and it works across the Packrat, Bytecode and Streaming backends."
+      },
+      {
+        "type": "code",
+        "language": "ruby",
+        "text": "require 'parsanol/parslet'\ninclude Parsanol::Parslet\n\nkv_parser = match('[a-z]+').capture(:key) >>\n              str('=') >>\n              match('[a-zA-Z0-9]+').capture(:value)\n\nresult = kv_parser.parse(\"name=Alice\")\nputs result[:key].to_s    # => \"name\"\nputs result[:value].to_s  # => \"Alice\""
+      },
+      {
+        "type": "paragraph",
+        "text": "**Scope atoms** create isolated capture contexts. Captures made inside a scope are discarded when the scope exits, which is what stops capture pollution in recursive structures and keeps repeated patterns memory-bounded. Without a scope, two rules that both capture to `:temp` clobber each other; with one, the inner capture is gone by the time the outer rule reads its own."
+      },
+      {
+        "type": "paragraph",
+        "text": "**Dynamic atoms** make the grammar context-sensitive: the parser is chosen at run time by a Ruby callback that can read the captures made so far, the remaining input, the current byte position and the full input. That is the feature for type-driven grammars, where the shape of a value depends on a keyword parsed earlier in the same rule."
+      },
+      {
+        "type": "code",
+        "language": "ruby",
+        "text": "class TypeParser < Parsanol::Parser\n  include Parsanol::Parslet\n\n  rule(:type) { match('[a-z]+').capture(:type) }\n  rule(:value) do\n    dynamic do |ctx|\n      case ctx[:type].to_s\n      when 'int'  then match('\\d+')\n      when 'str'  then match('[a-z]+')\n      when 'bool' then str('true') | str('false')\n      else match('[a-z]+')\n      end.capture(:value)\n    end\n  end\n  rule(:declaration) { type >> str(':') >> match('[a-z]+').capture(:name) >> str('=') >> value }\n  root :declaration\nend\n\nresult = TypeParser.new.parse(\"int:count=42\")\nputs result[:type].to_s   # => \"int\"\nputs result[:value].to_s  # => \"42\""
+      },
+      {
+        "type": "paragraph",
+        "text": "The `DynamicContext` the callback receives is deliberately small: `ctx[:name]` for captured values, `ctx.remaining`, `ctx.pos` and `ctx.input`. There is no way to reach back into the parser's memo tables, which keeps a dynamic grammar's behaviour a function of the input and the captures rather than of the engine's internal state."
+      },
+      {
+        "type": "paragraph",
+        "text": "Backend support is not uniform, and the engine says so. Capture and scope run in full on all three backends; dynamic runs in full on Packrat and falls back on the Bytecode and Streaming backends. The Ruby release record narrows the claim the same way - \"full Packrat backend support\" for dynamic - which is the honest shape: a context-sensitive callback needs the engine to be able to re-enter the parse at an arbitrary point, and the two throughput-oriented backends do not offer that."
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Feature",
+          "Packrat",
+          "Bytecode",
+          "Streaming"
+        ],
+        "rows": [
+          [
+            "Capture",
+            "Full",
+            "Full",
+            "Full"
+          ],
+          [
+            "Scope",
+            "Full",
+            "Full",
+            "Full"
+          ],
+          [
+            "Dynamic",
+            "Full",
+            "Fallback",
+            "Fallback"
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "1.2.2 also shipped the streaming builder surface: `Parsanol::BuilderCallbacks`, included in your class, receives parse events directly and so skips intermediate AST construction entirely - the maximum-performance path for the case where you are streaming over a large input and want the events, not a tree. `Parsanol::Native::Dynamic` handles callback registration. The release also fixed native extension loading for precompiled gems, following 1.2.1's fix for rb_sys version-specific paths."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the 1.x line became"
+      },
+      {
+        "type": "paragraph",
+        "text": "The mode-specific entry points the era's posts document did not survive, and anyone reading them today should know where they went. 1.3 collapsed the surface to a single `parse()` method with lazy line/column, and removed the deprecated entry points with it; `Slice` kept `offset` and `content` as the always-available, zero-cost members, with `line_and_column` computed on demand and cached after first access. The crate's own Ruby FFI entry points had already collapsed the same way, earlier that year, in parsanol-rs 0.4.0. [That change has its own post](https://www.parsanol.org/news/0.4.0/)."
+      },
+      {
+        "type": "paragraph",
+        "text": "The other thing 1.3 changed is the default: native Rust parsing became the default on every mode, with a pure-Ruby engine always underneath as the portable floor, and grammars that cannot be serialized to Rust fail fast at registration with `Parsanol::Native::UnsupportedGrammar` instead of silently diverging. That is the same principle the 1.x line was reaching for - the native path should be the fast path, and the moment it cannot be used should be loud. [The native-first reorganization is covered in its own post](https://www.parsanol.org/news/ruby-1.3-native-first/)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Migrating from Parslet: the combinator surface is compatible, and the gem answers to `parslet` when required as such, so an existing `Parslet::Parser` subclass is the cheapest possible evaluation.",
+          "Positions are free: every parse returns `Slice` objects that carry offset, length and line/column, compare as strings, and extract zero-copy - so a linter or an IDE integration needs no second API.",
+          "Captures replace ad-hoc tree walking: `capture(:name)` pulls a value out of the input without building the whole AST, and `scope { ... }` keeps recursive rules from clobbering each other's captures.",
+          "Dynamic atoms are the escape hatch for context-sensitive input, with the stated limit that only the Packrat backend runs them in full.",
+          "The performance claims to trust are the ones with a method: the release record's own figures compare this library's native path against its own pure-Ruby path, and the per-grammar table published with 1.0.0 carries no stated corpus or method."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The per-version record"
+      },
+      {
+        "type": "paragraph",
+        "text": "Dates are the gem's publication dates. 1.0.1 and 1.2.1 shipped inside the line without posts of their own; 1.2.1's fix is recorded in the gem's history, 1.0.1 has no entry there."
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Gem",
+          "Date",
+          "The headline change"
+        ],
+        "rows": [
+          [
+            "[1.0.0](https://github.com/parsanol/parsanol-ruby/releases/tag/v1.0.0)",
+            "2026-03-03",
+            "Initial release: a Parslet-compatible parser DSL, static frozen and dynamic parsers, error reporting with source location, packrat memoization, and an optional Rust native extension"
+          ],
+          [
+            "[1.0.2](https://github.com/parsanol/parsanol-ruby/releases/tag/v1.0.2)",
+            "2026-03-05",
+            "Precompiled native gems for Linux, macOS and Windows; automated gem builds and RubyGems publishing on tag push; version synchronization with parsanol-rs"
+          ],
+          [
+            "[1.1.0](https://github.com/parsanol/parsanol-ruby/releases/tag/v1.1.0)",
+            "2026-03-05",
+            "Position information by default: every parse returns `Parsanol::Slice` with offset, length and line/column; zero-copy extraction; the ZeroCopy API and `Parsanol::Parallel`"
+          ],
+          [
+            "[1.2.0](https://github.com/parsanol/parsanol-ruby/releases/tag/v1.2.0)",
+            "2026-03-07",
+            "The native extension moves to parsanol-rs 0.3.0: the new backend abstraction (Packrat, Bytecode, Auto) and a streaming parser with capture extraction"
+          ],
+          [
+            "[1.2.2](https://github.com/parsanol/parsanol-ruby/releases/tag/v1.2.2)",
+            "2026-03-07",
+            "Full FFI support for capture, scope and dynamic atoms, with native performance for all three; `Parsanol::BuilderCallbacks` for streaming parsing"
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Where the detail lives"
+      },
+      {
+        "type": "list",
+        "items": [
+          "The gem's release record for this line: [HISTORY.txt](https://github.com/parsanol/parsanol-ruby/blob/main/HISTORY.txt).",
+          "The whole line in one diff: [v1.0.0...v1.2.2](https://github.com/parsanol/parsanol-ruby/compare/v1.0.0...v1.2.2).",
+          "The engine side of the same atoms, kept as its own post: [parsanol-rs 0.3.0, captures, scopes and dynamic atoms](https://www.parsanol.org/news/0.3.0/).",
+          "The simplification that followed, kept as its own post: [0.4.0, the unified parse() and lazy line/column](https://www.parsanol.org/news/0.4.0/).",
+          "The native-first reorganization, kept as its own post: [Parsanol 1.3, the native-first era](https://www.parsanol.org/news/ruby-1.3-native-first/)."
+        ]
+      }
+    ]
+  },
+  {
     "id": "engine-1-8-21-to-1-8-25-trains",
     "date": "2026-12-27T06:00:00Z",
     "title": "The 1.8.21 through 1.8.25 trains: the interpreter\u2019s compiled front door, the GVL released, the arena anchor shift and the mask fixed-cost diet",
@@ -98,64 +714,6 @@
       {
         "type": "paragraph",
         "text": "The site rides 1.8.25.0: all 46 playground artifacts re-baked (producer drift only, semantics unchanged) and the npm pin moved to `parsanol` 1.8.250. The performance and benchmark pages carry the 12-26 and 12-27 receipts."
-      }
-    ]
-  },
-  {
-    "id": "engine-1-8-19-1-8-20-trains",
-    "date": "2026-12-23T02:00:00Z",
-    "title": "The 1.8.19 and 1.8.20 trains: monotonic arena generation, the state-switch closure fix, the 14-wheel Python matrix and Ractor-safe runtimes",
-    "summary": "parsanol-rs 1.8.19 (monotonic arena generation across nested rollbacks, O(1) loop-DFA byte transitions, the value-free constrained session parse, the keystroke-step diet) and 1.8.20 (StateSwitch dispatch targets linked into the dependence closure). Ruby 1.8.20.7 (Ractor-safe FFI / PARG preprocess / batch decoder state), npm parsanol 1.8.200, PyPI 1.8.19.1 with the semalume-matching 14-wheel matrix.",
-    "tags": [
-      "release",
-      "engine",
-      "ruby",
-      "python",
-      "typescript",
-      "wasm"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The 1.8.19 engine"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Monotonic arena generation across nested rollbacks (#1037/#1046): the incremental first parse equals a fresh parse.",
-          "O(1) byte-transition lookup and a state cap in the loop-DFA determinizer (#1041).",
-          "Constrained decoding: the value-free session parse and a construction diet (#1040/#1051).",
-          "The incremental keystroke-step diet (#1052)."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The 1.8.20 engine"
-      },
-      {
-        "type": "paragraph",
-        "text": "StateSwitch/StateSwitchCond dispatch targets are linked into the dependence closure (#1056): a lookahead that evaluated a state-writing switch arm and rolled its capture state back could leave a dyn-cache entry that replayed a success without the arm's state write."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Runtimes"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Ruby 1.8.20.0 -> 1.8.20.7 (ruby#680): Ractor-safe FFI runtime state (#699), PARG preprocess (#691) and batch decoder (#700) state.",
-          "npm parsanol 1.8.200 (ts#170); the wasm tier ships in parsanol/browser.",
-          "PyPI 1.8.19.0 -> 1.8.19.1 (py#147/#149/#150): the semalume-matching 14-wheel matrix \u2014 manylinux2014 x6, musllinux_1_2 x4, macosx_11_0_universal2, win32/amd64/arm64. The 1.8.20.0 publish is pending a trusted-publisher renewal.",
-          "Known issue: the 1.8.20.5-.7 Ruby 4.1 platform binaries were built against 4.1.0-preview1 and do not load on 4.1.0-preview2 (parsanol-ruby#701); the 4.1 binary is withheld until a preview2-capable dock image exists."
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides 1.8.20.7: all 46 playground artifacts re-baked (producer drift only, semantics unchanged)."
       }
     ]
   },
@@ -294,393 +852,6 @@
     ]
   },
   {
-    "id": "train-1-8-15-18-surface",
-    "date": "2026-12-19T18:00:00Z",
-    "title": "The 1.8.15-1.8.18 trains: Unicode classes, lazy repetition, structured diagnostics, the state DSL, and a 1 MiB frontend compile",
-    "summary": "Four engine trains in two days: schema_version and lazy metadata on the artifact load path, Unicode classes and word boundaries, lazy repetition, structured parse diagnostics with rule paths, the PARG state DSL in the engine, and the frontend compile stack fix. No new benchmark receipts; the site rides 1.8.18.0 / wasm 1.8.180.",
-    "tags": [
-      "release",
-      "parg",
-      "features",
-      "wasm"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Engines 1.8.15 through 1.8.18 landed on 2026-12-18/19. The fleet: crates.io `parsanol`/`parsanol-lsp` 1.8.18, RubyGems 1.8.18.0, npm `@parsanol/wasm`/`parsanol` 1.8.180, PyPI 1.8.18.0. No new benchmark receipts ride these trains - the 12-17 mask-32k receipt stands as the latest."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "1.8.15: the envelope and the load path"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**`schema_version`** (#1007): every PARG envelope now carries `schema_version: \"1.0.0\"`. Loaders treat absent/null as a legacy artifact, accept 1.x.y, and reject unsupported majors deterministically; the conformance corpus was re-baked.",
-          "**Snapshot-tier stack safety** (#1008): the incremental snapshot-tier derivation routes through the parser stack worker, so a deep derivation no longer overflows the caller's stack.",
-          "**Lazy metadata load** (#1009): the compile-time-only members (`lint`, `source`, `docs`, `tests`) stay raw at sealed-JSON load and become lazy body blocks in packed index format 2; `strip_metadata_with_lint_sidecar` emits the stripped runtime artifact plus the `parg.lint-meta` sidecar. On the sealed EXPRESS artifact this takes the load from 3.98 ms CPU to 2.97 ms (stripped JSON 1.90 ms, packed stripped 0.065 ms)."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "1.8.16: Unicode, lazy repetition, structured diagnostics"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Unicode classes** (#642): `\\w`/`\\d`/`\\s` shorthands, `%c{name}` named classes, `%p{...}` general categories, the `\\b`/`\\B` word-boundary predicate (`Atom::WordBoundary`), lookbehind categories and multi-class sets, and `%i`/`%s` case-fold controls; the bytecode VM executes `Lookbehind`.",
-          "**Lazy repetition** (#641): `*?x`, `1*?x`, `n*m?x`, `n?x`, `[? x ]` compile to the additive `Atom::LazyRepetition`, with the walker and the VM both backtracking per k = min, min+1, ... in enclosing-sequence context.",
-          "**Structured parse diagnostics** (#1010/#1023): `ParseDiagnostic {code, offset, line, column, expected, rule_path, message, severity}`; `PargArtifact::parse_diagnostic`, `PortableParser::structured_diagnostic`, and rule-path tracking in the walker and the VM."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "1.8.17: the state DSL"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Typed state slots, scoped frames, and conditional switch** (#644): the PARG state-machine DSL lands in the engine - typed slot declarations with defaults, `state { \u2026 }` scopes, `slot.key` map access, conditional switch arms, the `StateMapSet`/`StateMapMatch`/`StateMapEq`/`StateSwitchCond`/`StateSeed` atoms and `CaptureValue::Map`. State grammars route to the packrat walker; the VM declines them.",
-          "**Lint parity** (#639): order-dependent branch pairs are grouped per rule and reason, and word-boundary guarded keyword pairs are suppressed; the conformance corpus was re-baked.",
-          "**Ruby runtime revision 1.8.17.1** carries the metadata sidecar, lazy repetition, and capture ergonomics (duplicate-capture diagnostics with line/column, zero-width capture rules, capture paths)."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "1.8.18: the frontend compile stack fix"
-      },
-      {
-        "type": "paragraph",
-        "text": "The PARG frontend compiler's `walk_new` was one ~300-line match whose debug frame was ~10 KiB per recursion level - the EXPRESS grammar compile needed ~1.25 MiB of stack and overflowed the 1 MiB Windows main-thread stack (#1032). Splitting the per-kind bodies into small helpers (#1033) brought the minimum stack to ~512 KiB, with `tests/frontend_compile_stack.rs` pinning a 60-rule chain compile on a 1 MiB thread stack."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides 1.8.18.0: all 46 playground artifacts re-baked at 1.8.18.0 and 46/46 embedded-test replays green through wasm 1.8.180 (225 tests). The new duplicate-capture rule (X7) required two source updates - `words.parg` drops the redundant `as word`, and `simple-xml.parg` names its rule `tag` with the class inlined, keeping the `{tag: \u2026}` tree shape. No performance pages changed - the receipts are unchanged."
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-14-state-atoms",
-    "date": "2026-12-18T18:00:00Z",
-    "title": "The 1.8.13/1.8.14 trains: the portable core's state-atom surface grows",
-    "summary": "A language-surface pair: state-stack and counter atoms, StateCopy/StateEq zero-width atoms, and StateSwitch arm target ids in the portable core - plus the StateMatch slice fix. No new benchmark receipts; the site rides 1.8.14.1 / wasm 1.8.140.",
-    "tags": [
-      "release",
-      "parg",
-      "state-atoms",
-      "wasm"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Engine 1.8.13 and 1.8.14 landed on 2026-12-17/18. The fleet: crates.io `parsanol`/`parsanol-lsp` 1.8.14, RubyGems 1.8.14.1, npm `@parsanol/wasm`/`parsanol` 1.8.140, PyPI 1.8.14.0. No new benchmark receipts ride these trains - the 12-17 mask-32k receipt stands as the latest."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The state-atom surface"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**State stack and counter atoms** (#994): `StatePush`/`StatePop` stack operations and `Counter` capture values join the portable core's runtime state atoms.",
-          "**StateSwitch arm atom ids** (#1003): the `StateSwitch` wire atoms now carry their resolved target atom ids (`arm_targets` / `default_target`, `serde(default)` for old artifacts), so a switch arm reaches capture-bearing rules that are never Named-wrapped; compaction and grammar analysis walk the target ids.",
-          "**StateCopy and StateEq** (#1001/#1002): new zero-width state atoms - `StateCopy {src, dst}` copies a slot value verbatim (an unset source fails without mutating) and `StateEq {slot, value}` is a text-slot equality predicate (wrong-kind/unset fails)."
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": "The wire/runtime scope is deliberate: these are portable-core atoms, and the PARG text frontend does not yet expose the new ones. The trains also carry the `StateMatch` slice fix (#995): the matched slice is returned as the StateMatch value."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides 1.8.14.1: all 46 playground artifacts re-baked with zero semantic drift (the wire changes are additive and defaulted) and 46/46 embedded-test replays green through wasm 1.8.140. No performance pages changed - the receipts are unchanged."
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-12-mask-32k",
-    "date": "2026-12-18T10:00:00Z",
-    "title": "The 1.8.12 receipt: definitive-failure retention brings the mask to parity \u2014 ~7.0 us at 32k, ~2x faster than llguidance at 128k",
-    "summary": "The 1.8.12 train profiles the post-completion-certificate residual and cuts it: retained definitive-failure entries remove ~35% of the spine's misses, an atom-indexed probe table replaces the per-dispatch regex lookup, and the mask lands at ~7.0 us/token at 32k (at/below llguidance's 7.38) and ~10.0 us at 128k (~2x faster than llguidance's 20.58).",
-    "tags": [
-      "release",
-      "performance",
-      "constrained-decoding",
-      "benchmarks"
-    ],
-    "featured": true,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Engine 1.8.12 landed on 2026-12-17 with the mask-32k receipt (`2026-12-17-constrain-mask-32k.md`, rs#988) and a scoreboard refresh. The fleet: crates.io `parsanol`/`parsanol-lsp` 1.8.13 (a release-plz re-release of the same engine), RubyGems 1.8.12.0, PyPI 1.8.12.0, npm `@parsanol/wasm` 1.8.130 (the site pins 1.8.120 - the same engine 1.8.12 as the gem) and `parsanol` 1.8.120."
-      },
-      {
-        "type": "paragraph",
-        "text": "The 12-17 completion-certificate round left the 32k mask at 8.50 us/token; its residual was the prefix parse itself (~60% of `mask_for`). This round cuts it: **retained definitive-failure entries** (~35% of the spine's misses removed; cache misses 34.5 -> 22.3/step), an **atom-indexed probe table** replacing the per-dispatch thread-local regex lookup, retention marking only the fresh tail, an LCP-prune skip when the prefix covers every entry, and a reusable wire buffer. Instrumented `mask_for` 9,042 -> 7,229 ns/step (1.25x); interleaved A/B wire-identical: 32k 12.29 -> 10.69 us/token (1.15x), 128k 16.21 -> 15.40 (1.05x)."
-      },
-      {
-        "type": "paragraph",
-        "text": "Applied to the clean-host receipt: **~7.0 us/token at 32k - at/below parity with llguidance's 7.38 us** (was ~1.15x behind at 1.8.11) - and **~10.0 us at 128k, ~2x faster than llguidance's 20.58**. xgrammar's 1.17/1.54 us remains the 32k floor. The mask wire stays byte-identical to the stateless oracle. The train also carries a parser fix: `StateMatch` returns the matched slice as its value (#995)."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides 1.8.12: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.120. Performance: https://www.parsanol.org/performance"
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-11-mask-gap",
-    "date": "2026-12-17T18:00:00Z",
-    "title": "The 1.8.11 receipt: the completion-certificate mask closes the gap \u2014 8.5 us at 32k, faster than llguidance at 128k",
-    "summary": "The 1.8.11 train removes the probe parse from the mask trajectory: completion certificates turn 220 probes into 0, taking the mask to 8.50 us/token at 32k (~1.15x behind llguidance, was ~3.3x) and 11.46 us at 128k (~1.8x faster than llguidance's 20.88 us). The wire stays byte-identical.",
-    "tags": [
-      "release",
-      "performance",
-      "constrained-decoding",
-      "benchmarks"
-    ],
-    "featured": true,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Engine 1.8.11 landed on 2026-12-17 with the mask-gap receipt (`2026-12-17-constrain-mask-gap.md`) and a scoreboard refresh; the unified fleet is on it: crates.io `parsanol`/`parsanol-lsp` 1.8.11, RubyGems 1.8.11.0, npm `@parsanol/wasm`/`parsanol` 1.8.110, PyPI 1.8.11.0."
-      },
-      {
-        "type": "paragraph",
-        "text": "The 12-16 partial resume left the mask at 24.25 us/token at 32k against llguidance's 7.38 (xgrammar 1.17). This round profiled the residual - 220 probes over the 28-step JSON trajectory, each re-running a probe parse for ~3-6 us - and removed the probe parse entirely with a **prefix-parse completion certificate**: the prefix parse records, per EOF observation, the ASCII bytes whose single-byte append completes a terminal past the boundary (`ProbeState::complete_ascii` / `complete_unknown`), so a depth-1 ASCII leaf is decided by set membership. **220 probes -> 0** on the trajectory (the string-interior quote resolved by a suffix rescan), plus an `Option::take` cache hand-off (probe construction 0.75 -> 0.36 us), a probe-only Entity unwrap, arena-alive retention from step 0, and a chunked `to_wire`."
-      },
-      {
-        "type": "paragraph",
-        "text": "Interleaved A/B (wire byte-identical every step, 5 legs): **32k 27.33 -> 9.08 us/token (3.01x)**, **128k 31.62 -> 12.38 us/token (2.56x)**. Official bench, same host: **32k 8.50 us vs llguidance 7.62 (~1.15x behind, was ~3.3x)**; **128k 11.46 us vs llguidance 20.88 - ~1.8x FASTER than llguidance**. xgrammar's ~1.2 us (receipted 1.17/1.54) remains the floor at 32k. The mask wire is unchanged, byte-identical to the stateless oracle under the differential gates."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides 1.8.11: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.110. Performance: https://www.parsanol.org/performance"
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-10-resume-splice-load",
-    "date": "2026-12-17T10:00:00Z",
-    "title": "The 1.8.10 receipts: the partial-resume mask, the boundary splice, the load cut",
-    "summary": "The 1.8.10 train lands three receipts: the memoized partial resume takes the mask to 24 us/token at 32k and 27 us at 128k (~3.3x behind llguidance at 32k, ~1.3x at 128k), the boundary-edit fast path puts 200/200 keystrokes on the fast path (former-boundary steps 99 -> 25 us p50), and the load cut puts artifact load below tree-sitter's verification-free require (4.1 vs 6.2 ms CPU, checksum verified).",
-    "tags": [
-      "release",
-      "performance",
-      "constrained-decoding",
-      "incremental",
-      "benchmarks"
-    ],
-    "featured": true,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Engine 1.8.10 landed on 2026-12-16 with three receipts and a scoreboard refresh; the unified fleet is on it: crates.io `parsanol`/`parsanol-lsp` 1.8.10, RubyGems 1.8.10.0, npm `@parsanol/wasm`/`parsanol` 1.8.100, PyPI 1.8.10.0."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The memoized partial resume (#972): the mask to 24 / 27 us"
-      },
-      {
-        "type": "paragraph",
-        "text": "The arena now stays alive across probes (checkpoint, not reset), pool-backed structural successes strictly below the boundary are retained, and a probe replays the prefix skeleton from the memo instead of walking from root - with the soundness catch measured in: a success whose derivation observed EOF is never cached (`ProbeState::eof_events`). Interleaved A/B: **32k 39.23 -> 24.25 us/token (1.62x)**, **128k 45.12 -> 26.94 us/token (1.68x)**. Against the field: **~3.3x behind llguidance at 32k (7.38 us) and ~1.3x at 128k (20.58 us)**; xgrammar 1.17/1.54 us. Wire byte-identical to the stateless oracle."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The boundary-edit fast path (#973): 200/200 steps"
-      },
-      {
-        "type": "paragraph",
-        "text": "The token-width fast path refused boundary edits; the item-level splice now handles them - a whole-leaf deletion or boundary insertion validates the repetition-body shape, read-marks provenance, and arena slot, then rebuilds the repetition array in place. **Every step on doc0-doc3 takes the fast path** (incumbent n=0; identity 0 across 12/12 interleaved runs, 2,400 steps): former-boundary steps read **99 -> 25 us p50 (doc0)** and **291 -> 104 us (doc3)**; all-step sums -8.2% and -11.3%."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The load-lane cut (#974): below tree-sitter's require"
-      },
-      {
-        "type": "paragraph",
-        "text": "`import parsanol` was 91% of the load - stdlib imports (`pathlib`, `typing`, `json`->`re`, `threading`). The cut (published as `parsanol==1.8.9.1` and in the 1.8.10 fleet) took it 9.03 -> 2.01 ms. The official harness on the published wheel: **parsanol-packed 4.1 ms CPU [4.1-4.7] vs tree-sitter 6.2 ms [6.2-12.5]** (a bare `require` - no artifact, no checksum), ANTLR 15.4, Lark 52.0, parsanol-json 4.5; RSS 16.9 -> 14.4 MB. **Below tree-sitter while still verifying the checksum** (the sha256 gate is 0.055 ms). The honest bound: packed-vs-JSON is a wash at the 9 KB artifact size."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides 1.8.10: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.100. Performance: https://www.parsanol.org/performance"
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-9-probe-frontier",
-    "date": "2026-12-15T18:00:00Z",
-    "title": "The 1.8.9 receipts: the mask box met, recall ahead of tree-sitter, the spikes gone",
-    "summary": "The probe-frontier round takes the constrained-decoding mask to 39 us/token at 32k (the <=75 us box met; 79 us at 128k), the shape_spans side channel lifts recovery recall to 97.5% vs tree-sitter's 97.2% with the v2 wire untouched, the memo diet collapses the incremental spikes (doc3 incumbent p95 3,443 -> 742 us), and the load lane re-bakes at ANTLR parity.",
-    "tags": [
-      "release",
-      "performance",
-      "constrained-decoding",
-      "recovery",
-      "incremental",
-      "benchmarks"
-    ],
-    "featured": true,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Engine 1.8.9 landed on 2026-12-15 with four receipts and a public claim refresh, and the unified fleet is on it: crates.io `parsanol`/`parsanol-lsp` 1.8.9, RubyGems 1.8.9.0, npm `@parsanol/wasm`/`parsanol` 1.8.90, PyPI 1.8.9.0."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The constrained-decoding mask: the <=75 us box met"
-      },
-      {
-        "type": "paragraph",
-        "text": "The 12-14 trie receipt had left 32k at a wash and named the resume as the lever. The 12-15 decomposition found 99.3% of the step was 235 probes - **every step walked all 171 root trie children** because the case-insensitive literals (`(?i:true/false/null)`) fell through a blind `mark_eof_all` - and every fresh parser cleared the session cache. Two probe-side levers (an exact fixed-regex probe frontier: the HIR analysis decides the folded literals exactly, root-active children collapse 171 to ~24; and a warm session cache) took the mask to **39.12 us/token at 32k (~40-55x off the receipted floor - the <=75 us box met)** and **78.88 us at 128k (~48x; around the box)**. The honest columns: still **5.3x behind llguidance at 32k (7.38 us) and 3.8x at 128k** (xgrammar 1.17 / 1.54 us); the true parser-resume remains unbuilt; the wire is byte-identical to the stateless oracle."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Recovery recall: 97.5% vs tree-sitter's 97.2% - the 5.7pp loss closed"
-      },
-      {
-        "type": "paragraph",
-        "text": "The shape-contract decision: an **additive, opt-in side channel** - `parse_shape_recovering_with_spans` adds a `shape_spans` node table (exact extents, parent links) while the default v2 wire stays byte-identical (same envelope, same keys, same checksums). Recall went 91.5% to **97.5%** (the engine spans alone read 96.9%); suffix coverage 97.3% vs 95.6% and diagnostics +/-14,202 vs +/-51,208 stand."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The memo-side diet: the incremental spikes are gone"
-      },
-      {
-        "type": "paragraph",
-        "text": "Sliced frame compaction advanced on fast-path steps plus one piecewise leaf-table repair pass: doc3's incumbent step read p50 **314 -> 273 us** (p95 **3,443 -> 742 us**; sum 24.05 -> 10.40 ms, -57%); doc0's 114 -> 95 us (p95 455 -> 175); all-step sums -21-22% on both traces; identity 0 in all 12 runs."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The load lane re-baked with the packed carrier"
-      },
-      {
-        "type": "paragraph",
-        "text": "CPU load (the 1.8.8 wheel): **parsanol packed 12.3 ms / 17.4 MB** - at ANTLR parity (11.0 ms / 15.8 MB), 3.4x ahead of Lark (41.7 ms), behind tree-sitter's verification-free `require` (4.6 ms, no artifact, no checksum). The honest bound: packed-vs-JSON is a wash on the 9 KB artifact (12.3 vs 13.1 ms); the packed win is on real-size artifacts (364 KB: 4.44 -> 0.32 ms, -93%)."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides 1.8.9: all 46 playground artifacts re-baked with zero semantic drift and 46/46 embedded-test replays green through wasm 1.8.90. Performance: https://www.parsanol.org/performance"
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-8-trie-band",
-    "date": "2026-12-15T10:00:00Z",
-    "title": "The 1.8.7/1.8.8 trains: the trie mask bounds the 128k wall, the fast-path band crosses tree-sitter's median",
-    "summary": "The candidate-prefix quotient trie cuts the constrained-decoding mask's 128k wall 2.9-4.2x (6,000-8,600 -> ~2,040 us/token; 32k is a wash, honestly); the incremental fast-path band takes doc0 to 12.3 us median vs tree-sitter's re-receipted 12.5 and doc3 to 84.8 vs 84.4, with 0/800 identity failures; #798's L3 side table is measured out, not built.",
-    "tags": [
-      "release",
-      "performance",
-      "constrained-decoding",
-      "incremental",
-      "benchmarks"
-    ],
-    "featured": true,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Engine 1.8.7 and 1.8.8 landed on 2026-12-14/15, and the unified fleet is at **1.8.8** (crates.io and parsanol-lsp 1.8.8, RubyGems 1.8.8.0, npm `@parsanol/wasm`/`parsanol` 1.8.80, PyPI 1.8.8.0). Three receipts and one close-out ride with them."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The mask trie (1.8.7): the Llama-scale wall drops 2.9-4.2x"
-      },
-      {
-        "type": "paragraph",
-        "text": "The 11-28 head-to-head named its successor lever: suffix-only candidate parsing. The 12-14 receipt bounds and builds the first half - a candidate-prefix quotient trie for `SessionOracle::mask_for` (edges are the grammar's own character classes; subtrees carry id-indexed bitmasks; one shared parse surface replaces the per-candidate re-derivation): **128k vocab mask 6,000-8,600 -> ~2,040 us/token (2.9-4.2x faster)** - now ~100x from llguidance and ~1,400x from xgrammar. The honest columns: **32k is a wash** (~1,580-2,240 on a loaded host vs the 1,270-1,340 receipted floor) - the cost there is ~12 live string-interior chains x ~40 probes, not vocabulary width; the <=75 us/token stretch box is **not met** (~20x at 32k); the real parser-resume mechanism remains unbuilt - the trie is the scaffolding it would ride. The wire is unchanged, byte-identical to the stateless oracle's under the new differential gates."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The fast-path band (1.8.7): at or below tree-sitter's median on every leg"
-      },
-      {
-        "type": "paragraph",
-        "text": "Deferred frame registration, scratch reuse, and a single-pass leaf shift took the incremental fast-path step to **doc0 12.3 us median (legs 11.4-12.7, was 17.5) vs tree-sitter's re-receipted 12.5**, and **doc3 84.8 (legs 84.0-85.0, was 97.4) vs 84.4** - 0/800 identity failures across the interleaved runs. The incumbent (boundary) steps now read ~330-360 us CPU p50, down from ~906 on 12-08 and 1,155 before the diet."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "#798 closes as measured-out"
-      },
-      {
-        "type": "paragraph",
-        "text": "The L3 identity side table the design brief asked for was **not built**: re-baselined first, its target had evaporated - the incumbent premium is ~20x smaller than when the design was written, the side table's ceiling is ~0.5-1.5% of an incumbent step, and the O(1)-read primitive it would build on measures as a wash. The receipt records the falsification. The LR routing-tail tranche also landed (1.8.7): the census moved into the lowering itself (2,559 rule sites, 115 grammars; the LR lane at 1,895; classic-refused 400 -> 387 via fixed-sequence regexes on the regex_syntax HIR and empty-Str lowering)."
-      },
-      {
-        "type": "paragraph",
-        "text": "One fix to report: the 1.8.6.0 gem's missing native registration of the Ruby `export_text` door (parsanol-rs#942) is fixed - verified working again on the shipped 1.8.8.0 gem. The site rides 1.8.8: all 46 playground artifacts re-baked with **zero semantic drift** and 46/46 embedded-test replays green through wasm 1.8.80. Performance: https://www.parsanol.org/performance"
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-6-reversal",
-    "date": "2026-12-14T10:00:00Z",
-    "title": "The 1.8.6 receipt: the reversal is published \u2014 1.6x ahead of tree-sitter, the boundary tail collapsed",
-    "summary": "The new head-to-head receipt reads the JSON corpus with parsanol 1.6x faster than tree-sitter's C automaton (0.020 vs 0.032 us/byte) - closed from 37x behind at the 1.5.1 baseline - while the incremental boundary tail's repair walks drop 735-935 us to 29-34 us and the load-leg RSS hits parity with ANTLR. The site rides 1.8.6.",
-    "tags": [
-      "performance",
-      "benchmarks",
-      "throughput",
-      "incremental",
-      "release"
-    ],
-    "featured": true,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "The 2026-12-14 receipt (`2026-12-14-json-186.md`) re-runs the JSON head-to-head under the same conditions as the first one - and the scoreboard refresh names it: **the reversal**. The first receipt (2026-11-15, engine 1.5.1) read parsanol 1.073 us/byte, **37x behind** tree-sitter's 0.029. Engine 1.8.6 reads **0.020 us/byte vs tree-sitter's 0.032 - 1.6x faster** (min-of-15 totals 8.9 vs 14.2 ms). tree-sitter itself measured 0.029 to 0.032 across the same period - within its own noise; the receipt states plainly that the reversal is parsanol's engine work, not the competitor's regression."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The rounds that closed 37x behind into 1.6x ahead"
-      },
-      {
-        "type": "paragraph",
-        "text": "The Scan campaign (bulk class-run kernels + scan-dispatch inlining), the dispatch-depth relaxation and charset merge, the DFA-routed loops, the string-scan shape (quote-delimited rules as one table-driven span), pooled writes and the tag-kind cache, and the LR lane with the shift-preference default - every round interleaved-A/B'd with byte-identical trees. On the same run: 91x over ANTLR's python3 target and 178x over Lark LALR. Two carried caveats stand: tree-sitter parses a concrete syntax tree (every token a node) while parsanol produces a typed AST - the comparison understates parsanol's per-node work - and the ANTLR row is carried forward."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The boundary tail collapsed"
-      },
-      {
-        "type": "paragraph",
-        "text": "The incremental editor's long-standing disclosed cost - the boundary-edit steps the fast path refuses - dropped their repair walks from **735-935 us to 29-34 us** once the leaf table shifted and repaired by binary search (#798 tranche c, engine 1.8.6). The dominant keystroke step now sits at tree-sitter's band on both documents (doc0 10.0-13.2 us vs ~12; doc3 79-86 vs 79-87 - parity), tree identity held at zero divergence across every receipted build, and 1.8.6 also ships a reusable 64 MiB parser worker for the parse-many pattern."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The load leg, at parity"
-      },
-      {
-        "type": "paragraph",
-        "text": "Peak RSS on the load leg (the published wheel): **parsanol 15.3-15.5 MB vs ANTLR 15.8-16.0 MB - parity**, the criterion met."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides the unified 1.8.6 fleet (gem 1.8.6.0, wasm 1.8.60, pypi 1.8.6.0): all 46 playground artifacts re-baked with **zero semantic drift** and 46/46 embedded-test replays green through wasm 1.8.60 in Node. One honest note rides with it: on the 1.8.6.0 gem the native registration of the Ruby tier's `export_text` door is missing (1.8.5.0 works; wasm/TypeScript/crate unaffected) - filed as parsanol-rs#942. Performance: https://www.parsanol.org/performance"
-      }
-    ]
-  },
-  {
     "id": "train-1-8-5",
     "date": "2026-12-13T09:00:00Z",
     "title": "1.8.5: the normative text export is on every tier",
@@ -725,109 +896,6 @@
       {
         "type": "paragraph",
         "text": "Verified before publication: the Ruby and wasm doors emit the same normative text for the same artifact (deterministic, checksum-pinned header - `; normative ABNF export of a sealed PARG artifact.`, grammar, version, entry), packed and JSON artifacts render identically, and all 46 playground artifacts re-baked at 1.8.5.0 replay their embedded tests green through wasm 1.8.50 in Node with **zero semantic drift**. The API reference documents the every-tier surface; the language tour and playbook now tell the full round trip - PN 3 imports ABNF/EBNF in, every tier renders a verified artifact back out."
-      }
-    ]
-  },
-  {
-    "id": "train-1-8-4",
-    "date": "2026-12-12T21:00:00Z",
-    "title": "The 1.8.4 train: the RFC 8785 gate runs native in every engine, and the fleet is whole again",
-    "summary": "The RFC 8785 canonical gate and reverse writer now run natively inside the Ruby engine's Magnus extension (the wasm tier has carried the C ABI path since 1.8.0), the token-width deep surgery keeps identity across chained deletions, and all four registries publish the same engine again.",
-    "tags": [
-      "release",
-      "canonical-json",
-      "rust",
-      "ruby",
-      "incremental"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Two commits rode engine 1.8.3 and 1.8.4, and for the first time today every registry publishes the same engine: crates.io `parsanol` and `parsanol-lsp` 1.8.4, RubyGems 1.8.4.0, npm `@parsanol/wasm`/`parsanol` 1.8.40, PyPI 1.8.4.0."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "The canonical gate, native in Ruby"
-      },
-      {
-        "type": "paragraph",
-        "text": "The RFC 8785 (JCS) canonical gate and reverse writer \u2014 the crate-level canonical form from 1.8.1 \u2014 now run through the Ruby engine's Magnus extension: RFC 8785 canonical JSON and its sha256 computed natively, no round-trip through the interpreted key-sort path. These are internal doors (`_parg_canonical_json` / `_parg_canonical_sha256` on the native module); the gem's public API is unchanged, and the artifact contract needed no adjustment \u2014 the site's 46 artifacts load and replay identically on the new engine."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Identity across chained deletions (#917)"
-      },
-      {
-        "type": "paragraph",
-        "text": "The token-width fast path's deep surgery produced a divergent tree when consecutive boundary deletions chained \u2014 the exact zero-divergence guarantee the incremental suite exists for. Fixed and pinned; identity holds."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides the unified fleet: all 46 playground artifacts re-baked at 1.8.4.0 with **zero semantic drift** (`semantics_hash` stable across 1.8.1 to 1.8.4), every grammar's embedded tests replaying green through wasm 1.8.40 in Node. No new benchmark receipts have published; the Performance page stands."
-      }
-    ]
-  },
-  {
-    "id": "train-1-8",
-    "date": "2026-12-12T18:00:00Z",
-    "title": "The 1.8 trains: the sealed artifact speaks normative ABNF and EBNF",
-    "summary": "Engine 1.8.0 renders a verified artifact as deterministic RFC 5234 ABNF or W3C EBNF text and crosses apply_bindings through the C ABI; 1.8.1 adds an RFC 8785 canonical writer and a bindings is_leaf fix; 1.8.2 lands the arena span probe, opt-in.",
-    "tags": [
-      "release",
-      "parg",
-      "artifact",
-      "export",
-      "rust",
-      "canonical-json"
-    ],
-    "featured": true,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Three trains in a day (crates 1.8.0, 1.8.1, 1.8.2); the consumers ride as their own publishes land - crates.io and parsanol-lsp at 1.8.2, RubyGems 1.8.1.0 and npm `@parsanol/wasm`/`parsanol` 1.8.10 (engine 1.8.1), PyPI following at 1.8.0.0. The site pins the consistent pair, gem 1.8.1.0 + wasm 1.8.10."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Normative text export (1.8.0, the Rust crate)"
-      },
-      {
-        "type": "paragraph",
-        "text": "`PargArtifact::export_text` renders a verified artifact as grammar text - **RFC 5234/7405 ABNF or W3C XML-notation EBNF** - a pure function of the verified envelope: the same artifact bytes render byte-identical text. A header pins the artifact checksum, grammar name, version, and declared entries; `##` doc comments travel as comment lines; the skip declaration sits in the rule list; atomic annotations carry. Constructs a context-free text cannot state are rejected by name, never silently - 37 of the 49 conformance grammars export in both dialects, the 12 rejections each name their construct. Packed and JSON artifacts render identically; the constrained-decoding exporter is untouched. This door is crate-level: the Ruby CLI and wasm lanes carry the decoder targets only."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "`apply_bindings` through the C ABI (1.8.0)"
-      },
-      {
-        "type": "paragraph",
-        "text": "The binding application step crosses the C ABI, so foreign embedders bind without re-implementing the preprocess vocabulary. The wasm and TypeScript wires are unchanged (1.8.10's .d.ts carries no new names)."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "RFC 8785 canonical writer + the is_leaf fix (1.8.1, the Rust crate)"
-      },
-      {
-        "type": "paragraph",
-        "text": "A crate-level RFC 8785 (JCS) canonical form: a one-traversal canonical writer with the sha256 fed straight off it, handling JSON's number range per \u00a73.2.2.3 - and a real bug fix in binding application (`is_leaf` misjudged hash-valued captures). The gem's canonicalization is unchanged; loaders verified compatible across the corpus."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Arena container records + the O(1) span probe (1.8.2, opt-in)"
-      },
-      {
-        "type": "paragraph",
-        "text": "The design task recorded in the token-width fast path receipt (section 10: stored container spans so the probe jumps instead of iterating) lands: the arena records container spans, the incremental probe reads them O(1) - **opt-in via `PARG_CONTAINER_SPAN`, off by default** until the receipts say the totals want it. The receipts page stands unchanged: no new benchmark receipts have published for these trains yet."
-      },
-      {
-        "type": "paragraph",
-        "text": "The site rides engine 1.8.1: all 46 playground artifacts re-baked with **zero semantic drift** (`semantics_hash` stable), and every grammar's embedded tests replay green through the shipped wasm 1.8.10 in Node - the cross-engine artifact contract holds across the 1.7 to 1.8 jump."
       }
     ]
   },
@@ -1732,98 +1800,6 @@
     ]
   },
   {
-    "id": "ruby-1.2.2",
-    "date": "2026-03-07T10:00:00Z",
-    "title": "Parsanol Ruby 1.2.2: FFI Captures, Scopes, and Dynamic Atoms",
-    "summary": "Ruby bindings now support native capture extraction, isolated scopes, and context-sensitive parsing via FFI callbacks.",
-    "tags": [
-      "release",
-      "ruby",
-      "features"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Parsanol Ruby 1.2.2 brings full FFI support for the new features introduced in parsanol-rs 0.3.0. Ruby code can now use capture atoms, scope atoms, and dynamic atoms with native performance."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Version Sync"
-      },
-      {
-        "type": "table",
-        "headers": [
-          "parsanol-ruby",
-          "parsanol-rs",
-          "Features"
-        ],
-        "rows": [
-          [
-            "1.0.x",
-            "0.1.x",
-            "Core parsing, native extension"
-          ],
-          [
-            "1.1.x",
-            "0.2.x",
-            "Slice support, streaming parser"
-          ],
-          [
-            "1.2.x",
-            "0.3.x",
-            "Captures, scopes, dynamic atoms"
-          ]
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Capture Atoms in Ruby"
-      },
-      {
-        "type": "code",
-        "language": "ruby",
-        "text": "require 'parsanol'\n\nparser = str('hello').capture(:greeting)\nresult = parser.parse('hello world')\nputs result[:greeting].to_s  # => \"hello\""
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Dynamic Atoms with Ruby Callbacks"
-      },
-      {
-        "type": "code",
-        "language": "ruby",
-        "text": "# Type-driven parsing with FFI callbacks\nparser = match('[a-z]+').capture(:type) >> str(':') >>\n        dynamic { |ctx|\n          case ctx[:type].to_s\n          when 'int' then match('\\d+')\n          when 'str' then match('[a-z]+')\n          else match('[a-z]+')\n          end\n        }\n\nresult = parser.parse('int:42')\nputs result[:type].to_s  # => \"int\""
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Streaming Builder API"
-      },
-      {
-        "type": "paragraph",
-        "text": "The StreamingBuilder module provides maximum performance by eliminating intermediate AST construction. Include `Parsanol::BuilderCallbacks` in your class to receive parse events directly."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "What's Changed"
-      },
-      {
-        "type": "list",
-        "items": [
-          "FFI bindings for capture, scope, and dynamic atoms",
-          "`Parsanol::BuilderCallbacks` module for streaming parsing",
-          "`Parsanol::Native::Dynamic` module for callback registration",
-          "Fixed native extension loading for precompiled gems",
-          "1178 tests passing"
-        ]
-      }
-    ]
-  },
-  {
     "id": "0.3.0",
     "date": "2026-03-07T09:30:00Z",
     "title": "Parsanol 0.3.0: Captures, Scopes, and Dynamic Atoms",
@@ -1935,107 +1911,6 @@
     ]
   },
   {
-    "id": "ruby-1.1.0",
-    "date": "2026-03-05T16:00:00Z",
-    "title": "Parsanol Ruby 1.1.0: Slice Support and Performance",
-    "summary": "Added Slice objects for lazy extraction and streaming parser support for large files.",
-    "tags": [
-      "release",
-      "ruby",
-      "performance"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Parsanol Ruby 1.1.0 adds Slice objects for lazy extraction and streaming parser support for large files."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Slice Objects"
-      },
-      {
-        "type": "paragraph",
-        "text": "Extract values lazily without loading entire parse results into memory:"
-      },
-      {
-        "type": "code",
-        "language": "ruby",
-        "text": "require 'parsanol'\n\nparser = str('hello').repeat(1)\nresult = parser.parse('hellohellohello')\n\n# Access results as Slice objects\nresult.each_slice do |slice|\n  puts slice.to_s  # => \"hello\"\nend"
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Streaming Parser"
-      },
-      {
-        "type": "paragraph",
-        "text": "Parse large files without loading them entirely into memory:"
-      },
-      {
-        "type": "code",
-        "language": "ruby",
-        "text": "# Stream parsing for large files\nparser = Parsanol::StreamingParser.new(grammar)\nparser.parse_file('large_data.json') do |result|\n  process(result)\nend"
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Integration Modes Update"
-      },
-      {
-        "type": "table",
-        "headers": [
-          "Mode",
-          "Method",
-          "Description"
-        ],
-        "rows": [
-          [
-            "Ruby",
-            "`parse_ruby`",
-            "Pure Ruby, maximum compatibility"
-          ],
-          [
-            "Native",
-            "`parse_native`",
-            "Rust FFI, 17-42x faster"
-          ],
-          [
-            "JSON",
-            "`parse_json`",
-            "Serialize result to JSON"
-          ],
-          [
-            "Slice",
-            "`parse_slice`",
-            "Return Slice objects for lazy extraction"
-          ],
-          [
-            "ZeroCopy",
-            "`parse_zerocopy`",
-            "Direct FFI pointer access"
-          ]
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "What's Changed"
-      },
-      {
-        "type": "list",
-        "items": [
-          "`parse_slice` method for lazy extraction",
-          "`parse_zerocopy` for direct FFI pointer access",
-          "Streaming parser support for large files",
-          "Improved memory efficiency",
-          "850+ tests passing"
-        ]
-      }
-    ]
-  },
-  {
     "id": "0.2.0",
     "date": "2026-03-05T14:00:00Z",
     "title": "Parsanol 0.2.0: Backend Abstraction and Bytecode VM",
@@ -2137,203 +2012,6 @@
           "Pre-commit hooks for local CI checks",
           "FFI module reorganization (`parsanol::ffi`)",
           "Breaking: `once_cell` feature removed (use `std::sync::OnceLock`)"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ruby-1.0.2",
-    "date": "2026-03-03T14:00:00Z",
-    "title": "Parsanol Ruby 1.0.2: Release Infrastructure",
-    "summary": "Improved release infrastructure with automated gem builds and cross-platform support.",
-    "tags": [
-      "release",
-      "ruby"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Parsanol Ruby 1.0.2 focuses on release infrastructure improvements for reliable gem distribution."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Cross-Platform Support"
-      },
-      {
-        "type": "paragraph",
-        "text": "Precompiled native gems for major platforms:"
-      },
-      {
-        "type": "table",
-        "headers": [
-          "Platform",
-          "Architecture"
-        ],
-        "rows": [
-          [
-            "Linux",
-            "x86_64, aarch64"
-          ],
-          [
-            "macOS",
-            "x86_64, arm64"
-          ],
-          [
-            "Windows",
-            "x86_64"
-          ]
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Automated Releases"
-      },
-      {
-        "type": "list",
-        "items": [
-          "GitHub Actions workflow for automated gem builds",
-          "RubyGems.org publishing on tag push",
-          "Automated version synchronization with parsanol-rs"
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "What's Changed"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Precompiled native gems for Linux, macOS, Windows",
-          "Automated release workflow via GitHub Actions",
-          "Fixed native extension loading for various platforms",
-          "Improved error messages for missing native extension"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ruby-1.0.0",
-    "date": "2026-03-03T10:00:00Z",
-    "title": "Parsanol Ruby 1.0.0: Initial Release",
-    "summary": "First release of Parsanol Ruby bindings with native extension support and Parslet-compatible API.",
-    "tags": [
-      "release",
-      "ruby"
-    ],
-    "featured": false,
-    "content": [
-      {
-        "type": "paragraph",
-        "text": "Parsanol Ruby 1.0.0 provides Ruby bindings for the Parsanol parser combinator library with native extension support for maximum performance."
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Parslet-Compatible API"
-      },
-      {
-        "type": "paragraph",
-        "text": "Familiar API for users coming from Parslet:"
-      },
-      {
-        "type": "code",
-        "language": "ruby",
-        "text": "require 'parsanol'\n\nclass MyParser < Parsanol::Parser\n  rule(:integer) { match('[0-9]').repeat(1) }\n  rule(:plus)    { str('+') }\n  rule(:expr)    { integer >> plus >> integer }\n\n  root :expr\nend\n\nparser = MyParser.new\nresult = parser.parse('1+2')"
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Native Extension"
-      },
-      {
-        "type": "paragraph",
-        "text": "The native extension provides significant performance improvements over pure Ruby parsers:"
-      },
-      {
-        "type": "table",
-        "headers": [
-          "Grammar",
-          "Pure Ruby",
-          "Parsanol Native",
-          "Speedup"
-        ],
-        "rows": [
-          [
-            "JSON",
-            "45ms",
-            "1.2ms",
-            "37x"
-          ],
-          [
-            "CSV",
-            "120ms",
-            "2.7ms",
-            "44x"
-          ],
-          [
-            "Calculator",
-            "8ms",
-            "0.4ms",
-            "20x"
-          ]
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Integration Modes"
-      },
-      {
-        "type": "table",
-        "headers": [
-          "Mode",
-          "Method",
-          "Description"
-        ],
-        "rows": [
-          [
-            "Ruby",
-            "`parse_ruby`",
-            "Pure Ruby, maximum compatibility"
-          ],
-          [
-            "Native",
-            "`parse_native`",
-            "Rust FFI, 17-42x faster"
-          ],
-          [
-            "JSON",
-            "`parse_json`",
-            "Serialize result to JSON"
-          ]
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "Installation"
-      },
-      {
-        "type": "code",
-        "language": "ruby",
-        "text": "gem 'parsanol', '~> 1.0'"
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "What's Changed"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Native extension for Rust FFI parsing",
-          "Parslet-compatible parser API",
-          "Multiple parsing modes (Ruby, Native, JSON)",
-          "Comprehensive test suite"
         ]
       }
     ]
