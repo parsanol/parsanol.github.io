@@ -6,7 +6,12 @@ const suggestUrl = 'https://github.com/parsanol/grammars/issues/new?template=gra
 const ledgerUrl = `${repo}/blob/main/coverage/ledger.md`
 const benchmarkUrl = `${repo}/blob/main/benchmarks/antlr-port/results/2026-12-20-antlr-port.md`
 const oracleUrl = `${repo}/tree/main/tools/antlr/oracle`
+const closureUrl = `${repo}/blob/main/coverage/closure.md`
 const upstreamCommit = '7f7aa9e'
+// The commit the coverage ledger and closure report were read at, and the
+// timestamp the ledger carries. Refresh these together, from the files only.
+const ledgerCommit = 'a6cd89c'
+const ledgerGenerated = '2026-12-22'
 
 const stats = [
   { value: '564', label: 'deep PARG grammars', detail: 'ported from antlr/grammars-v4 (556 ledger units) plus the hand-written flavors, compiler-checked' },
@@ -44,13 +49,28 @@ const contents = [
 
 const ledgerNumbers = [
   { metric: 'grammars-v4 units', value: '556' },
-  { metric: 'units compiled and shipped', value: '552' },
+  { metric: 'units with examples', value: '505' },
+  { metric: 'units compiled and shipped', value: '552 (2 compile-failed, 2 unknown)' },
   { metric: 'units accepting at least one upstream example', value: '388 of 556' },
+  { metric: 'units accepting zero upstream examples', value: '112' },
+  { metric: 'units accepting at least one ANTLR-accepted example', value: '349' },
   { metric: 'units with an accept test (examples + synthesized)', value: '516' },
   { metric: 'units with an embedded test block', value: '438' },
-  { metric: 'corpora with cases', value: '551 (2,517 cases)' },
-  { metric: 'ANTLR oracle coverage', value: '455 units / 4,589 examples' },
+  { metric: 'corpora with cases', value: '551 (2,517 cases: 1,751 accept / 766 reject)' },
+  { metric: 'ANTLR oracle-available units', value: '455' },
+  { metric: 'oracle-compared units', value: '418' },
+  { metric: 'examples checked', value: '4,589 (3,510 oracle-compared)' },
+  { metric: 'accept/reject agreement (oracle-compared)', value: '2,628 (882 mismatches: 876 oracle-only / 6 PARG-only)' },
   { metric: 'documented upstream-invalid or non-grammar gaps', value: '4' },
+]
+
+// From coverage/closure.md — the ledger closure over the Semalume lite tier.
+const closureNumbers = [
+  { metric: 'Semalume lite-tier languages', value: '732' },
+  { metric: 'languages with at least one deep PARG grammar', value: '125' },
+  { metric: 'languages tracked as gaps (no deep grammar yet)', value: '607' },
+  { metric: 'units matched to deep grammars', value: '239' },
+  { metric: 'languages with more than one unit (duplicates, tracked)', value: '29' },
 ]
 ---
 
@@ -181,6 +201,39 @@ artifact.parse("main", source)   # edition-2 tree, identical on every runtime`}<
         examples; every mismatch is tracked in the
         <a href={ledgerUrl}>coverage ledger</a> and the registry's open issues.
       </p>
+      <p>
+        <strong>Where the gap is.</strong> The ledger records a cause for each of the 241 units
+        that accept zero upstream examples or fewer than ANTLR: 128 lose examples to ordered
+        choice (partial) and 33 to ordered choice outright, 43 have no oracle,
+        20 + 10 to converter-dropped constructs (partial / full), 4 accept more than ANTLR does
+        (a parse-tree dump counted as a source example), and 3 ship no artifact. None of that is
+        hidden — it is the reason the ledger exists.
+      </p>
+      <p>
+        <strong>Provenance.</strong> Every number above is read from
+        <a href={ledgerUrl}>coverage/ledger.md</a> and
+        <a href={closureUrl}>coverage/closure.md</a> at
+        <code>{repo.replace('https://github.com/', '')}@{ledgerCommit}</code> (the ledger is
+        generated {ledgerGenerated} against antlr/grammars-v4 <code>{upstreamCommit}</code>).
+        The 564 deep grammars, sealed artifacts and corpora are the repository's own files;
+        the ledger counts the 556 grammars-v4 units it ports.
+      </p>
+      <h3 id="lite-closure">The lite-tier closure</h3>
+      <p>
+        The registry also closes the ledger against the Semalume <code>lite/</code> tier: every
+        lite language either maps to one or more deep PARG units or is an explicit tracked gap
+        with a recorded reason — no silent absence.
+      </p>
+      <table>
+        <thead>
+          <tr><th>metric</th><th style="text-align: right">count</th></tr>
+        </thead>
+        <tbody>
+          {closureNumbers.map((row) => (
+            <tr><td>{row.metric}</td><td style="text-align: right">{row.value}</td></tr>
+          ))}
+        </tbody>
+      </table>
 
       <h2 id="suggest-a-grammar">Suggest a new grammar</h2>
       <p>

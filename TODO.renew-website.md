@@ -2,6 +2,19 @@
 
 **Last Updated:** 2026-02-24
 
+> **Re-baselined 2026-12-27.** The generation pipeline this file describes
+> survives; the rendering stack does not. Today: `scripts/generate-examples.cjs`
+> reads `parsanol-rs/examples/*/example.json` and `parsanol-ruby/example/`
+> (paths from `PARSANOL_RS_DIR` / `PARSANOL_RUBY_DIR` in CI) and writes
+> `src/data/examples/` + `src/data/examples-manifest.json`; the pages are
+> Astro (`src/pages/examples.astro`, `src/pages/examples/[id].astro`), not
+> generated Vue components, and `main.ts`/`DocsNav.vue`/auto-routes are gone
+> with the Vue SPA. `npm run build` no longer runs the generator — CI runs it
+> as its own step before the build (see `.github/workflows/deploy.yml` and
+> `check.yml`). The counts below are the 2026-02-24 read; `parsanol-rs/examples`
+> held 37 example directories at 1.8.25 (28 with a diagram), against the 21 this
+> file records.
+
 ## ✅ FULLY DYNAMIC ARCHITECTURE
 
 The website is now FULLY DYNAMIC with proper correlation between Rust and Ruby examples.

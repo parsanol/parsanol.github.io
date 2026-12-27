@@ -6,6 +6,16 @@ import benchmarks from '../data/backend-benchmarks.json'
 import content from '../data/views/backends.html?raw'
 
 const results: any[] = benchmarks.results
+// A dated historical snapshot, and labelled as one: the numbers below are the
+// packrat-vs-bytecode comparison as measured on parsanol 0.8.6 (see
+// `generatedAt`). They are NOT re-measured per release — the generator
+// (`scripts/generate-backend-benchmarks.cjs`) replays a committed results
+// table, so re-running it would stamp these same numbers with today's date.
+// The engine-side document that carries the same table is
+// parsanol-rs `benches/BACKEND_PERFORMANCE.md` (still headed 0.2.0), produced by
+// `cargo bench --no-default-features --bench backend-comparison`.
+const snapshotDate = String(benchmarks.generatedAt).slice(0, 10)
+const snapshotVersion = benchmarks.version
 const categoryLabels: Record<string, string> = {
   simple: 'Simple values',
   json: 'JSON documents',
@@ -34,9 +44,21 @@ function categorySummary(cat: string) {
         <Fragment set:html={content} />
 
         <h2 id="performance-benchmarks">Performance Benchmarks</h2>
+        <div class="not-prose mb-6 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+          <p class="text-sm text-amber-900 dark:text-amber-100">
+            <strong>Historical snapshot — parsanol v{snapshotVersion}, measured {snapshotDate}.</strong>
+            These are the packrat-vs-bytecode backend numbers as recorded at that version; they
+            have not been re-measured since. The comparison lives in parsanol-rs
+            <code class="bg-amber-100/60 dark:bg-black/20 px-1 rounded">benches/BACKEND_PERFORMANCE.md</code>
+            (still headed 0.2.0) and is produced by
+            <code class="bg-amber-100/60 dark:bg-black/20 px-1 rounded">cargo bench --no-default-features --bench backend-comparison</code>.
+            For the current engine's published numbers see
+            <a href="/performance">Performance</a> and <a href="/benchmarks">Benchmark receipts</a>.
+          </p>
+        </div>
         <p>
           Measured from actual benchmark runs on the shipped
-          <code>parsanol v{benchmarks.version}</code> binaries — the same numbers the
+          <code>parsanol v{snapshotVersion}</code> binaries — the same numbers the
           conformance suites validate. Lower is better; the Packrat and bytecode
           engines accept identical grammars and produce identical trees.
         </p>

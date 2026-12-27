@@ -1,8 +1,29 @@
 # TODO: Parsanol Documentation Website
 
-> **Superseded (re-baselined 2026-12-23).** The site shipped on Astro +
-> Tailwind (`src/pages/*.astro`, `src/data/views/*.html`), not the Vue 3 +
-> Vite stack planned below. Kept as the original plan.
+> **Superseded (re-baselined 2026-12-27; first re-baselined 2026-12-23).** The
+> site shipped on Astro + Tailwind (`src/pages/*.astro`,
+> `src/data/views/*.html`), not the Vue 3 + Vite stack planned below. Kept as
+> the original plan — nothing below was deleted.
+>
+> Status of this plan's deliverables as they stand today:
+>
+> | Plan item | State 2026-12-27 | What actually shipped |
+> |---|---|---|
+> | Stack: Vue 3 + Vite + Tailwind | superseded | Astro 7 + `@astrojs/vue` (Vue survives only for the islands: `Playground.vue`, `TryItLive.vue`) + Tailwind 4 |
+> | Pages: Home, Getting Started, Parsers, Transforms, Errors, Examples, API, Ruby Bindings | done | `/`, `/getting-started`, `/parsers`, `/transforms`, `/errors`, `/examples` + `/examples/[id]`, `/api`, `/ruby-bindings` |
+> | Pages this plan did not foresee | done | `/parg` (+ `/parg/*`), `/python-bindings`, `/typescript-bindings`, `/performance`, `/benchmarks`, `/grammars`, `/backends`, `/architecture`, `/captures-guide`, `/news` (+ NewsML-G2 feed), `/playground` |
+> | Multi-language code tabs (`CodeTabs.vue`) | partly done | `src/components/molecules/CodeTabs.astro` exists and is used by the Hero; the per-page Rust/Ruby tabbed examples below were not built |
+> | Example pages generated from `parsanol-rs`/`parsanol-ruby` | done, differently | `scripts/generate-examples.cjs` reads `parsanol-rs/examples/*/example.json` and `parsanol-ruby/example/` in CI (`PARSANOL_RS_DIR` / `PARSANOL_RUBY_DIR`) and writes `src/data/examples/` + `src/data/examples-manifest.json`; `npm run build` does **not** run it — CI runs it as its own step |
+> | Deployment + Actions | done | `.github/workflows/deploy.yml` (Pages), `check.yml` (Check PR), `rebake-pr.yml` (artifact freshness) |
+> | Custom domain | done | `astro.config.mjs` sets `site: 'https://www.parsanol.org'` |
+> | SEO / sitemap / robots / OG | done | `@astrojs/sitemap`, `public/robots.txt`, `scripts/generate-og.cjs` |
+> | NewsML-G2 feed | done (unplanned) | `scripts/emit-newsml.mjs`, `npm test` |
+> | Conformance gate | done (unplanned) | `scripts/site-conformance-check.mjs` — required routes, network chrome, internal-link resolution; runs in CI |
+> | Lighthouse score > 90 | open | no recorded pass |
+>
+> Still open from this plan: a recorded Lighthouse/accessibility pass, and the
+> per-page Rust/Ruby tabbed examples (the `CodeTabs` component exists, the tabs
+> are not wired through the guide pages).
 
 This document outlines the complete implementation plan for the Parsanol documentation
 website at parsanol.github.io.
