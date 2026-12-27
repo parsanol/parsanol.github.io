@@ -17,16 +17,20 @@
       Add Parsanol to your Cargo.toml:
     </p>
     <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 mb-6">
-      <pre class="text-sm text-gray-100"><code>[dependencies]
-parsanol = "0.1"</code></pre>
+      <pre class="text-sm text-gray-100"><code># current release: 1.8.25
+[dependencies]
+parsanol = "1.8"</code></pre>
     </div>
 
     <p class="text-gray-600 dark:text-gray-400">
-      Or with specific features:
+      Or with specific features (the optional ones are <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">ruby</code>,
+      <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">wasm</code>, <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">logging</code> and
+      <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">parallel</code>; <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">serde</code>
+      is always on and <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">default</code> is empty):
     </p>
     <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4">
       <pre class="text-sm text-gray-100"><code>[dependencies]
-parsanol = { version = "0.1", features = ["serde", "trace"] }</code></pre>
+parsanol = { version = "1.8", features = ["logging", "parallel"] }</code></pre>
     </div>
   </section>
 

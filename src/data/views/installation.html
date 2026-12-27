@@ -24,7 +24,8 @@
 
           <div class="card mb-6">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Add to Cargo.toml</h3>
-            <pre><code>[dependencies]
+            <pre><code># current release: 1.8.25
+[dependencies]
 parsanol = "1.8"</code></pre>
           </div>
 
@@ -43,17 +44,27 @@ parsanol = "1.8"</code></pre>
                   <tr class="border-b border-gray-200 dark:border-gray-700">
                     <td class="py-2 font-mono">ruby</td>
                     <td class="py-2">No</td>
-                    <td class="py-2">Ruby FFI bindings (magnus, rb-sys)</td>
+                    <td class="py-2">Ruby extension bindings (magnus, rb-sys)</td>
                   </tr>
                   <tr class="border-b border-gray-200 dark:border-gray-700">
                     <td class="py-2 font-mono">wasm</td>
                     <td class="py-2">No</td>
                     <td class="py-2">WebAssembly bindings (wasm-bindgen)</td>
                   </tr>
+                  <tr class="border-b border-gray-200 dark:border-gray-700">
+                    <td class="py-2 font-mono">logging</td>
+                    <td class="py-2">No</td>
+                    <td class="py-2">Engine log output (<code>log</code>)</td>
+                  </tr>
+                  <tr class="border-b border-gray-200 dark:border-gray-700">
+                    <td class="py-2 font-mono">parallel</td>
+                    <td class="py-2">No</td>
+                    <td class="py-2">Data-parallel helpers (<code>rayon</code>)</td>
+                  </tr>
                   <tr>
                     <td class="py-2 font-mono">serde</td>
-                    <td class="py-2">Yes</td>
-                    <td class="py-2">Serialization support</td>
+                    <td class="py-2">—</td>
+                    <td class="py-2">Not a feature: <code>serde</code>/<code>serde_json</code> are always on (<code>default = []</code>)</td>
                   </tr>
                 </tbody>
               </table>
@@ -70,9 +81,13 @@ parsanol = { version = "1.8", features = ["ruby"] }
 [dependencies]
 parsanol = { version = "1.8", features = ["wasm"] }
 
-# Minimal (no serialization)
+# The default build is already minimal (default = [])
 [dependencies]
 parsanol = { version = "1.8", default-features = false }</code></pre>
+            <p class="text-xs text-amber-800 dark:text-amber-200 mt-2">
+              The crate's MSRV is Rust 1.86 (<code>rust-version</code> in
+              <code>parsanol/Cargo.toml</code> at 1.8.25).
+            </p>
           </div>
         </section>
 
@@ -93,8 +108,9 @@ gem 'parsanol'</code></pre>
 
           <div class="card">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Or Install Directly</h3>
-            <pre><code># Install via RubyGems
+            <pre><code># Install via RubyGems (current release: 1.8.25.0)
 $ gem install parsanol
+$ gem install parsanol -v 1.8.25.0
 
 # Or with Bundler
 $ bundle add parsanol</code></pre>
@@ -109,14 +125,18 @@ $ bundle add parsanol</code></pre>
               (native parsing on TruffleRuby; a fallback for MRI).
             </p>
             <ul class="list-disc pl-5 text-sm text-gray-600 dark:text-gray-300 space-y-1">
-              <li>x86_64-linux, x86_64-linux-musl, aarch64-linux, aarch64-linux-musl</li>
-              <li>arm-linux, arm-linux-musl (32-bit armv7)</li>
+              <li>x86_64-linux-gnu, x86_64-linux-musl, aarch64-linux-gnu, aarch64-linux-musl</li>
+              <li>arm-linux-gnu, arm-linux-musl (32-bit armv7)</li>
               <li>arm64-darwin, x86_64-darwin (macOS 11+)</li>
-              <li>x64-mingw-ucrt, aarch64-mingw-ucrt (Windows)</li>
+              <li>x64-mingw-ucrt, aarch64-mingw-ucrt, x64-mingw32 (Windows)</li>
             </ul>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
-              Ruby 3.2–4.0 per gem. JRuby installs the binary-free source gem and runs the
-              pure-Ruby engine.
+              Eleven platform gems plus the source gem at <code>1.8.25.0</code>. They carry
+              extension binaries for Ruby 3.2 through 4.1 on every Linux and macOS platform; the
+              Windows gems stop at 4.0 (magnus does not compile against Ruby 4.1's 64-bit
+              <code>rb_len_t</code> there). A Ruby a platform gem carries no binary for — Ruby
+              4.1 on Windows, JRuby and TruffleRuby always — installs the same gem and runs the
+              engine through the ffi cdylib tier, or the pure-Ruby engine without it.
             </p>
           </div>
 
@@ -124,7 +144,7 @@ $ bundle add parsanol</code></pre>
             <h4 class="font-medium text-blue-900 dark:text-blue-100 mb-2">Requirements</h4>
             <ul class="list-disc pl-5 text-blue-800 dark:text-blue-200 space-y-1 text-sm">
               <li>Ruby 3.2 or later</li>
-              <li>the current engine-linked line (<strong>1.8.x</strong> — <code>gem install parsanol</code> resolves to it; the current train is <code>1.8.20.7</code> on RubyGems, with crates.io <code>parsanol 1.8.20</code>, npm <code>parsanol 1.8.200</code> and PyPI <code>1.8.19.1</code> on the same engine line — the whole fleet on one engine); editions, checksums, the byte tier, the freshness gates, and the packed <code>.pargc</code> carrier are all in</li>
+              <li>the current engine-linked line (<strong>1.8.x</strong> — <code>gem install parsanol</code> resolves to it; the current train is <code>1.8.25.0</code> on RubyGems, with crates.io <code>parsanol 1.8.25</code>, npm <code>parsanol 1.8.250</code> and PyPI <code>1.8.25.0</code> on the same engine — the whole fleet on one engine, released 2026-12-27); editions, checksums, the byte tier, the freshness gates, and the packed <code>.pargc</code> carrier are all in</li>
               <li>Prebuilt platform gem: nothing else — no Rust, no compilers</li>
               <li>Source gem fallback: Rust toolchain to compile the extension (or let the ffi tier / pure-Ruby engine serve you)</li>
             </ul>
@@ -157,7 +177,18 @@ $ bundle add parsanol</code></pre>
               the Rust and Ruby conformance suites validate (~1.4 MB). Parsing runs locally in
               the browser or in Node; nothing is uploaded.
             </p>
-            <pre><code>npm install parsanol</code></pre>
+            <pre><code># current release: 1.8.250
+npm install parsanol@1.8.250
+# or the floating line
+npm install parsanol</code></pre>
+            <p class="text-gray-600 dark:text-gray-300 mt-4">
+              The same package is the TypeScript runtime — <code>import { PargRuntime } from
+              "parsanol"</code> for Node and bundlers, <code>parsanol/browser</code> for the
+              browser, <code>parsanol/wasm</code> for a Cloudflare Worker. See the
+              <a href="/typescript-bindings">TypeScript bindings</a> page and
+              <a href="/python-bindings">Python bindings</a> page for those runtimes' install
+              and API.
+            </p>
           </div>
 
           <div class="card">
@@ -182,6 +213,41 @@ const bound = parg.parseAndBind("identifier", "iso 12345");
               <a href="/playground">playground</a> — it runs this exact binary.
             </p>
           </div>
+        </section>
+
+        <!-- Python Installation -->
+        <section class="mb-16">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+              <span class="text-white font-bold text-lg">Py</span>
+            </div>
+            <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">Python</h2>
+          </div>
+
+          <div class="card mb-6">
+            <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Install</h3>
+            <pre><code># current release: 1.8.25.0
+pip install parsanol==1.8.25.0
+# or the floating line
+pip install parsanol</code></pre>
+          </div>
+
+          <div class="card mb-6">
+            <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Usage</h3>
+            <pre><code>from parsanol import PargArtifact
+
+artifact = PargArtifact.from_path("demo.artifact.json")  # verifies sha256
+tree = artifact.parse("iso 12345", "identifier")         # shaped tree
+run = artifact.run_tests()                               # embedded tests replayed</code></pre>
+          </div>
+
+          <p class="text-gray-600 dark:text-gray-300">
+            Python 3.9 or later. Each platform wheel vendors the engine cdylib and the full
+            conformance suite runs on every wheel platform at build time — the 14-wheel matrix
+            is on the <a href="/python-bindings#wheels">Python bindings</a> page. There is no
+            sdist: point a locally built library at the runtime with the
+            <code>PARSANOL_CDYLIB</code> environment variable.
+          </p>
         </section>
 
         <!-- Verification -->

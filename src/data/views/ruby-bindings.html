@@ -803,4 +803,15 @@ Ractor.new(artifact) { |a| a.parse("identifier", "iso 12345") }</code></pre>
               Ractor that parses with it (or parse through a grammar handle, or through a PARG artifact).
             </p>
           </div>
+          <p class="text-gray-600 dark:text-gray-400 mt-6 mb-4">
+            <strong>Shareable is not the same as parallel.</strong> Until engine 1.8.23 the magnus
+            extension held Ruby's GVL for the whole native parse, so workers serialized no matter how
+            shareable the grammar was (0.60× at 4 Threads, 0.99×/0.99×/0.77× at 2/4/8 Ractors on a
+            10-core Ruby 4.1.0 host). The derivation now runs under
+            <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">rb_thread_call_without_gvl</code>,
+            with the Ruby tree built after it: the same 12 parses of 8 MB through one handle read
+            <strong>2.92× at 4 Threads and 2.57×/2.64×/6.07× at 2/4/8 Ractors</strong>, identical trees
+            from every worker. Dynamic grammars keep the GVL. The receipt, with the before/after
+            table, is on <a href="/performance#ruby-scaling" class="text-primary-600 dark:text-primary-400 hover:underline">Performance</a>.
+          </p>
         </section>

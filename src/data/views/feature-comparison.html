@@ -122,7 +122,7 @@
                 </tr>
                 <tr>
                   <td class="px-4 py-3 text-gray-800 dark:text-gray-200">Incremental editing (spliced keystrokes, zero tree divergence — identity checked per step)</td>
-                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (1.8.10 boundary fast path: 200/200 steps on the fast path; former-boundary steps 25/104 µs p50; p50 at ts's re-receipted medians)</td>
+                  <td class="px-4 py-3 text-center text-yellow-500 font-semibold">✓ (200/200 steps on the fast path since the 1.8.10 boundary splice; the 1.8.25 arena anchor shift takes the step p50 to 10 µs doc0 / 30 µs doc3, below ts's re-receipted medians)</td>
                   <td class="px-4 py-3 text-center text-green-600 dark:text-green-400 font-semibold">✓ (the category leader)</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
                   <td class="px-4 py-3 text-center text-gray-400">—</td>
@@ -238,16 +238,16 @@
               <div class="font-semibold mb-2 text-green-700 dark:text-green-400">tree-sitter wins</div>
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
                 <li>The editor-integration ecosystem — the category it defined — and the per-trace incremental totals ground: parsanol's per-step medians are at tree-sitter's re-receipted medians and every step now takes the fast path, but the totals-vs-tree-sitter race has not been re-receipted since the 1.8.10 boundary splice</li>
-                <li>Constrained decoding per token: xgrammar's 1.17/1.54 µs stays far below parsanol's ~7.0/10.0 µs — against llguidance parsanol is now at/below parity at 32k (~7.0 vs 7.38 µs) and ~2× faster at 128k (~10.0 vs 20.6 µs)</li>
+                <li>Constrained decoding per token: xgrammar's 1.17/1.54 µs stays far below parsanol's ~6.0–6.2/~7.9 µs (the 2026-12-27 clean-host estimate) — against llguidance parsanol is at/below parity at 32k (~6.0–6.2 vs 7.38 µs) and ~2.6× faster at 128k (~7.9 vs 20.6 µs)</li>
               </ul>
             </div>
             <div class="card">
               <div class="font-semibold mb-2 text-green-700 dark:text-green-400">parsanol wins</div>
               <ul class="text-sm text-gray-600 dark:text-gray-300 list-disc list-inside space-y-1">
-                <li>Raw throughput: 1.6× ahead of tree-sitter's C automaton in the 2026-12-14 head-to-head (0.020 vs 0.032 µs/byte) — closed from 37× behind at the 1.5.1 baseline, every round with byte-identical trees; on the same run, 91× over ANTLR's python target and 178× over Lark LALR</li>
+                <li>Raw throughput: 1.6× ahead of tree-sitter's C automaton in the 2026-12-14 head-to-head (0.020 vs 0.032 µs/byte) — closed from 37× behind at the 1.5.1 baseline, every round with byte-identical trees; on the same corpus, 93× over ANTLR's python target and 176× over Lark LALR, and since 1.8.24 the interpreter tier sits 1.15× behind the VM (0.023 µs/byte)</li>
                 <li>Recovery: suffix coverage 97.3% vs 95.6% (ANTLR 54.2%, Lark raises), <strong>structure recall 97.5% vs 97.2%</strong> (the 5.7pp loss closed via the opt-in <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">shape_spans</code> side channel — v2 wire untouched), diagnostics 3.6× closer than tree-sitter (±14.2 KB vs ±51.2 KB) and at-or-inside ANTLR on every paired case</li>
                 <li>Incremental identity: zero tree divergence across every receipted run — the tree is what a fresh parse would have produced, per step</li>
-                <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — at ~7.0 µs/token at 32k (at/below parity with llguidance) and ~10.0 µs at 128k (~2× faster than llguidance) — xgrammar's ~1.2 µs stays the 32k floor (the 1.8.12 definitive-failure retention round)</li>
+                <li>Grammar-valid LLM masks at 100% validity with cryptographically pinned provenance, free backtracking, and the expressiveness (recursive, capture-aware grammars) the FSM compilers cannot state — at ~6.0–6.2 µs/token at 32k (at/below parity with llguidance) and ~7.9 µs at 128k (~2.6× faster than llguidance) — xgrammar's ~1.2 µs stays the 32k floor (the 2026-12-27 mask-engine fixed-cost diet, engine 1.8.25; rs#1079's ≤2 µs acceptance is still open)</li>
                 <li>Load: 4.1 ms CPU vs tree-sitter's 6.2 ms verification-free <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">require</code> — below it while still verifying the checksum (load-lane cut, 2026-12-16)</li>
                 <li>Everything in the matrix's top rows — the artifact contract no competitor has</li>
               </ul>
