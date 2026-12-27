@@ -34,7 +34,7 @@ const posts = manifest
     format: 'md',
     ...(entry.summary ? { description: entry.summary } : {}),
     ...(entry.tags?.length ? { subjects: entry.tags.map((name) => ({ name })) } : {}),
-    canonical: `${base}/news/${entry.id}`,
+    canonical: `${base}/news/${entry.id}/`,
     body: blocksToMarkdown(entry.content),
   }))
   .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))

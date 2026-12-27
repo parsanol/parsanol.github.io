@@ -28,7 +28,7 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/prismjs": "^1.26.6",
-    "newsmlg2": "^0.3.0",
+    "newsmlg2": "^0.3.1",
     "pagefind": "^1.5.2",
     "satori": "^0.63.2",
     "typescript": "^5.6.3",
