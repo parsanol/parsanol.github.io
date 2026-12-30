@@ -1,7 +1,7 @@
 ---
 id: ruby-1.3.52-cdylib-platform-gems
 date: 2026-09-23T10:00:00Z
-title: "1.3.52: A Vendored C Library in Every Platform Gem"
+title: "A vendored C library in every platform gem"
 summary: Each prebuilt platform gem now carries its own pure-portable cdylib next to the extension — the ffi tier works everywhere from MRI fallback to TruffleRuby — while the source gem stays binary-free.
 tags: [release, ruby, packaging]
 featured: true

@@ -47,7 +47,7 @@
         "items": [
           "Ruby 1.8.20.0 -> 1.8.20.7 (ruby#680): Ractor-safe FFI runtime state (#699), PARG preprocess (#691) and batch decoder (#700) state.",
           "npm parsanol 1.8.200 (ts#170); the wasm tier ships in parsanol/browser.",
-          "PyPI 1.8.19.0 -> 1.8.19.1 (py#147/#149/#150): the semalume-matching 14-wheel matrix \u2014 manylinux2014 x6, musllinux_1_2 x4, macosx_11_0_universal2, win32/amd64/arm64. The 1.8.20.0 publish is pending a trusted-publisher renewal.",
+          "PyPI 1.8.19.0 -> 1.8.19.1 (py#147/#149/#150): the semalume-matching 14-wheel matrix — manylinux2014 x6, musllinux_1_2 x4, macosx_11_0_universal2, win32/amd64/arm64. The 1.8.20.0 publish is pending a trusted-publisher renewal.",
           "Known issue: the 1.8.20.5-.7 Ruby 4.1 platform binaries were built against 4.1.0-preview1 and do not load on 4.1.0-preview2 (parsanol-ruby#701); the 4.1 binary is withheld until a preview2-capable dock image exists."
         ]
       },
@@ -108,7 +108,7 @@
       {
         "type": "list",
         "items": [
-          "**Typed state slots, scoped frames, and conditional switch** (#644): the PARG state-machine DSL lands in the engine - typed slot declarations with defaults, `state { \u2026 }` scopes, `slot.key` map access, conditional switch arms, the `StateMapSet`/`StateMapMatch`/`StateMapEq`/`StateSwitchCond`/`StateSeed` atoms and `CaptureValue::Map`. State grammars route to the packrat walker; the VM declines them.",
+          "**Typed state slots, scoped frames, and conditional switch** (#644): the PARG state-machine DSL lands in the engine - typed slot declarations with defaults, `state { … }` scopes, `slot.key` map access, conditional switch arms, the `StateMapSet`/`StateMapMatch`/`StateMapEq`/`StateSwitchCond`/`StateSeed` atoms and `CaptureValue::Map`. State grammars route to the packrat walker; the VM declines them.",
           "**Lint parity** (#639): order-dependent branch pairs are grouped per rule and reason, and word-boundary guarded keyword pairs are suppressed; the conformance corpus was re-baked.",
           "**Ruby runtime revision 1.8.17.1** carries the metadata sidecar, lazy repetition, and capture ergonomics (duplicate-capture diagnostics with line/column, zero-width capture rules, capture paths)."
         ]
@@ -124,7 +124,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The site rides 1.8.18.0: all 46 playground artifacts re-baked at 1.8.18.0 and 46/46 embedded-test replays green through wasm 1.8.180 (225 tests). The new duplicate-capture rule (X7) required two source updates - `words.parg` drops the redundant `as word`, and `simple-xml.parg` names its rule `tag` with the class inlined, keeping the `{tag: \u2026}` tree shape. No performance pages changed - the receipts are unchanged."
+        "text": "The site rides 1.8.18.0: all 46 playground artifacts re-baked at 1.8.18.0 and 46/46 embedded-test replays green through wasm 1.8.180 (225 tests). The new duplicate-capture rule (X7) required two source updates - `words.parg` drops the redundant `as word`, and `simple-xml.parg` names its rule `tag` with the class inlined, keeping the `{tag: …}` tree shape. No performance pages changed - the receipts are unchanged."
       }
     ]
   },
@@ -171,7 +171,7 @@
   {
     "id": "train-1-8-12-mask-32k",
     "date": "2026-12-18T10:00:00Z",
-    "title": "The 1.8.12 receipt: definitive-failure retention brings the mask to parity \u2014 ~7.0 us at 32k, ~2x faster than llguidance at 128k",
+    "title": "The 1.8.12 receipt: definitive-failure retention brings the mask to parity — ~7.0 us at 32k, ~2x faster than llguidance at 128k",
     "summary": "The 1.8.12 train profiles the post-completion-certificate residual and cuts it: retained definitive-failure entries remove ~35% of the spine's misses, an atom-indexed probe table replaces the per-dispatch regex lookup, and the mask lands at ~7.0 us/token at 32k (at/below llguidance's 7.38) and ~10.0 us at 128k (~2x faster than llguidance's 20.58).",
     "tags": [
       "release",
@@ -202,7 +202,7 @@
   {
     "id": "train-1-8-11-mask-gap",
     "date": "2026-12-17T18:00:00Z",
-    "title": "The 1.8.11 receipt: the completion-certificate mask closes the gap \u2014 8.5 us at 32k, faster than llguidance at 128k",
+    "title": "The 1.8.11 receipt: the completion-certificate mask closes the gap — 8.5 us at 32k, faster than llguidance at 128k",
     "summary": "The 1.8.11 train removes the probe parse from the mask trajectory: completion certificates turn 220 probes into 0, taking the mask to 8.50 us/token at 32k (~1.15x behind llguidance, was ~3.3x) and 11.46 us at 128k (~1.8x faster than llguidance's 20.88 us). The wire stays byte-identical.",
     "tags": [
       "release",
@@ -396,7 +396,7 @@
   {
     "id": "train-1-8-6-reversal",
     "date": "2026-12-14T10:00:00Z",
-    "title": "The 1.8.6 receipt: the reversal is published \u2014 1.6x ahead of tree-sitter, the boundary tail collapsed",
+    "title": "The 1.8.6 receipt: the reversal is published — 1.6x ahead of tree-sitter, the boundary tail collapsed",
     "summary": "The new head-to-head receipt reads the JSON corpus with parsanol 1.6x faster than tree-sitter's C automaton (0.020 vs 0.032 us/byte) - closed from 37x behind at the 1.5.1 baseline - while the incremental boundary tail's repair walks drop 735-935 us to 29-34 us and the load-leg RSS hits parity with ANTLR. The site rides 1.8.6.",
     "tags": [
       "performance",
@@ -445,6 +445,107 @@
     ]
   },
   {
+    "id": "train-1-8-5",
+    "date": "2026-12-13T09:00:00Z",
+    "title": "The 1.8.5 train: the normative text export is on every tier",
+    "summary": "The RFC 8785 ABNF/EBNF export that started crate-level now runs on the Ruby tier (Parsanol::PARG.export_text, through the Magnus extension) and the wasm tier (exportText) - byte-identical output per artifact, the RFC 8785 canonical doors public on the Ruby module, and the whole fleet back on one engine.",
+    "tags": [
+      "release",
+      "parg",
+      "export",
+      "abnf",
+      "ebnf",
+      "canonical-json"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Engine 1.8.5 finishes what 1.8.0 started (#902): the normative grammar text of a sealed artifact - **RFC 5234/7405 ABNF or W3C XML-notation EBNF** - now renders on every tier. The fleet is whole again at one engine: crates.io and parsanol-lsp 1.8.5, RubyGems 1.8.5.0, npm `@parsanol/wasm`/`parsanol` 1.8.50, PyPI 1.8.5.0."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What the text export is for"
+      },
+      {
+        "type": "paragraph",
+        "text": "The export is the inverse of the import path: PARG's importer brings ABNF or EBNF text in, and this renders a verified artifact back out as the grammar a standards reader expects. That round trip is the point — a grammar language that claims to replace ABNF for specification has to be able to hand the specification back. An artifact you can diff against the text it was compiled from is an artifact a reviewer can audit."
+      },
+      {
+        "type": "paragraph",
+        "text": "The render is a pure function of the verified envelope: the same artifact bytes produce byte-identical text, and a header pins the artifact's checksum, the grammar name, its version and the declared entries. Doc comments travel as comment lines, the skip declaration sits in the rule list, and atomic annotations carry. That determinism is what makes the diff meaningful: two artifacts that differ only in a rule's body cannot pass as the same text, and the same artifact cannot render two ways on two runs."
+      },
+      {
+        "type": "paragraph",
+        "text": "Two dialects are supported — RFC 5234/7405 ABNF and W3C XML-notation EBNF. Constructs that a context-free text cannot state are rejected by name rather than silently dropped: of the 49 conformance grammars, 37 export in both dialects, and each of the 12 rejections names its construct."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it took to get every tier there"
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.0 shipped `PargArtifact::export_text` and `export_text_envelope` on the Rust crate, and crossed `apply_bindings` through the C ABI in the same release. That door was crate-level only at first — the Ruby CLI and the wasm lanes carried the decoder targets alone. 1.8.5 closed the gap: `Parsanol::PARG.export_text(envelope_json, format:)` on the Ruby tier through the Magnus extension, natively, and a module-level `exportText` on the wasm package."
+      },
+      {
+        "type": "paragraph",
+        "text": "The Ruby side needed the canonical gate first. 1.8.1 added a crate-level RFC 8785 (JCS) canonical form — a one-traversal canonical writer with the sha256 fed straight off it — and 1.8.4 moved the gate inside the Magnus extension, so canonical JSON and its sha256 are computed natively there with no round trip through the interpreted key-sort path. Those were internal doors. 1.8.5 made them public: `canonical_available?`, `canonical_json(value)` and `canonical_sha256(value)` now answer on the Ruby module, so a caller can run the same gate the loader runs."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The doors"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Ruby**: `Parsanol::PARG.export_text(envelope_json, format: \"abnf\" | \"ebnf\")` - through the Magnus extension, natively",
+          "**wasm**: module-level `exportText(envelope_json, format)` on `@parsanol/wasm` 1.8.50",
+          "**Rust**: `PargArtifact::export_text(TextFormat)` / `export_text_envelope` (as shipped in 1.8.0)",
+          "**The CLI**: unchanged - `parg export` lowers to the decoders (xgrammar, llguidance); the text render is a library door"
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The RFC 8785 doors are public on Ruby"
+      },
+      {
+        "type": "paragraph",
+        "text": "`Parsanol::PARG.canonical_available?`, `.canonical_json(value)` (the JCS canonical form), and `.canonical_sha256(value)` now answer on the Ruby module, running natively - the canonical gate 1.8.4 installed internally becomes a public surface."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The fleet is whole again"
+      },
+      {
+        "type": "paragraph",
+        "text": "1.8.4 had already made the fleet whole — crates.io and the language server, RubyGems, npm and PyPI all publishing the same engine, the first time every registry did — and 1.8.5 kept it there while the text export spread to the remaining tiers. That is the quieter achievement: the artifact contract held while the doors multiplied, re-verified at every release by re-baking all 46 playground artifacts and replaying every grammar's embedded tests through the shipped wasm in Node. A runtime that lags is a runtime whose users cannot use the feature at all, which is why each train's release note lists all four registries rather than only the one that changed."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "How it was verified"
+      },
+      {
+        "type": "paragraph",
+        "text": "Verified before publication: the Ruby and wasm doors emit the same normative text for the same artifact (deterministic, checksum-pinned header - `; normative ABNF export of a sealed PARG artifact.`, grammar, version, entry), packed and JSON artifacts render identically, and all 46 playground artifacts re-baked at 1.8.5.0 replay their embedded tests green through wasm 1.8.50 in Node with **zero semantic drift**. The API reference documents the every-tier surface; the language tour and playbook now tell the full round trip - PN 3 imports ABNF/EBNF in, every tier renders a verified artifact back out."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "What it means for users"
+      },
+      {
+        "type": "paragraph",
+        "text": "If you author a grammar in PARG and need to hand a reviewer the grammar as text, the export gives you the normative form of the exact artifact you are shipping — checksum included — on Ruby, wasm and Rust alike. If you maintain a tool that already speaks ABNF or EBNF, you can now start from a verified artifact instead of a second source that may have drifted. And if you run the canonical gate yourself, the same RFC 8785 canonical JSON and sha256 the loader verifies is one call away."
+      }
+    ]
+  },
+  {
     "id": "train-1-8-4",
     "date": "2026-12-12T21:00:00Z",
     "title": "The 1.8.4 train: the RFC 8785 gate runs native in every engine, and the fleet is whole again",
@@ -469,7 +570,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The RFC 8785 (JCS) canonical gate and reverse writer \u2014 the crate-level canonical form from 1.8.1 \u2014 now run through the Ruby engine's Magnus extension: RFC 8785 canonical JSON and its sha256 computed natively, no round-trip through the interpreted key-sort path. These are internal doors (`_parg_canonical_json` / `_parg_canonical_sha256` on the native module); the gem's public API is unchanged, and the artifact contract needed no adjustment \u2014 the site's 46 artifacts load and replay identically on the new engine."
+        "text": "The RFC 8785 (JCS) canonical gate and reverse writer — the crate-level canonical form from 1.8.1 — now run through the Ruby engine's Magnus extension: RFC 8785 canonical JSON and its sha256 computed natively, no round-trip through the interpreted key-sort path. These are internal doors (`_parg_canonical_json` / `_parg_canonical_sha256` on the native module); the gem's public API is unchanged, and the artifact contract needed no adjustment — the site's 46 artifacts load and replay identically on the new engine."
       },
       {
         "type": "heading",
@@ -478,7 +579,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The token-width fast path's deep surgery produced a divergent tree when consecutive boundary deletions chained \u2014 the exact zero-divergence guarantee the incremental suite exists for. Fixed and pinned; identity holds."
+        "text": "The token-width fast path's deep surgery produced a divergent tree when consecutive boundary deletions chained — the exact zero-divergence guarantee the incremental suite exists for. Fixed and pinned; identity holds."
       },
       {
         "type": "paragraph",
@@ -530,7 +631,7 @@
       },
       {
         "type": "paragraph",
-        "text": "A crate-level RFC 8785 (JCS) canonical form: a one-traversal canonical writer with the sha256 fed straight off it, handling JSON's number range per \u00a73.2.2.3 - and a real bug fix in binding application (`is_leaf` misjudged hash-valued captures). The gem's canonicalization is unchanged; loaders verified compatible across the corpus."
+        "text": "A crate-level RFC 8785 (JCS) canonical form: a one-traversal canonical writer with the sha256 fed straight off it, handling JSON's number range per §3.2.2.3 - and a real bug fix in binding application (`is_leaf` misjudged hash-valued captures). The gem's canonicalization is unchanged; loaders verified compatible across the corpus."
       },
       {
         "type": "heading",
