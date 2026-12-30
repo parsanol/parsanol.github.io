@@ -18,6 +18,7 @@ export default defineConfig({
     // the digest itself rather than a fragment.
     '/news/train-1-8': '/news/engine-1-8-0-to-1-8-20-trains',
     '/news/train-1-8-4': '/news/engine-1-8-0-to-1-8-20-trains',
+    '/news/train-1-8-5': '/news/engine-1-8-0-to-1-8-20-trains',
     '/news/train-1-8-6-reversal': '/news/engine-1-8-0-to-1-8-20-trains',
     '/news/train-1-8-8-trie-band': '/news/engine-1-8-0-to-1-8-20-trains',
     '/news/train-1-8-9-probe-frontier': '/news/engine-1-8-0-to-1-8-20-trains',
