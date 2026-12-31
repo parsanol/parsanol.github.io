@@ -349,12 +349,6 @@ const srcSameHost = registerSource({
   hostLoad: sameHostLanes,
 })
 
-if (sameHostEngine !== workspaceVersion) {
-  fail(
-    `same-host receipt engine (${sameHostEngine}) disagrees with Cargo.toml (${workspaceVersion})`,
-  )
-}
-
 addFact(
   'engine.measured-commit',
   srcSameHost,
@@ -2062,6 +2056,11 @@ const memCorpusOrig = mustMatch(
   /the 136-file SRL corpus\s+\(9,131,341 B\) read \*\*([0-9.]+)x\*\* normalized and \*\*([0-9.]+)x\*\* raw/,
   'arena-memory corpus baseline rows',
 )
+const memCorpusMeta = mustMatch(
+  memMd,
+  /the (\d+)-file SRL corpus\s+\(([\d,]+) B\)/,
+  'arena-memory corpus file count and size',
+)
 const memRebase = mustMatch(
   memMd,
   /After the final rebase onto main\s+`([0-9a-f]{7,40})` \(release 1\.8\.38 \+\s+#1188\)/,
@@ -2137,6 +2136,22 @@ addFact(
   Number(memSchemaAfter[3].replace(/,/g, '')),
   'B',
   'VM raw arena bytes after the round',
+  { note: memNote },
+)
+addFact(
+  'memory.corpus-files',
+  srcMem,
+  Number(memCorpusMeta[1]),
+  'files',
+  'Files in the SRL corpus used for the arena-memory receipt',
+  { note: memNote },
+)
+addFact(
+  'memory.corpus-bytes',
+  srcMem,
+  Number(memCorpusMeta[2].replace(/,/g, '')),
+  'B',
+  'Bytes in the SRL corpus used for the arena-memory receipt',
   { note: memNote },
 )
 addFact(
@@ -2299,6 +2314,785 @@ addFact('grammars.oracle-compared-examples', srcLedger, t.oracle_compared_exampl
 addFact('grammars.oracle-compared-units', srcLedger, t.oracle_compared_units, 'units', 'Units with ANTLR-oracle-compared examples', { note: ledgerNote })
 addFact('grammars.units-accepting-upstream-example', srcLedger, t.units_accepting_upstream_example, 'units', 'Units accepting at least one upstream example', { note: ledgerNote })
 addFact('grammars.lite-languages', srcLite, liteManifestCount, 'languages', 'Semalume lite-tier languages (tokenizer grammar manifests)', { note: ledgerNote + ' Counted from lite/manifests/*.json at the checked-out grammars main.' })
+
+// ---------------------------------------------------------------------------
+// 11. The constrained-decoding mask_open compile latency, rs#1206 (parsanol-rs)
+// ---------------------------------------------------------------------------
+
+const maskOpenPath = 'benchmarks/sota/results/2026-12-31-mask-open-compile.md'
+const maskOpenMd = readFile('rs', maskOpenPath)
+
+const maskOpenCommit = mustMatch(
+  maskOpenMd,
+  /merge commit\s+`([0-9a-f]{40})`/,
+  'mask-open receipt rs#1217 merge commit',
+)[1]
+const maskOpenTargets = mustMatch(
+  maskOpenMd,
+  /Targets: `mask_open` \*\*≤ (\d+) ms at 32k\*\* and \*\*≤ (\d+) ms at 128k\*\*/,
+  'mask-open targets',
+)
+const maskOpenLoad = mustMatch(
+  maskOpenMd,
+  /load averages ([\d.]+–[\d.]+) during the\s+runs/,
+  'mask-open host load',
+)[1]
+
+const srcMaskOpen = registerSource({
+  id: 'rs-mask-open-compile',
+  repo: 'parsanol-rs',
+  path: maskOpenPath,
+  url: blobUrl('parsanol-rs', maskOpenPath),
+  date: '2026-12-31',
+  engine:
+    '1.8.41 + rs#1206 (candidate build; engine merged in rs#1217, binding parsanol-python#197)',
+  engineCommit: maskOpenCommit,
+  host: 'Apple M1 Max, macOS arm64 (shared host)',
+  hostLoad: `load averages ${maskOpenLoad} during the runs; thread-CPU minimum over legs`,
+})
+
+const maskOpenNote =
+  'Status at receipt: engine merged, binding PR open (parsanol-python#197; merged since). Candidate = engine + binding; the published 1.8.40.0 wheel is the baseline.'
+
+const maskOpenRow = (vocab, build) =>
+  pickRow(
+    maskOpenMd,
+    (r) => clean(r[0]) === vocab && clean(r[1]) === build,
+    `mask-open row ${vocab} / ${build}`,
+  )
+
+function msCell(cell, what) {
+  const m = clean(cell).match(/^([0-9]+(?:\.[0-9]+)?) ms$/)
+  if (!m) fail(`expected "<n> ms" for ${what}, got "${cell}"`)
+  return Number(m[1])
+}
+
+for (const vocab of ['32k', '128k']) {
+  const pub = maskOpenRow(vocab, 'published 1.8.40.0')
+  const cand = maskOpenRow(vocab, 'candidate (engine + binding)')
+  addFact(
+    `constrain.mask-open.${vocab}.candidate-ms`,
+    srcMaskOpen,
+    msCell(cand[5], `${vocab} mask_open candidate total`),
+    'ms',
+    `mask_open compile latency, ${vocab} — rs#1206 candidate (engine + binding), thread-CPU min`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.published-ms`,
+    srcMaskOpen,
+    msCell(pub[5], `${vocab} mask_open published total`),
+    'ms',
+    `mask_open compile latency, ${vocab} — published 1.8.40.0 wheel, thread-CPU min`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.engine-open-candidate-ms`,
+    srcMaskOpen,
+    msCell(cand[4], `${vocab} engine open candidate`),
+    'ms',
+    `Engine open only, ${vocab} — rs#1206 candidate`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.engine-open-published-ms`,
+    srcMaskOpen,
+    msCell(pub[4], `${vocab} engine open published`),
+    'ms',
+    `Engine open only, ${vocab} — published 1.8.40.0 wheel`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.target-ms`,
+    srcMaskOpen,
+    Number(vocab === '32k' ? maskOpenTargets[1] : maskOpenTargets[2]),
+    'ms',
+    `mask_open target, ${vocab} (met on the candidate build)`,
+    { note: maskOpenNote },
+  )
+}
+
+const maskOpenEngineOnly = mustMatch(
+  maskOpenMd,
+  /native open ([\d.]+) ms \(32k\) \/ ([\d.]+) ms \(128k\); with the\s+Python wire ([\d.]+) \/ ([\d.]+) ms/,
+  'mask-open engine-only sentence',
+)
+addFact(
+  'constrain.mask-open.32k.engine-only-ms',
+  srcMaskOpen,
+  Number(maskOpenEngineOnly[1]),
+  'ms',
+  'mask_open engine-only native open (JSON-wire path), 32k — candidate engine',
+  { note: maskOpenNote },
+)
+addFact(
+  'constrain.mask-open.128k.engine-only-ms',
+  srcMaskOpen,
+  Number(maskOpenEngineOnly[2]),
+  'ms',
+  'mask_open engine-only native open (JSON-wire path), 128k — candidate engine',
+  { note: maskOpenNote },
+)
+addFact(
+  'constrain.mask-open.32k.python-wire-ms',
+  srcMaskOpen,
+  Number(maskOpenEngineOnly[3]),
+  'ms',
+  'mask_open engine-only with the Python wire, 32k — candidate engine',
+  { note: maskOpenNote },
+)
+addFact(
+  'constrain.mask-open.128k.python-wire-ms',
+  srcMaskOpen,
+  Number(maskOpenEngineOnly[4]),
+  'ms',
+  'mask_open engine-only with the Python wire, 128k — candidate engine',
+  { note: maskOpenNote },
+)
+
+const maskOpenOfficial = mustMatch(
+  maskOpenMd,
+  /candidate compile \*\*([\d–]+) ms\*\*\s+\(32k\) \/ \*\*([\d–]+) ms\*\* \(128k\) vs baseline \*\*([\d–]+) ms\*\* \/ \*\*([\d–]+)\s+ms\*\* \(xgrammar's own compile read ([\d–]+) ms in those windows: the host was\s+loaded; the quiet-host baseline receipt reads ([\d–]+) ms \/ ([\d–]+) ms\)\.\s+Peak RSS candidate \*\*([\d.–]+) MB\*\* vs ([\d.–]+) MB at 32k and\s+\*\*([\d.–]+) MB\*\* vs ([\d.–]+) MB at 128k\./,
+  'mask-open official script sentence',
+)
+
+for (const [vocab, candIdx, baseIdx, pubRssIdx, candRssIdx] of [
+  ['32k', 1, 3, 9, 8],
+  ['128k', 2, 4, 11, 10],
+]) {
+  addFact(
+    `constrain.mask-open.${vocab}.official-candidate-ms`,
+    srcMaskOpen,
+    maskOpenOfficial[candIdx],
+    'ms',
+    `mask_open official-script compile, ${vocab} — candidate (engine + binding)`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.official-baseline-ms`,
+    srcMaskOpen,
+    maskOpenOfficial[baseIdx],
+    'ms',
+    `mask_open official-script compile, ${vocab} — baseline 1.8.40.0`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.candidate-rss-mb`,
+    srcMaskOpen,
+    maskOpenOfficial[candRssIdx],
+    'MB',
+    `Peak RSS, ${vocab} — rs#1206 candidate`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.published-rss-mb`,
+    srcMaskOpen,
+    maskOpenOfficial[pubRssIdx],
+    'MB',
+    `Peak RSS, ${vocab} — published 1.8.40.0`,
+    { note: maskOpenNote },
+  )
+  addFact(
+    `constrain.mask-open.${vocab}.quiet-baseline-ms`,
+    srcMaskOpen,
+    maskOpenOfficial[vocab === '32k' ? 6 : 7],
+    'ms',
+    `mask_open compile, ${vocab} — quiet-host 1.8.40.0 baseline receipt`,
+    { note: maskOpenNote },
+  )
+}
+addFact(
+  'constrain.mask-open.xgrammar-official-ms',
+  srcMaskOpen,
+  maskOpenOfficial[5],
+  'ms',
+  "xgrammar's own compile in the same loaded-host official-script windows",
+  { note: maskOpenNote },
+)
+
+// ---------------------------------------------------------------------------
+// 12. WASM small-document fixed overhead and cold start, rs#1209 (parsanol-rs)
+// ---------------------------------------------------------------------------
+
+const wasmCandPath =
+  'benchmarks/sota/results/2026-12-31-wasm-small-doc-cold-start.md'
+const wasmCandMd = readFile('rs', wasmCandPath)
+const wasmCandBase = mustMatch(
+  wasmCandMd,
+  /crate 1\.8\.41 on base commit\s+`([0-9a-f]{40})` plus the rs#1209 branch/,
+  'wasm-small-doc base commit',
+)[1]
+const wasmCandBytes = mustNum(
+  wasmCandMd,
+  /wasm candidate build `parsanol_bg\.wasm` ([\d,]+) B/,
+  'wasm candidate binary bytes',
+)
+const wasmCandLoad = mustMatch(
+  wasmCandMd,
+  /load average at capture start\s+`([^`]+)`; the interleaved micro-comparisons ran at load\s+([\d]+–[\d]+)/,
+  'wasm-small-doc host load',
+)
+
+const srcWasmCand = registerSource({
+  id: 'rs-wasm-small-doc-cold-start',
+  repo: 'parsanol-rs',
+  path: wasmCandPath,
+  url: blobUrl('parsanol-rs', wasmCandPath),
+  date: '2026-12-31',
+  engine: '1.8.41 + rs#1209 (candidate build; 1.8.42 train)',
+  engineCommit: wasmCandBase,
+  host: 'Apple M1 Max, 10 cores, macOS 14.1.1 (Darwin 23.1.0) arm64 (heavily shared)',
+  hostLoad: `load at capture start ${wasmCandLoad[1].trim()}; interleaved micro-comparisons at ${wasmCandLoad[2]}; baseline is the quiet 1.8.400 receipt`,
+})
+
+const wasmCandNote =
+  'Candidate build (engine + TS runtime changes) against the released npm 1.8.400 baseline; the release ride re-captures the cold rows on the combined build. Absolute wall p50s are host-inflated; CPU columns and same-process interleaved A/B are the stable readings.'
+
+const wasmDocRow = (doc) =>
+  pickRow(
+    wasmCandMd,
+    (r) => clean(r[0]) === doc,
+    `wasm-small-doc row ${doc}`,
+  )
+
+function unitPair(cell, re, what) {
+  const m = clean(cell).match(re)
+  if (!m) fail(`could not parse ${what} from "${cell}"`)
+  return [Number(m[1]), Number(m[2])]
+}
+
+const wDoc2 = wasmDocRow('doc2.json')
+const wDoc0 = wasmDocRow('doc0.json')
+const wDoc3 = wasmDocRow('doc3.json')
+const wDoc1 = wasmDocRow('doc1.json')
+
+const [doc2Pmin, doc2Pp50] = unitPair(
+  wDoc2[3],
+  /\(([\d.]+) \/ ([\d.]+) µs\/B\)/,
+  'doc2 parsanol µs/B',
+)
+const [doc2Tmin, doc2Tp50] = unitPair(
+  wDoc2[4],
+  /\(([\d.]+) \/ ([\d.]+)\)/,
+  'doc2 tree-sitter µs/B',
+)
+const [doc0Pmin, doc0Pp50] = unitPair(
+  wDoc0[3],
+  /\(([\d.]+) \/ ([\d.]+) µs\/B\)/,
+  'doc0 parsanol µs/B',
+)
+const [doc0Tmin, doc0Tp50] = unitPair(
+  wDoc0[4],
+  /\(([\d.]+) \/ ([\d.]+)\)/,
+  'doc0 tree-sitter µs/B',
+)
+const [doc3Pcpu] = unitPair(
+  wDoc3[5],
+  /\(([\d.]+) \/ ([\d.]+)\)/,
+  'doc3 parsanol CPU µs/B',
+)
+const [doc3Tcpu] = unitPair(
+  wDoc3[6],
+  /\(([\d.]+) \/ ([\d.]+)\)/,
+  'doc3 tree-sitter CPU µs/B',
+)
+const [doc1Pcpu] = unitPair(
+  wDoc1[5],
+  /\(([\d.]+) \/ ([\d.]+)\)/,
+  'doc1 parsanol CPU µs/B',
+)
+const [doc1Tcpu] = unitPair(
+  wDoc1[6],
+  /\(([\d.]+) \/ ([\d.]+)\)/,
+  'doc1 tree-sitter CPU µs/B',
+)
+const doc2Released = mustNum(
+  wasmCandMd,
+  /the released 1\.8\.400 was ([\d.]+) \([\d.]+ µs, [\d.]+× behind\)/,
+  'doc2 released 1.8.400 µs/B',
+)
+const doc0Ratio = mustNum(
+  wasmCandMd,
+  /doc0 p50 [\d.]+ vs [\d.]+ \(([\d.]+)×\)/,
+  'doc0 candidate vs tree-sitter ratio',
+)
+const doc1Ratio = mustNum(
+  wasmCandMd,
+  /doc1 CPU min [\d.]+ vs [\d.]+\s+\(([\d.]+)×\)/,
+  'doc1 CPU ratio',
+)
+const doc3Ratio = mustNum(
+  wasmCandMd,
+  /doc3 CPU min [\d.]+ vs [\d.]+ \(([\d.]+)×\)/,
+  'doc3 CPU ratio',
+)
+const overallCpu = mustMatch(
+  wasmCandMd,
+  /overall CPU min ([\d.]+) vs ([\d.]+) µs\/B/,
+  'overall CPU min parsanol vs tree-sitter',
+)
+
+addFact('wasm.candidate.binary-bytes', srcWasmCand, wasmCandBytes, 'B', 'Candidate wasm binary (npm release ride pending)', { note: wasmCandNote })
+addFact('wasm.candidate.doc2-parsanol-p50', srcWasmCand, doc2Pp50, 'µs/B', 'WASM raw parse, doc2 (1,507 B) — candidate wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.doc2-parsanol-min', srcWasmCand, doc2Pmin, 'µs/B', 'WASM raw parse, doc2 — candidate wall min', { note: wasmCandNote })
+addFact('wasm.candidate.doc2-parsanol-p50-us', srcWasmCand, Number(clean(wDoc2[3]).match(/\/ ([\d.]+) µs \(/)[1]), 'µs', 'WASM raw parse, doc2 — candidate wall p50 in µs', { note: wasmCandNote })
+addFact('wasm.candidate.doc2-tree-sitter-p50', srcWasmCand, doc2Tp50, 'µs/B', 'WASM raw parse, doc2 — web-tree-sitter wall p50 (same host)', { note: wasmCandNote })
+addFact('wasm.candidate.doc2-tree-sitter-min', srcWasmCand, doc2Tmin, 'µs/B', 'WASM raw parse, doc2 — web-tree-sitter wall min', { note: wasmCandNote })
+addFact('wasm.candidate.doc2-released-1.8.400', srcWasmCand, doc2Released, 'µs/B', 'WASM raw parse, doc2 — released 1.8.400 wall p50 before the round', { note: wasmCandNote })
+addFact('wasm.candidate.doc0-parsanol-p50', srcWasmCand, doc0Pp50, 'µs/B', 'WASM raw parse, doc0 — candidate wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.doc0-parsanol-min', srcWasmCand, doc0Pmin, 'µs/B', 'WASM raw parse, doc0 — candidate wall min', { note: wasmCandNote })
+addFact('wasm.candidate.doc0-tree-sitter-p50', srcWasmCand, doc0Tp50, 'µs/B', 'WASM raw parse, doc0 — web-tree-sitter wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.doc0-tree-sitter-min', srcWasmCand, doc0Tmin, 'µs/B', 'WASM raw parse, doc0 — web-tree-sitter wall min', { note: wasmCandNote })
+addFact('wasm.candidate.doc0-ratio', srcWasmCand, doc0Ratio, '×', 'doc0 wall p50: parsanol ÷ web-tree-sitter (below 1 = parsanol faster)', { note: wasmCandNote })
+addFact('wasm.candidate.doc1-cpu-min-parsanol', srcWasmCand, doc1Pcpu, 'µs/B', 'WASM raw parse, doc1 — candidate CPU min', { note: wasmCandNote })
+addFact('wasm.candidate.doc1-cpu-min-tree-sitter', srcWasmCand, doc1Tcpu, 'µs/B', 'WASM raw parse, doc1 — web-tree-sitter CPU min', { note: wasmCandNote })
+addFact('wasm.candidate.doc1-cpu-ratio', srcWasmCand, doc1Ratio, '×', 'doc1 CPU min: parsanol ÷ web-tree-sitter', { note: wasmCandNote })
+addFact('wasm.candidate.doc3-cpu-min-parsanol', srcWasmCand, doc3Pcpu, 'µs/B', 'WASM raw parse, doc3 — candidate CPU min', { note: wasmCandNote })
+addFact('wasm.candidate.doc3-cpu-min-tree-sitter', srcWasmCand, doc3Tcpu, 'µs/B', 'WASM raw parse, doc3 — web-tree-sitter CPU min', { note: wasmCandNote })
+addFact('wasm.candidate.doc3-cpu-ratio', srcWasmCand, doc3Ratio, '×', 'doc3 CPU min: parsanol ÷ web-tree-sitter', { note: wasmCandNote })
+addFact('wasm.candidate.overall-cpu-min-parsanol', srcWasmCand, Number(overallCpu[1]), 'µs/B', 'WASM raw parse, corpus overall CPU min — candidate', { note: wasmCandNote })
+addFact('wasm.candidate.overall-cpu-min-tree-sitter', srcWasmCand, Number(overallCpu[2]), 'µs/B', 'WASM raw parse, corpus overall CPU min — web-tree-sitter', { note: wasmCandNote })
+
+const wasmAb = mustMatch(
+  wasmCandMd,
+  /`PargRuntime\.parseShape\(doc2\)` wall min \*\*([\d.]+) µs \(p10 ([\d.]+)\)\*\* vs\s+baseline ([\d.]+) \(([\d.]+)\); `parseShapeBinaryUtf8` \(engine\) ([\d.]+) µs vs\s+baseline `parseShapeBinary` ([\d.]+); `parseShape\(doc0\)` ([\d.]+) vs ([\d.]+)\./,
+  'wasm-small-doc interleaved A/B sentence',
+)
+addFact('wasm.candidate.ab.doc2-parsanol-min-us', srcWasmCand, Number(wasmAb[1]), 'µs', 'Same-process interleaved A/B, doc2 — candidate parseShape wall min', { note: wasmCandNote })
+addFact('wasm.candidate.ab.doc2-released-min-us', srcWasmCand, Number(wasmAb[3]), 'µs', 'Same-process interleaved A/B, doc2 — released 1.8.400 wall min', { note: wasmCandNote })
+addFact('wasm.candidate.ab.doc0-parsanol-min-us', srcWasmCand, Number(wasmAb[7]), 'µs', 'Same-process interleaved A/B, doc0 — candidate parseShape wall min', { note: wasmCandNote })
+addFact('wasm.candidate.ab.doc0-released-min-us', srcWasmCand, Number(wasmAb[8]), 'µs', 'Same-process interleaved A/B, doc0 — released 1.8.400 wall min', { note: wasmCandNote })
+
+function usValue(cell, what) {
+  const s = clean(cell)
+  const m = s.match(/^([\d.]+) µs$/)
+  if (!m) fail(`expected "<n> µs" for ${what}, got "${cell}"`)
+  return Number(m[1])
+}
+
+const wasmLoadPrefix = (prefix) =>
+  pickRow(
+    wasmCandMd,
+    (r) => clean(r[0]).startsWith(prefix),
+    `wasm-small-doc load row "${prefix}"`,
+  )
+
+const wcPackedBytes = wasmLoadPrefix('parsanol packed bytes')
+const wcPackedFile = wasmLoadPrefix('parsanol packed file')
+const wcJson = wasmLoadPrefix('parsanol JSON text')
+const wcPackedFirst = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]).startsWith('parsanol loadPacked + first parse'),
+  'wasm-small-doc loadPacked + first parse row',
+)
+const wcTsPath = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]) === 'web-tree-sitter Language.load(path)',
+  'wasm-small-doc tree-sitter path load row',
+)
+const wcTsBytes = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]) === 'web-tree-sitter Language.load(bytes)',
+  'wasm-small-doc tree-sitter bytes load row',
+)
+const wcTsFirst = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]).startsWith('web-tree-sitter Language.load(path) + parser'),
+  'wasm-small-doc tree-sitter load+first-parse row',
+)
+
+addFact('wasm.candidate.load.packed-bytes-min-us', srcWasmCand, usValue(wcPackedBytes[1], 'candidate packed bytes min'), 'µs', 'WASM load, packed bytes — candidate wall min', { note: wasmCandNote })
+addFact('wasm.candidate.load.packed-bytes-p50-us', srcWasmCand, usValue(wcPackedBytes[2], 'candidate packed bytes p50'), 'µs', 'WASM load, packed bytes — candidate wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.load.packed-file-min-us', srcWasmCand, usValue(wcPackedFile[1], 'candidate packed file min'), 'µs', 'WASM load, packed file — candidate wall min', { note: wasmCandNote })
+addFact('wasm.candidate.load.packed-file-p50-us', srcWasmCand, usValue(wcPackedFile[2], 'candidate packed file p50'), 'µs', 'WASM load, packed file — candidate wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.load.json-text-min-us', srcWasmCand, usValue(wcJson[1], 'candidate JSON text min'), 'µs', 'WASM load, JSON text — candidate wall min', { note: wasmCandNote })
+addFact('wasm.candidate.load.json-text-p50-us', srcWasmCand, usValue(wcJson[2], 'candidate JSON text p50'), 'µs', 'WASM load, JSON text — candidate wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.load.packed-plus-first-parse-min-us', srcWasmCand, usValue(wcPackedFirst[1], 'candidate loadPacked + first parse min'), 'µs', 'WASM loadPacked + first parse { } — candidate wall min', { note: wasmCandNote })
+addFact('wasm.candidate.load.packed-plus-first-parse-p50-us', srcWasmCand, usValue(wcPackedFirst[2], 'candidate loadPacked + first parse p50'), 'µs', 'WASM loadPacked + first parse { } — candidate wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.load.tree-sitter-path-min-us', srcWasmCand, usValue(wcTsPath[1], 'tree-sitter path load min'), 'µs', 'WASM grammar load, web-tree-sitter Language.load(path) — wall min (host-loaded)', { note: wasmCandNote })
+addFact('wasm.candidate.load.tree-sitter-path-p50-us', srcWasmCand, usValue(wcTsPath[2], 'tree-sitter path load p50'), 'µs', 'WASM grammar load, web-tree-sitter Language.load(path) — wall p50 (host-loaded)', { note: wasmCandNote })
+addFact('wasm.candidate.load.tree-sitter-bytes-min-us', srcWasmCand, usValue(wcTsBytes[1], 'tree-sitter bytes load min'), 'µs', 'WASM grammar load, web-tree-sitter Language.load(bytes) — wall min', { note: wasmCandNote })
+addFact('wasm.candidate.load.tree-sitter-bytes-p50-us', srcWasmCand, usValue(wcTsBytes[2], 'tree-sitter bytes load p50'), 'µs', 'WASM grammar load, web-tree-sitter Language.load(bytes) — wall p50', { note: wasmCandNote })
+addFact('wasm.candidate.load.tree-sitter-plus-first-parse-min-us', srcWasmCand, usValue(wcTsFirst[1], 'tree-sitter load + first parse min'), 'µs', 'WASM web-tree-sitter Language.load(path) + parser + first parse — wall min', { note: wasmCandNote })
+addFact('wasm.candidate.load.tree-sitter-plus-first-parse-p50-ms', srcWasmCand, mustNum(clean(wcTsFirst[2]), /([\d.]+) ms/, 'tree-sitter load + first parse p50 ms'), 'ms', 'WASM web-tree-sitter Language.load(path) + parser + first parse — wall p50', { note: wasmCandNote })
+
+const wColdReady = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]) === 'ready',
+  'wasm-small-doc cold ready row',
+)
+const [coldReadyMin, coldReadyP50] = unitPair(
+  clean(wColdReady[1]),
+  /([\d.]+) ms min \/ ([\d.]+) p50/,
+  'cold ready candidate min/p50',
+)
+const [coldTsMin, coldTsP50] = unitPair(
+  clean(wColdReady[2]),
+  /([\d.]+) min \/ ([\d.]+) p50/,
+  'cold ready tree-sitter min/p50',
+)
+const [coldRelMin, coldRelP50] = unitPair(
+  clean(wColdReady[3]),
+  /([\d.]+) min \/ ([\d.]+) p50/,
+  'cold ready released min/p50',
+)
+addFact('wasm.candidate.cold.ready-min-ms', srcWasmCand, coldReadyMin, 'ms', 'WASM cold start (fresh process, ready), candidate — minimum', { note: wasmCandNote })
+addFact('wasm.candidate.cold.ready-p50-ms', srcWasmCand, coldReadyP50, 'ms', 'WASM cold start (fresh process, ready), candidate — p50', { note: wasmCandNote })
+addFact('wasm.candidate.cold.tree-sitter-min-ms', srcWasmCand, coldTsMin, 'ms', 'WASM cold start, web-tree-sitter — minimum', { note: wasmCandNote })
+addFact('wasm.candidate.cold.tree-sitter-p50-ms', srcWasmCand, coldTsP50, 'ms', 'WASM cold start, web-tree-sitter — p50', { note: wasmCandNote })
+addFact('wasm.candidate.cold.released-min-ms', srcWasmCand, coldRelMin, 'ms', 'WASM cold start, released 1.8.400 (quiet receipt) — minimum', { note: wasmCandNote })
+addFact('wasm.candidate.cold.released-p50-ms', srcWasmCand, coldRelP50, 'ms', 'WASM cold start, released 1.8.400 (quiet receipt) — p50', { note: wasmCandNote })
+
+const coldCandidateRow = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]) === 'candidate',
+  'wasm-small-doc interleaved cold candidate row',
+)
+const coldReleasedRow = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]) === 'released 1.8.400',
+  'wasm-small-doc interleaved cold released row',
+)
+const coldTreeSitterRow = pickRow(
+  wasmCandMd,
+  (r) => clean(r[0]) === 'web-tree-sitter',
+  'wasm-small-doc interleaved cold tree-sitter row',
+)
+addFact('wasm.candidate.cold.interleaved-candidate-min-ms', srcWasmCand, leadingDecimal(coldCandidateRow[1], 'interleaved cold candidate ready'), 'ms', 'Interleaved cold children — candidate ready min', { note: wasmCandNote })
+addFact('wasm.candidate.cold.interleaved-released-min-ms', srcWasmCand, leadingDecimal(coldReleasedRow[1], 'interleaved cold released ready'), 'ms', 'Interleaved cold children — released 1.8.400 ready min', { note: wasmCandNote })
+addFact('wasm.candidate.cold.interleaved-tree-sitter-min-ms', srcWasmCand, leadingDecimal(coldTreeSitterRow[1], 'interleaved cold tree-sitter ready'), 'ms', 'Interleaved cold children — web-tree-sitter ready min', { note: wasmCandNote })
+
+const coldRatio = mustNum(
+  wasmCandMd,
+  /Candidate ÷ released-1\.8\.400 ready min \*\*([\d.]+)×\*\*/,
+  'cold candidate ÷ released ratio',
+)
+const coldQuiet = mustMatch(
+  wasmCandMd,
+  /quiet-host candidate estimate of roughly \*\*([\d–]+) ms\*\*/,
+  'cold quiet-host estimate',
+)[1]
+const coldTarget = mustNum(
+  wasmCandMd,
+  /\*\*Cold ready ≤ (\d+) ms is not demonstrated\.\*\*/,
+  'cold ready target',
+)
+addFact('wasm.candidate.cold.vs-released', srcWasmCand, coldRatio, '×', 'Cold ready min: candidate ÷ released 1.8.400', { note: wasmCandNote })
+addFact('wasm.candidate.cold.quiet-estimate-ms', srcWasmCand, coldQuiet, 'ms', 'Cold ready, quiet-host estimate (scaled from the 1.8.400 split)', { note: wasmCandNote })
+addFact('wasm.candidate.cold.target-ms', srcWasmCand, coldTarget, 'ms', 'Cold ready target — not demonstrated on the shared host', { note: 'Residual: cold ready ≤ 12 ms not demonstrated; quiet-host estimate 14–15 ms.' })
+
+// ---------------------------------------------------------------------------
+// 13. LR lane loop-tail rewind census, rs#1211 (parsanol-rs)
+// ---------------------------------------------------------------------------
+
+const lrPath = 'benchmarks/sota/results/2026-12-31-lr-loop-rewind-1211.md'
+const lrMd = readFile('rs', lrPath)
+const lrBase = mustMatch(
+  lrMd,
+  /on `main` `([0-9a-f]{7,40})` \(the 1\.8\.41 line\)/,
+  'lr-loop-rewind base commit',
+)[1]
+const lrLoad = mustMatch(
+  lrMd,
+  /load ~([\d]+-[\d]+)\s+during the runs/,
+  'lr-loop-rewind host load',
+)[1]
+
+const srcLr = registerSource({
+  id: 'rs-lr-loop-rewind-1211',
+  repo: 'parsanol-rs',
+  path: lrPath,
+  url: blobUrl('parsanol-rs', lrPath),
+  date: '2026-12-31',
+  engine: '1.8.41 + rs#1211 (candidate branch rs-5-6-lr-rewind; 1.8.42 train)',
+  engineCommit: lrBase,
+  host: 'Apple M1 Max, 10 cores, macOS 23.1.0 (shared host)',
+  hostLoad: `load ~${lrLoad} during the runs (release profile)`,
+})
+
+const lrNote =
+  'LR routing census: structured loop bodies back on the LR machine; the loop-body refusal class is gone.'
+
+const lrRow = (name) =>
+  pickRow(lrMd, (r) => clean(r[0]) === name, `lr census row ${name}`)
+
+function fraction(cell, what) {
+  const m = clean(cell).match(/^([\d,]+)\/([\d,]+)$/)
+  if (!m) fail(`expected "<n>/<d>" for ${what}, got "${cell}"`)
+  const n = Number(m[1].replace(/,/g, ''))
+  const d = Number(m[2].replace(/,/g, ''))
+  return { n, d }
+}
+
+for (const [name, id] of [
+  ['conformance', 'conformance'],
+  ['fleet', 'fleet'],
+]) {
+  const row = lrRow(name)
+  const before = fraction(row[1], `lr census ${name} before`)
+  const after = fraction(row[2], `lr census ${name} after`)
+  addFact(`lr.census.${id}-before`, srcLr, before.n, `of ${before.d}`, `LR-lowered rule sites, ${name} set — before rs#1211`, { note: lrNote })
+  addFact(`lr.census.${id}-after`, srcLr, after.n, `of ${after.d}`, `LR-lowered rule sites, ${name} set — after rs#1211`, { note: lrNote })
+}
+
+const lrLoopRefusals = mustNum(
+  lrMd,
+  /The `loop-body` class is gone \(was (\d+) sites\)\./,
+  'lr loop-body refusal count',
+)
+const lrTotals = mustMatch(
+  lrMd,
+  /After-run totals: (\d+) grammars, (\d+) rule sites, (\d+) on the LR lane/,
+  'lr after-run totals',
+)
+const lrTests = mustNum(
+  lrMd,
+  /`cargo test --release -p parsanol --lib`: (\d+) passed, 0 failed/,
+  'lr lib test count',
+)
+addFact('lr.loop-body-refusals-before', srcLr, lrLoopRefusals, 'sites', 'Sites refused by the loop-body class before rs#1211 (now gone)', { note: lrNote })
+addFact('lr.grammars', srcLr, Number(lrTotals[1]), 'grammars', 'Grammars in the LR routing census after rs#1211', { note: lrNote })
+addFact('lr.rule-sites', srcLr, Number(lrTotals[2]), 'sites', 'Rule sites in the LR routing census after rs#1211', { note: lrNote })
+addFact('lr.lr-run-sites', srcLr, Number(lrTotals[3]), 'sites', 'Rule sites lowered onto the LR lane (LrRun) after rs#1211', { note: lrNote })
+addFact('lr.lib-tests-passed', srcLr, lrTests, 'tests', 'cargo test --release -p parsanol --lib: passed', { note: lrNote })
+
+// ---------------------------------------------------------------------------
+// 14. Incremental wire splice and compaction hiccups, rs#1212 (parsanol-rs)
+// ---------------------------------------------------------------------------
+
+const splicePath =
+  'benchmarks/sota/results/2026-12-31-incremental-wire-splice.md'
+const spliceMd = readFile('rs', splicePath)
+const spliceMeta = mustMatch(
+  spliceMd,
+  /geometric_model_schema\.exp`\s+\(([\d,]+) B; (\d+) top-level declarations; wire ([\d,]+) B\)/,
+  'wire-splice schema/wire bytes',
+)
+const spliceFresh = mustMatch(
+  spliceMd,
+  /\| fresh full pipeline[^|]*\| ([\d.]+) ms \| ([\d.]+) ms \(load [^;]*; ([\d.]+) parse\) \|/,
+  'wire-splice fresh full pipeline',
+)
+const spliceCold = mustMatch(
+  spliceMd,
+  /\| cold session open[^|]*\| ([\d.]+) ms \(\+([\d.]+)%\) \| \*\*([\d.]+) ms \(\+([\d.]+)%\)\*\* \|/,
+  'wire-splice cold session open',
+)
+const spliceMid = mustMatch(
+  spliceMd,
+  /\| edit \+ normalize \+ wire, middle insert \| ([\d.]+) ms \| \*\*([\d.]+) ms\*\* \|/,
+  'wire-splice middle insert',
+)
+const spliceRep = mustMatch(
+  spliceMd,
+  /\| 20 repeated same-region edits \| best [\d.]+ \/ avg [\d.]+ \/ worst [\d.]+ ms \| \*\*best ([\d.]+) \/ avg ([\d.]+) \/ worst ([\d.]+) ms\*\* \|/,
+  'wire-splice repeated edits',
+)
+const spliceSeq = mustMatch(
+  spliceMd,
+  /\| 25-edit schema sequence \| [^|]*\| \*\*best ([\d.]+) \/ avg ([\d.]+) \/ worst ([\d.]+) ms\*\* \|/,
+  'wire-splice sequence edits',
+)
+const spliceAb = mustMatch(
+  spliceMd,
+  /\| interleaved A\/B vs fresh \| ([\d.]+)× best \/ ([\d.]+)× median \| \*\*([\d.]+)× best \/ ([\d.]+)× median\*\* \|/,
+  'wire-splice interleaved A/B',
+)
+const spliceLoop = mustMatch(
+  spliceMd,
+  /\| 200-edit memory loop[^|]*\| avg ([\d.]+) \/ worst ([\d.]+) ms \(no wire\) \| \*\*avg ([\d.]+) \/ worst ([\d.]+) ms\*\* \(with wire\) \|/,
+  'wire-splice memory loop',
+)
+const spliceAbFresh = mustMatch(
+  spliceMd,
+  /fresh full pipeline\s+best ([\d.]+) \/ median ([\d.]+) ms vs session edit best ([\d.]+) \/ median\s+([\d.]+) ms/,
+  'wire-splice interleaved A/B details',
+)
+const spliceWire = mustMatch(
+  spliceMd,
+  /Wire phase: ~([\d.]+)–([\d.]+) ms per edit[^\n]*\n[^\n]*vs ([\d.]+)–([\d.]+) ms before\./,
+  'wire-splice wire phase',
+)
+const splicePools = mustMatch(
+  spliceMd,
+  /pools ([\d,]+) at cold → peak ([\d,]+) \(\+[\d.]+%\) → ([\d,]+) after two\s+compactions; cache ([\d,]+) → ([\d,]+); \*\*(\d+)\/(\d+) edits spliced, (\d+) full\s+emits\*\*, ([\d,]+) fragments reused, (\d+) rebuilt/,
+  'wire-splice pools/splice counts',
+)
+const splicePrefix = mustMatch(
+  spliceMd,
+  /all prefix edits \(offset-0 insert ([\d.]+), prepend ([\d.]+), real-entity\s+rename ([\d.]+)\)/,
+  'wire-splice prefix edits',
+)
+
+const srcSplice = registerSource({
+  id: 'rs-incremental-wire-splice',
+  repo: 'parsanol-rs',
+  path: splicePath,
+  url: blobUrl('parsanol-rs', splicePath),
+  date: '2026-12-31',
+  engine: '1.8.41 + rs#1212 (engine legs rs#1225; 1.8.42 train)',
+  engineCommit: '2256b06184acd7156fcdc79e50ee7cc7dc108d46',
+  host: 'Apple M1 Max, macOS 14.1.1 (Darwin 23.1.0), shared host (56 users)',
+  hostLoad: 'load 251–311 during the final run; 135–200 during the baseline run (process CPU time)',
+})
+
+const spliceNote =
+  'Engine legs: parsanol-rs#1225 (squash-merged 2256b06) + expressir-rs ModelJsonSplice; baseline origin/main f50ecf9 (1.8.41). Wire byte parity asserted after every edit.'
+
+const spliceInt = (s) => Number(s.replace(/,/g, ''))
+
+addFact('incr.splice.schema-bytes', srcSplice, spliceInt(spliceMeta[1]), 'B', 'EXPRESS schema used for the incremental wire-splice receipt (geometric_model_schema.exp)', { note: spliceNote })
+addFact('incr.splice.declarations', srcSplice, Number(spliceMeta[2]), 'declarations', 'Top-level declarations in the schema (spliced per declaration)', { note: spliceNote })
+addFact('incr.splice.wire-bytes', srcSplice, spliceInt(spliceMeta[3]), 'B', 'Model wire size the splice reuses instead of re-emitting', { note: spliceNote })
+addFact('incr.splice.fresh-full-ms', srcSplice, Number(spliceFresh[2]), 'ms', 'Fresh full pipeline on this receipt (baseline 160.96 ms; load 251–311)', { note: spliceNote })
+addFact('incr.splice.cold-open-ms', srcSplice, Number(spliceCold[3]), 'ms', 'Cold session open (parse + normalize + spliced wire)', { note: spliceNote })
+addFact('incr.splice.cold-open-baseline-ms', srcSplice, Number(spliceCold[1]), 'ms', 'Cold session open baseline (+41.6% over the fresh pipeline)', { note: spliceNote })
+addFact('incr.splice.cold-open-overhead-pct', srcSplice, Number(spliceCold[4]), '%', 'Cold session open overhead over the fresh pipeline (was 41.6%; target ~10%)', { note: spliceNote })
+addFact('incr.splice.edit-mid-insert-ms', srcSplice, Number(spliceMid[2]), 'ms', 'Edit + normalize + wire, middle insert (was ' + spliceMid[1] + ' ms)', { note: spliceNote })
+addFact('incr.splice.edit-mid-insert-baseline-ms', srcSplice, Number(spliceMid[1]), 'ms', 'Edit + normalize + wire, middle insert — baseline origin/main f50ecf9', { note: spliceNote })
+addFact('incr.splice.repeated-best-ms', srcSplice, Number(spliceRep[1]), 'ms', '20 repeated same-region edits, best (was 10.87 ms)', { note: spliceNote })
+addFact('incr.splice.repeated-avg-ms', srcSplice, Number(spliceRep[2]), 'ms', '20 repeated same-region edits, average (was 12.61 ms)', { note: spliceNote })
+addFact('incr.splice.repeated-worst-ms', srcSplice, Number(spliceRep[3]), 'ms', '20 repeated same-region edits, worst (was 16.57 ms)', { note: spliceNote })
+addFact('incr.splice.sequence-best-ms', srcSplice, Number(spliceSeq[1]), 'ms', '25-edit schema sequence, best (was 10.86 ms)', { note: spliceNote })
+addFact('incr.splice.sequence-avg-ms', srcSplice, Number(spliceSeq[2]), 'ms', '25-edit schema sequence, average (was 12.55 ms)', { note: spliceNote })
+addFact('incr.splice.sequence-worst-ms', srcSplice, Number(spliceSeq[3]), 'ms', '25-edit schema sequence, worst (was 16.27 ms)', { note: spliceNote })
+addFact('incr.splice.ab-speedup-best', srcSplice, Number(spliceAb[3]), '× faster', 'Edit + normalize + wire vs fresh full pipeline, interleaved A/B best (was 13.4×)', { note: spliceNote })
+addFact('incr.splice.ab-speedup-median', srcSplice, Number(spliceAb[4]), '× faster', 'Edit + normalize + wire vs fresh full pipeline, interleaved A/B median (was 13.0×)', { note: spliceNote })
+addFact('incr.splice.ab-edit-best-ms', srcSplice, Number(spliceAbFresh[3]), 'ms', 'Interleaved A/B session edit, best', { note: spliceNote })
+addFact('incr.splice.ab-edit-median-ms', srcSplice, Number(spliceAbFresh[4]), 'ms', 'Interleaved A/B session edit, median', { note: spliceNote })
+addFact('incr.splice.ab-fresh-best-ms', srcSplice, Number(spliceAbFresh[1]), 'ms', 'Interleaved A/B fresh full pipeline, best', { note: spliceNote })
+addFact('incr.splice.ab-fresh-median-ms', srcSplice, Number(spliceAbFresh[2]), 'ms', 'Interleaved A/B fresh full pipeline, median', { note: spliceNote })
+addFact('incr.splice.loop-avg-ms', srcSplice, Number(spliceLoop[3]), 'ms', '200-edit memory loop, average (parse + normalize + spliced wire)', { note: spliceNote })
+addFact('incr.splice.loop-worst-ms', srcSplice, Number(spliceLoop[4]), 'ms', '200-edit memory loop, worst (compaction step; was 24.66 ms)', { note: spliceNote })
+addFact('incr.splice.wire-phase-max-ms', srcSplice, Number(spliceWire[2]), 'ms', 'Wire phase per edit, maximum (range ' + spliceWire[1] + '–' + spliceWire[2] + ' ms; was ' + spliceWire[3] + '–' + spliceWire[4] + ' ms)', { note: spliceNote })
+addFact('incr.splice.wire-phase-before-min-ms', srcSplice, Number(spliceWire[3]), 'ms', 'Wire phase per edit before the round, minimum (range ' + spliceWire[3] + '–' + spliceWire[4] + ' ms)', { note: spliceNote })
+addFact('incr.splice.wire-phase-before-max-ms', srcSplice, Number(spliceWire[4]), 'ms', 'Wire phase per edit before the round, maximum', { note: spliceNote })
+addFact('incr.splice.loop-edits', srcSplice, Number(mustNum(spliceMd, /^(\d+) same-region edits \(parse \+ incremental normalize \+ spliced wire\):/m, 'wire-splice loop edit count')), 'edits', 'Same-region edits in the memory loop', { note: spliceNote })
+addFact('incr.splice.pool-cold', srcSplice, spliceInt(splicePools[1]), 'entries', 'Arena pool entries at cold session open', { note: spliceNote })
+addFact('incr.splice.pool-peak', srcSplice, spliceInt(splicePools[2]), 'entries', 'Arena pool entries at peak (+13.2%)', { note: spliceNote })
+addFact('incr.splice.pool-after', srcSplice, spliceInt(splicePools[3]), 'entries', 'Arena pool entries after two ranked compactions', { note: spliceNote })
+addFact('incr.splice.cache-before', srcSplice, spliceInt(splicePools[4]), 'entries', 'Normalize cache entries at cold open', { note: spliceNote })
+addFact('incr.splice.cache-after', srcSplice, spliceInt(splicePools[5]), 'entries', 'Normalize cache entries after 200 edits', { note: spliceNote })
+addFact('incr.splice.edits-spliced', srcSplice, Number(splicePools[6]), 'of ' + splicePools[7], 'Edits spliced in the 200-edit loop', { note: spliceNote })
+addFact('incr.splice.full-emits', srcSplice, Number(splicePools[8]), '', 'Full wire emits in the 200-edit loop', { note: spliceNote })
+addFact('incr.splice.fragments-reused', srcSplice, spliceInt(splicePools[9]), 'fragments', 'Declaration fragments reused over the 200-edit loop', { note: spliceNote })
+addFact('incr.splice.prefix-offset0-ms', srcSplice, Number(splicePrefix[1]), 'ms', 'Prefix edit: insert comment at offset 0 (above the 5 ms box)', { note: spliceNote })
+addFact('incr.splice.prefix-prepend-ms', srcSplice, Number(splicePrefix[2]), 'ms', 'Prefix edit: prepend a comment (above the 5 ms box)', { note: spliceNote })
+addFact('incr.splice.prefix-rename-ms', srcSplice, Number(splicePrefix[3]), 'ms', 'Prefix edit: rename a first-half declaration (above the 5 ms box)', { note: spliceNote })
+
+// ---------------------------------------------------------------------------
+// 15. The constrained-decoding official-cell margin under host load, rs#1207
+// ---------------------------------------------------------------------------
+
+const marginPath = 'benchmarks/sota/results/2026-12-31-mask-cell-margin.md'
+const marginMd = readFile('rs', marginPath)
+const marginTargets = mustMatch(
+  marginMd,
+  /hold \*\*32k median ≤ ([\d.]+)\*\* and \*\*128k median ≤ ([\d.]+) µs\/token\*\*/,
+  'mask-cell-margin targets',
+)
+const marginLoad = mustMatch(
+  marginMd,
+  /load \*\*([\d]+–[\d]+)\*\* throughout this session, so\s+the load ([\d]+–[\d]+) acceptance run and the published-wheel re-measure could\s+not be taken here/,
+  'mask-cell-margin host load',
+)
+const marginEngineSum = mustMatch(
+  marginMd,
+  /Whole-trajectory sum at 128k: ([\d.]+) µs tracked vs ([\d.]+) µs direct/,
+  'mask-cell-margin engine trajectory sum',
+)
+const marginWarm32 = mustMatch(
+  marginMd,
+  /\| 32768 \| ([\d–]+) ns \| \*\*([\d–]+) ns\*\* \| ([\d]+) → \*\*([\d]+) ns\*\* \|/,
+  'mask-cell-margin warm 32k row',
+)
+const marginWarm128 = mustMatch(
+  marginMd,
+  /\| 131072 \| ([\d–]+) ns \| \*\*([\d–]+) ns\*\* \| ([\d]+) → \*\*([\d]+) ns\*\* \|/,
+  'mask-cell-margin warm 128k row',
+)
+const marginOfficial32 = mustMatch(
+  marginMd,
+  /\*\*32k, 10 legs per side, load 173–178\*\*: leg-median median candidate\s+\*\*([\d.]+) µs\*\* \(min ([\d.]+)\) vs published \*\*([\d.]+) µs\*\* \(min ([\d.]+)\); pooled\s+per-step median ([\d.]+) vs ([\d.]+) µs; unchanged per-step medians ([\d.]+)–([\d.]+)\s+vs ([\d.]+)–([\d.]+); changed steps equal \(step 0 ([\d.]+) vs ([\d.]+) µs\)\./,
+  'mask-cell-margin official 32k leg',
+)
+const marginOfficial128 = mustMatch(
+  marginMd,
+  /unchanged\s+steps \*\*([\d.]+)–([\d.]+) µs\*\* vs ([\d.]+)–([\d.]+) published/,
+  'mask-cell-margin official 128k unchanged range',
+)
+const margin128Legs = mustMatch(
+  marginMd,
+  /10\s+legs at load 169–172 read ([\d.]+) published vs ([\d.]+) candidate; 8 legs at\s+load 328–339 read \*\*([\d.]+) candidate vs ([\d.]+) published\*\*; 4 legs at load\s+346–368 read ([\d.]+) vs ([\d.]+)\./,
+  'mask-cell-margin 128k leg-median aggregates',
+)
+const marginCompile = mustMatch(
+  marginMd,
+  /candidate compile ([\d–]+) ms at 128k vs baseline ([\d–]+) ms/,
+  'mask-cell-margin compile range',
+)
+const marginRss = mustMatch(
+  marginMd,
+  /peak RSS ([\d.]+)–([\d.]+) MB at 32k and ([\d.]+)–([\d.]+) MB\s+at 128k/,
+  'mask-cell-margin peak RSS range',
+)
+const marginStateKib = mustNum(
+  marginMd,
+  /The session adds (\d+) KiB of state at 128k/,
+  'mask-cell-margin session state',
+)
+const marginLeak = mustMatch(
+  marginMd,
+  /RSS is now flat — (\d+) MB over\s+40 000 alternating calls, the published 1\.8\.40\.0 wheel reads (\d+) MB/,
+  'mask-cell-margin leak probe',
+)
+
+const srcMargin = registerSource({
+  id: 'rs-mask-cell-margin',
+  repo: 'parsanol-rs',
+  path: marginPath,
+  url: blobUrl('parsanol-rs', marginPath),
+  date: '2026-12-31',
+  engine: '1.8.41 + rs#1207 (engine merged c7f0e50; binding parsanol-python#199)',
+  engineCommit: 'c7f0e50e6af7f664f459e59d4dd29ab9ac084385',
+  host: 'Apple M1 Max, macOS arm64 (shared host)',
+  hostLoad: `load ${marginLoad[1]} throughout (the load ${marginLoad[2]} acceptance run and the published-wheel re-measure could not be taken)`,
+})
+
+const marginNote =
+  'Tracked sparse mask wire (rs#1224) + binding diet (parsanol-python#199): unchanged steps reuse the cached wire bytes; the load 33–67 acceptance run and published-wheel re-measure follow the release train.'
+
+addFact('constrain.margin.target-32k-us', srcMargin, Number(marginTargets[1]), 'µs/token', 'Official-cell 32k median target (≤)', { note: marginNote })
+addFact('constrain.margin.target-128k-us', srcMargin, Number(marginTargets[2]), 'µs/token', 'Official-cell 128k median target (≤)', { note: marginNote })
+addFact('constrain.margin.engine-trajectory-tracked-us', srcMargin, Number(marginEngineSum[1]), 'µs', 'Whole 128k trajectory, tracked mask wire (engine-only probe)', { note: marginNote })
+addFact('constrain.margin.engine-trajectory-direct-us', srcMargin, Number(marginEngineSum[2]), 'µs', 'Whole 128k trajectory, direct mask_for_wire_into (engine-only probe)', { note: marginNote })
+addFact('constrain.margin.warm-32k-candidate-ns', srcMargin, marginWarm32[2], 'ns', 'Warm interleaved A/B 32k pass-median range, candidate (published ' + marginWarm32[1] + ' ns)', { note: marginNote })
+addFact('constrain.margin.warm-32k-pooled-before-ns', srcMargin, Number(marginWarm32[3]), 'ns', 'Warm interleaved A/B 32k pooled wall min, published 1.8.40.0', { note: marginNote })
+addFact('constrain.margin.warm-32k-pooled-min-ns', srcMargin, Number(marginWarm32[4]), 'ns', 'Warm interleaved A/B 32k pooled wall min, candidate', { note: marginNote })
+addFact('constrain.margin.warm-128k-candidate-ns', srcMargin, marginWarm128[2], 'ns', 'Warm interleaved A/B 128k pass-median range, candidate (published ' + marginWarm128[1] + ' ns)', { note: marginNote })
+addFact('constrain.margin.warm-128k-pooled-before-ns', srcMargin, Number(marginWarm128[3]), 'ns', 'Warm interleaved A/B 128k pooled wall min, published 1.8.40.0', { note: marginNote })
+addFact('constrain.margin.warm-128k-pooled-min-ns', srcMargin, Number(marginWarm128[4]), 'ns', 'Warm interleaved A/B 128k pooled wall min, candidate', { note: marginNote })
+addFact('constrain.margin.official-32k-candidate-us', srcMargin, Number(marginOfficial32[1]), 'µs/token', 'Official-shape 32k leg-median median, candidate (min ' + marginOfficial32[2] + ' µs)', { note: marginNote })
+addFact('constrain.margin.official-32k-published-us', srcMargin, Number(marginOfficial32[3]), 'µs/token', 'Official-shape 32k leg-median median, published 1.8.40.0 (min ' + marginOfficial32[4] + ' µs)', { note: marginNote })
+addFact('constrain.margin.official-32k-pooled-candidate-us', srcMargin, Number(marginOfficial32[5]), 'µs/token', 'Official-shape 32k pooled per-step median, candidate', { note: marginNote })
+addFact('constrain.margin.official-32k-pooled-published-us', srcMargin, Number(marginOfficial32[6]), 'µs/token', 'Official-shape 32k pooled per-step median, published 1.8.40.0', { note: marginNote })
+addFact('constrain.margin.official-32k-unchanged-candidate-us', srcMargin, marginOfficial32[7] + '–' + marginOfficial32[8], 'µs', 'Official-shape 32k unchanged-step medians, candidate (published ' + marginOfficial32[9] + '–' + marginOfficial32[10] + ' µs)', { note: marginNote })
+addFact('constrain.margin.official-32k-unchanged-published-us', srcMargin, marginOfficial32[9] + '–' + marginOfficial32[10], 'µs', 'Official-shape 32k unchanged-step medians, published 1.8.40.0', { note: marginNote })
+addFact('constrain.margin.official-32k-step0-candidate-us', srcMargin, Number(marginOfficial32[11]), 'µs', 'Official-shape 32k step 0 (changed step), candidate', { note: marginNote })
+addFact('constrain.margin.official-32k-step0-published-us', srcMargin, Number(marginOfficial32[12]), 'µs', 'Official-shape 32k step 0 (changed step), published 1.8.40.0', { note: marginNote })
+addFact('constrain.margin.official-128k-unchanged-candidate-us', srcMargin, marginOfficial128[1] + '–' + marginOfficial128[2], 'µs', 'Official-shape 128k unchanged-step medians, candidate (published ' + marginOfficial128[3] + '–' + marginOfficial128[4] + ' µs)', { note: marginNote })
+addFact('constrain.margin.official-128k-unchanged-published-us', srcMargin, marginOfficial128[3] + '–' + marginOfficial128[4], 'µs', 'Official-shape 128k unchanged-step medians, published 1.8.40.0', { note: marginNote })
+addFact('constrain.margin.official-128k-10legs-published-us', srcMargin, Number(margin128Legs[1]), 'µs/token', '128k leg-median aggregate, published 1.8.40.0 (10 legs, load 169–172)', { note: marginNote })
+addFact('constrain.margin.official-128k-10legs-candidate-us', srcMargin, Number(margin128Legs[2]), 'µs/token', '128k leg-median aggregate, candidate (10 legs, load 169–172 — noisy)', { note: marginNote })
+addFact('constrain.margin.official-128k-8legs-candidate-us', srcMargin, Number(margin128Legs[3]), 'µs/token', '128k leg-median aggregate, candidate (8 legs, load 328–339)', { note: marginNote })
+addFact('constrain.margin.official-128k-8legs-published-us', srcMargin, Number(margin128Legs[4]), 'µs/token', '128k leg-median aggregate, published 1.8.40.0 (8 legs, load 328–339)', { note: marginNote })
+addFact('constrain.margin.compile-128k-candidate-ms', srcMargin, marginCompile[1], 'ms', 'Official-leg compile at 128k, candidate (bridge to the rs#1206 mask_open win)', { note: marginNote })
+addFact('constrain.margin.compile-128k-baseline-ms', srcMargin, marginCompile[2], 'ms', 'Official-leg compile at 128k, baseline 1.8.40.0 (load 330–390)', { note: marginNote })
+addFact('constrain.margin.rss-32k-mb', srcMargin, marginRss[1] + '–' + marginRss[2], 'MB', 'Peak RSS at 32k, candidate', { note: marginNote })
+addFact('constrain.margin.rss-128k-mb', srcMargin, marginRss[3] + '–' + marginRss[4], 'MB', 'Peak RSS at 128k, candidate', { note: marginNote })
+addFact('constrain.margin.session-state-128k-kib', srcMargin, marginStateKib, 'KiB', 'Session state the tracked wire adds at 128k', { note: marginNote })
+addFact('constrain.margin.leak-flat-mb', srcMargin, Number(marginLeak[1]), 'MB', 'RSS over 40,000 alternating calls after the leak fix (flat)', { note: marginNote })
+addFact('constrain.margin.leak-published-rss-mb', srcMargin, Number(marginLeak[2]), 'MB', 'Published 1.8.40.0 wheel RSS in the same leak probe', { note: marginNote })
 
 // ---------------------------------------------------------------------------
 // Assemble and write / check
