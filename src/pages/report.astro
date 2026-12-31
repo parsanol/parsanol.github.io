@@ -1,0 +1,885 @@
+---
+import Layout from '../layouts/Layout.astro'
+import FactNumber from '../components/atoms/FactNumber.astro'
+import FactStat from '../components/molecules/FactStat.astro'
+import ReceiptLink from '../components/atoms/ReceiptLink.astro'
+import { engine, factsFile, fact, fmt, withUnit } from '../lib/facts'
+
+// Every figure on this report is rendered from src/data/facts.json (generated
+// from the dated receipts by scripts/generate-facts.mjs); nothing here is
+// hand-typed. The conformance check runs `generate-facts.mjs --check` so a
+// stale facts file fails CI.
+const factsDate = factsFile.sources.map((s) => s.date).sort().at(-1) ?? engine.releasedAt.slice(0, 10)
+const receiptCount = factsFile.sources.length
+const factCount = Object.keys(factsFile.facts).length
+
+const headline = [
+  { id: 'raw-parse.vm-vs-tree-sitter', label: 'Faster raw parse than tree-sitter, same host' },
+  { id: 'keystroke.doc3-ratio', label: 'Faster keystroke step on doc3, same host' },
+  { id: 'incr.splice.ab-speedup-best', label: 'Edit + normalize + wire vs a fresh parse (EXPRESS, rs#1212)' },
+  { id: 'memory.schema-normalized-ratio', label: `Normalized arena on the ${fmt(fact('memory.schema-input-bytes').value)} B EXPRESS schema (was ${withUnit('memory.schema-normalized-before-ratio')})` },
+  { id: 'constrain.published-1.8.40.32k.parsanol', label: `Constrained-decoding mask step at 32k (xgrammar: ${withUnit('constrain.published-1.8.40.32k.xgrammar')})` },
+  { id: 'constrain.mask-open.32k.candidate-ms', label: `mask_open compile at 32k — rs#1206 candidate (published wheel: ${withUnit('constrain.mask-open.32k.published-ms')})` },
+  { id: 'wasm.raw-parse.speedup-p50', label: 'WASM raw parse vs web-tree-sitter wasm (released 1.8.400)' },
+  { id: 'load.packed-vs-tree-sitter', label: 'Artifact load vs tree-sitter — a published loss' },
+]
+
+const toc = [
+  { id: 'summary', label: 'Executive summary' },
+  { id: 'pillar-sameness', label: 'Pillar I — Sameness across runtimes' },
+  { id: 'pillar-speed', label: 'Pillar II — Speed' },
+  { id: 'pillar-safety', label: 'Pillar III — Safety with receipts' },
+  { id: 'pillar-constrained', label: 'Pillar IV — The constrained-decoding oracle' },
+  { id: 'registries', label: 'The grammar registries' },
+  { id: 'tables', label: 'Comparison tables' },
+  { id: 'honest', label: 'The honest column' },
+  { id: 'sources', label: 'Receipts & sources' },
+  { id: 'reproduce', label: 'Reproduce' },
+]
+
+---
+<Layout
+  title="The 2027 technical report — Parsanol"
+  description="One grammar. Every runtime. The same tree — fast. The Parsanol technical report: sameness across five runtimes, speed, safety with dated receipts, and the constrained-decoding oracle from the same checksummed artifact."
+>
+  <!-- Masthead -->
+  <section class="bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 border-b border-gray-200 dark:border-gray-700">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+        Technical report · SOTA 2028 (sixth edition)
+      </div>
+      <h1 class="mt-3 text-3xl md:text-5xl font-bold text-gray-900 dark:text-white tracking-tight">
+        One grammar. Every runtime.{' '}
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary-500 via-blue-600 to-primary-600">
+          The same tree — fast.
+        </span>
+      </h1>
+      <p class="mt-5 text-lg text-gray-600 dark:text-gray-300 max-w-3xl">
+        The Parsanol 2027 technical report: compile a grammar once into a checksummed artifact; parse
+        it byte-identically in Rust, Python, Ruby, TypeScript and the browser (wasm) — faster than
+        tree-sitter, with a typed AST, IDE-grade error recovery, incremental editing, and
+        grammar-valid LLM token masks from the same artifact.
+      </p>
+      <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
+        Engine <strong>{engine.version}</strong> · released {engine.releasedAt.slice(0, 10)} ·
+        {receiptCount} dated receipts · {factCount} receipt-backed facts in <code>src/data/facts.json</code> ·
+        facts current through {factsDate}
+      </p>
+      <nav class="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Report contents">
+        {toc.map((item) => (
+          <a href={`#${item.id}`} class="text-primary-600 dark:text-primary-400 hover:underline">{item.label}</a>
+        ))}
+      </nav>
+    </div>
+  </section>
+
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <section id="summary" class="scroll-mt-24 mb-14">
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Executive summary</h2>
+      <div class="prose max-w-none">
+        <p>
+          Parsanol is a grammar language (PARG) whose compiler bakes a grammar, its typed bindings, its
+          in-file tests and a sha256 checksum into one artifact — <code>parsanol-tree/v2</code>, edition 2.
+          That single artifact loads in the Rust crate, the Python wheel (PyO3 abi3), the Ruby native
+          gem, the TypeScript Node runtime, the browser wasm build and over the C ABI, and every one of
+          them builds the same named tree, the same bound value map and the same RFC 8785 canonical
+          hash. The same artifact also derives the token mask for constrained decoding.
+        </p>
+        <p>
+          The case rests on four pillars. <strong>Sameness</strong>: one checksummed artifact across five
+          runtimes, enforced by a conformance corpus, nightly differentials and fuzzing.
+          <strong>Speed</strong>: faster than tree-sitter on raw parse, keystroke-scale editing,
+          incremental edit and WASM, with the comparisons measured on one host in one session.
+          <strong>Safety with receipts</strong>: every claim is a dated, reproducible receipt with its
+          engine commit and host load, and the losses are published with the same prominence as the
+          wins. <strong>The constrained-decoding oracle</strong>: grammar-valid token masks from the same
+          artifact, on the llguidance-compatible wire, measured against xgrammar and llguidance.
+        </p>
+        <p>
+          This page renders every figure from the committed facts layer
+          (<code>src/data/facts.json</code>, {factCount} facts generated from {receiptCount} dated receipts)
+          and links each one to the receipt that measured it; the site conformance check fails if the
+          facts file drifts from the checked-out receipts.
+        </p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        {headline.map((h) => (
+          <FactStat id={h.id} label={h.label} />
+        ))}
+      </div>
+    </section>
+
+    <section id="pillar-sameness" class="scroll-mt-24 mb-14">
+      <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Pillar I</div>
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4 mt-1">Sameness across runtimes</h2>
+      <div class="prose max-w-none">
+        <p>
+          A PARG grammar is compiled once — <code>parg compile demo.parg</code> — into a checksummed
+          envelope. No grammar code lives in any runtime: the Rust crate, the Python binding, the Ruby
+          gem, the TypeScript runtime, the browser wasm and the C ABI load the same bytes, verify the
+          same checksum, and produce the same tree and the same canonical value hash. An engine that
+          does not know an artifact's edition or binding version refuses it loudly rather than
+          mis-executing it.
+        </p>
+      </div>
+      <table class="w-full text-sm my-4">
+        <thead>
+          <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+            <th class="py-2 pr-3">runtime</th>
+            <th class="py-2 pr-3">package</th>
+            <th class="py-2">binding</th>
+          </tr>
+        </thead>
+        <tbody class="text-gray-600 dark:text-gray-300">
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">Rust</td>
+            <td class="py-2 pr-3">crates.io <code>{engine.runtimes.crates}</code></td>
+            <td class="py-2">the native crate (packrat VM + interpreter front door)</td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">Python</td>
+            <td class="py-2 pr-3">PyPI <code>{engine.runtimes.pypi}</code></td>
+            <td class="py-2">compiled PyO3 abi3 wheels (<code>cp39-abi3</code>), ctypes fallback</td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">Ruby</td>
+            <td class="py-2 pr-3">RubyGems <code>{engine.runtimes.rubygems}</code></td>
+            <td class="py-2">native Magnus extension, prebuilt platform gems, ffi cdylib tier, pure-Ruby interpreter</td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">TypeScript / Node</td>
+            <td class="py-2 pr-3">npm <code>{engine.runtimes.npm}</code></td>
+            <td class="py-2">vendored wasm engine behind <code>PargRuntime</code></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">Browser / Workers</td>
+            <td class="py-2 pr-3">npm <code>parsanol/browser</code>, <code>parsanol/wasm</code></td>
+            <td class="py-2">the same verified wasm binary</td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">C ABI</td>
+            <td class="py-2 pr-3"><code>libparsanol</code> cdylib</td>
+            <td class="py-2">the portable C ABI the other tiers call</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="prose max-w-none">
+        <ul>
+          <li><strong>Same wire, same hash.</strong> <code>parsanol-tree/v2</code> is inert data; the bound map has one RFC 8785 (JCS) canonical JSON form and sha256 computed by the engine, so cross-runtime identity is a hash comparison.</li>
+          <li><strong>Same recovery envelope.</strong> Deepest failure position, expected set, partial tree and resync spans are byte-identical across engines.</li>
+          <li><strong>Enforced, not asserted.</strong> A conformance corpus, a nightly five-engine differential fuzz (including a reference walker with every optimization switched off) and shipped-artifact audits keep “identical” an enforced property — the fuzzing gate found a real panic on its first run.</li>
+          <li><strong>One release train.</strong> Engine {engine.version}: crates <code>{engine.runtimes.crates}</code>, npm <code>{engine.runtimes.npm}</code>, PyPI <code>{engine.runtimes.pypi}</code>, RubyGems <code>{engine.runtimes.rubygems}</code>, wasm <code>{engine.runtimes.wasm}</code> — released together on one engine.</li>
+          <li>
+            <strong>The LR lane covers structured loops.</strong> rs#1211 puts structured loop bodies back on
+            the LR machine: the LR-routed census rises from <FactNumber id="lr.census.conformance-before" />
+            to <FactNumber id="lr.census.conformance-after" /> conformance rule sites and from
+            <FactNumber id="lr.census.fleet-before" /> to <FactNumber id="lr.census.fleet-after" /> fleet
+            sites; the loop-body refusal class (<FactNumber id="lr.loop-body-refusals-before" /> sites) is gone,
+            with <FactNumber id="lr.lr-run-sites" /> of <FactNumber id="lr.rule-sites" /> rule sites across
+            <FactNumber id="lr.grammars" /> grammars on the LR lane (<ReceiptLink sourceId="rs-lr-loop-rewind-1211" />).
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="pillar-speed" class="scroll-mt-24 mb-14">
+      <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Pillar II</div>
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4 mt-1">Speed — the same tree, faster</h2>
+      <div class="prose max-w-none">
+        <p>
+          Every competitor and both parsanol engines measured on the receipt host in one session
+          (<ReceiptLink sourceId="rs-same-host-1.8.41" />; engine 1.8.41 measured at commit
+          <code>{engine.measuredCommit.slice(0, 7)}</code>, host load disclosed in the receipt). Parsanol's
+          VM parses the JSON corpus <FactNumber id="raw-parse.vm-vs-tree-sitter" /> faster than tree-sitter's
+          C automaton (<FactNumber id="raw-parse.parsanol-vm" /> vs <FactNumber id="raw-parse.tree-sitter" />);
+          the interpreter front door reads <FactNumber id="raw-parse.parsanol-interpreter" />
+          (<FactNumber id="raw-parse.interpreter-vs-tree-sitter" /> faster than tree-sitter).
+        </p>
+        <ul>
+          <li>Raw parse vs Lark: <FactNumber id="raw-parse.vm-vs-lark" /> faster; vs ANTLR: <FactNumber id="raw-parse.vm-vs-antlr" /> faster.</li>
+          <li>
+            Keystroke-scale editing (200-edit traces, tree identity asserted per step): doc0
+            <FactNumber id="keystroke.doc0-parsanol" /> vs tree-sitter <FactNumber id="keystroke.doc0-tree-sitter" />
+            (<FactNumber id="keystroke.doc0-ratio" /> faster); doc3 <FactNumber id="keystroke.doc3-parsanol" /> vs
+            <FactNumber id="keystroke.doc3-tree-sitter" /> (<FactNumber id="keystroke.doc3-ratio" /> faster); identity failures
+            <FactNumber id="keystroke.identity-failures" />. The quiet-window pooled interleaved A/B on doc0 reads
+            <FactNumber id="keystroke.quiet-doc0-wall" /> wall p50 (<FactNumber id="keystroke.quiet-doc0-cpu" /> CPU p50)
+            against <FactNumber id="keystroke.quiet-doc0-base-wall" /> / <FactNumber id="keystroke.quiet-doc0-base-cpu" /> before that round.
+          </li>
+          <li>
+            End-to-end incremental edit on the <FactNumber id="incr.splice.schema-bytes" /> EXPRESS schema:
+            the 2026-12-30 round (rs#1169) took edit + normalize + wire to
+            <FactNumber id="incremental.edit-best-ms" /> against a <FactNumber id="incremental.fresh-full-ms" /> fresh
+            full pipeline (<FactNumber id="incremental.speedup-best" />, <FactNumber id="incremental.speedup-median" /> median),
+            with the normalize step at <FactNumber id="incremental.normalize-per-edit-min-ms" />–<FactNumber id="incremental.normalize-per-edit-max-ms" /> per edit.
+            The 2026-12-31 wire-splice round (rs#1212, engine legs rs#1225) splices the
+            <FactNumber id="incr.splice.wire-bytes" /> model wire declaration-by-declaration instead of
+            re-emitting it: middle-insert edit + normalize + wire <FactNumber id="incr.splice.edit-mid-insert-ms" />
+            (baseline <FactNumber id="incr.splice.edit-mid-insert-baseline-ms" />), interleaved A/B
+            <FactNumber id="incr.splice.ab-speedup-best" /> best /
+            <FactNumber id="incr.splice.ab-speedup-median" /> median vs the fresh pipeline, wire phase
+            ≤ <FactNumber id="incr.splice.wire-phase-max-ms" /> per edit (baseline
+            <FactNumber id="incr.splice.wire-phase-before-min-ms" />–<FactNumber id="incr.splice.wire-phase-before-max-ms" />),
+            and over a <FactNumber id="incr.splice.loop-edits" />-edit loop
+            <FactNumber id="incr.splice.edits-spliced" /> edits spliced, <FactNumber id="incr.splice.full-emits" /> full emits,
+            <FactNumber id="incr.splice.fragments-reused" /> fragments reused (<ReceiptLink sourceId="rs-incremental-wire-splice" />).
+          </li>
+          <li>
+            Arena memory: VM normalized <FactNumber id="memory.schema-normalized-ratio" /> on the
+            <FactNumber id="memory.schema-input-bytes" /> EXPRESS schema (was <FactNumber id="memory.schema-normalized-before-ratio" />),
+            raw <FactNumber id="memory.schema-raw-ratio" /> (was <FactNumber id="memory.schema-raw-before-ratio" />);
+            the <FactNumber id="memory.corpus-files" />-file SRL corpus <FactNumber id="memory.corpus-normalized-ratio" /> normalized (was
+            <FactNumber id="memory.corpus-normalized-before-ratio" />) and <FactNumber id="memory.corpus-raw-ratio" /> raw (was
+            <FactNumber id="memory.corpus-raw-before-ratio" />).
+          </li>
+          <li>
+            WASM: the released npm 1.8.400 binary shape lane reads <FactNumber id="wasm.raw-parse.parsanol-p50" />
+            against web-tree-sitter wasm's <FactNumber id="wasm.raw-parse.tree-sitter-p50" /> wall p50
+            (<FactNumber id="wasm.raw-parse.speedup-p50" /> faster; CPU p50 <FactNumber id="wasm.raw-parse.speedup-cpu-p50" /> faster).
+            The rs#1209 candidate closes the small-document gap: doc2 <FactNumber id="wasm.candidate.doc2-parsanol-p50" />
+            vs <FactNumber id="wasm.candidate.doc2-tree-sitter-p50" /> (parity; released 1.8.400 read
+            <FactNumber id="wasm.candidate.doc2-released-1.8.400" />), doc0 <FactNumber id="wasm.candidate.doc0-parsanol-p50" /> vs
+            <FactNumber id="wasm.candidate.doc0-tree-sitter-p50" /> (<FactNumber id="wasm.candidate.doc0-ratio" />), and
+            <code>loadPacked</code> + first parse <FactNumber id="wasm.candidate.load.packed-plus-first-parse-p50-us" /> p50
+            (min <FactNumber id="wasm.candidate.load.packed-plus-first-parse-min-us" />) against the released
+            1.8.400's <FactNumber id="wasm.load.packed-plus-first-parse-p50-us" />.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="pillar-safety" class="scroll-mt-24 mb-14">
+      <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Pillar III</div>
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4 mt-1">Safety with receipts</h2>
+      <div class="prose max-w-none">
+        <p>
+          A 2027 parser publishes its numbers. Every figure in this report is extracted by
+          <code>scripts/generate-facts.mjs</code> from a dated receipt committed in its source repository —
+          the receipt header records date, engine version and commit, host and host load — and the site
+          conformance check fails when the committed facts drift from the checked-out receipts. The
+          honesty clause runs both ways: losses publish with the same prominence as wins, with the
+          profile of where the bytes go. The current losses are collected in
+          <a href="#honest">the honest column</a>; the short version:
+        </p>
+        <ul>
+          <li>
+            <strong>Artifact load is behind tree-sitter.</strong> Packed
+            <FactNumber id="load.parsanol-packed-ms" /> vs tree-sitter's verification-free <code>require</code>
+            at <FactNumber id="load.tree-sitter-ms" /> — <FactNumber id="load.packed-vs-tree-sitter" /> slower on the
+            loaded same-host table, while still verifying the checksum (rs#1216 in flight). Against ANTLR
+            (<FactNumber id="load.packed-vs-antlr" />) and Lark (<FactNumber id="load.packed-vs-lark" />) the packed
+            load wins.
+          </li>
+          <li>
+            <strong>Constrained decoding under host load is a loss at 32k.</strong> The published 1.8.41.0 wheel
+            reads <FactNumber id="constrain.same-host.32k.parsanol" /> vs xgrammar's
+            <FactNumber id="constrain.same-host.32k.xgrammar" /> (<FactNumber id="constrain.same-host.32k.vs-xgrammar" />)
+            on the loaded same-host table; 128k is parity (<FactNumber id="constrain.same-host.128k.vs-xgrammar" /> of
+            the competitor). The quiet-leg 1.8.40.0 receipt reads
+            <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> vs <FactNumber id="constrain.published-1.8.40.32k.xgrammar" />.
+            rs#1207 is merged in the engine (rs#1224; binding parsanol-python#199): the candidate's
+            official-shape 32k leg reads <FactNumber id="constrain.margin.official-32k-candidate-us" /> vs
+            <FactNumber id="constrain.margin.official-32k-published-us" /> published; the load-33–67
+            acceptance run follows the release train.
+          </li>
+          <li>
+            <strong>Recovery is parity on two of three axes.</strong> Suffix recovery
+            <FactNumber id="recovery.suffix-parsanol" /> vs <FactNumber id="recovery.suffix-tree-sitter" />
+            (<FactNumber id="recovery.suffix-vs-tree-sitter" /> of the competitor) and structure recall
+            <FactNumber id="recovery.recall-parsanol" /> vs <FactNumber id="recovery.recall-tree-sitter" />
+            (<FactNumber id="recovery.recall-vs-tree-sitter" />) are inside the ±10% parity band; the diagnostic
+            distance is a win — <FactNumber id="recovery.diagnostic-parsanol-bytes" /> vs
+            <FactNumber id="recovery.diagnostic-tree-sitter-bytes" /> (<FactNumber id="recovery.diagnostic-vs-tree-sitter" /> tighter
+            than tree-sitter, <FactNumber id="recovery.diagnostic-vs-antlr" /> tighter than ANTLR).
+          </li>
+          <li>
+            <strong>WASM cold start is not at target.</strong> The rs#1209 candidate improves cold ready to
+            <FactNumber id="wasm.candidate.cold.vs-released" /> of the released 1.8.400 (interleaved ready min
+            <FactNumber id="wasm.candidate.cold.interleaved-candidate-min-ms" /> vs
+            <FactNumber id="wasm.candidate.cold.interleaved-released-min-ms" />), with a quiet-host estimate of
+            <FactNumber id="wasm.candidate.cold.quiet-estimate-ms" /> against the
+            <FactNumber id="wasm.candidate.cold.target-ms" /> target — not demonstrated on the shared host.
+            The WASM incremental session landed in the engine (rs#1208); the TypeScript binding is in flight
+            (ts#195), so the 1.8.400/1.8.410 wasm receipt's keystroke lane is still a fallback reparse.
+          </li>
+          <li>
+            <strong>The ANTLR port is tracked, not universal.</strong>
+            <FactNumber id="grammars.units-accepting-upstream-example" /> of <FactNumber id="grammars.units" /> ledger
+            units accept at least one upstream example; the rest carry named gap causes in the coverage ledger.
+          </li>
+          <li>
+            <strong>Memory is a ratio, still above 1×.</strong> The normalized arena is
+            <FactNumber id="memory.schema-normalized-ratio" /> the EXPRESS schema — down from
+            <FactNumber id="memory.schema-normalized-before-ratio" />, not a claim of zero-copy.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="pillar-constrained" class="scroll-mt-24 mb-14">
+      <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Pillar IV</div>
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4 mt-1">The constrained-decoding oracle from the same artifact</h2>
+      <div class="prose max-w-none">
+        <p>
+          The same checksummed artifact that parses in five runtimes drives a grammar-valid token mask for
+          LLM serving. The oracle opens the artifact — verifying the checksum first — and answers, for the
+          current prefix, the set of token bytes that keep the prefix on a path to an accepted string. The
+          state oracle is the recovering envelope's consumed position; the mask wire is
+          llguidance-compatible; <code>parg export</code> lowers the artifact (not the source) to a decoder
+          grammar.
+        </p>
+        <p>
+          <strong>Official cell on the published 1.8.40.0 wheel</strong> (28-step JSON trajectory, median of
+          per-step wall times, against xgrammar 0.2.9 and llguidance 1.9.1 in the same session;
+          <ReceiptLink sourceId="py-mask-step-1.8.40.0" />): 32k
+          <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> (best leg
+          <FactNumber id="constrain.published-1.8.40.32k.parsanol-min" />) vs xgrammar
+          <FactNumber id="constrain.published-1.8.40.32k.xgrammar" /> and llguidance
+          <FactNumber id="constrain.published-1.8.40.32k.llguidance" />; 128k
+          <FactNumber id="constrain.published-1.8.40.128k.parsanol" /> (best leg
+          <FactNumber id="constrain.published-1.8.40.128k.parsanol-min" />; quiet block
+          <FactNumber id="constrain.published-1.8.40.128k.parsanol-quiet-median" />) vs xgrammar
+          <FactNumber id="constrain.published-1.8.40.128k.xgrammar" /> and llguidance
+          <FactNumber id="constrain.published-1.8.40.128k.llguidance" />. That is
+          <FactNumber id="constrain.published-1.8.40.32k.vs-llguidance" /> faster than llguidance at 32k and
+          <FactNumber id="constrain.published-1.8.40.128k.vs-llguidance" /> at 128k, at
+          <FactNumber id="constrain.published-1.8.40.32k.parsanol-rss-mb" /> peak RSS at 32k vs xgrammar's
+          <FactNumber id="constrain.published-1.8.40.32k.xgrammar-rss-mb" /> and llguidance's
+          <FactNumber id="constrain.published-1.8.40.32k.llguidance-rss-mb" />.
+        </p>
+        <p>
+          <strong>Engine core on the 1.8.41 engine</strong> (<ReceiptLink sourceId="rs-mask-engine-core-1.8.41" />):
+          <FactNumber id="constrain.engine-core.32k" /> at 32k and <FactNumber id="constrain.engine-core.128k" /> at
+          128k — <FactNumber id="constrain.engine-core.32k-improvement" /> and
+          <FactNumber id="constrain.engine-core.128k-improvement" /> below the 1.8.32 line
+          (<FactNumber id="constrain.engine-core.32k-1.8.32" /> / <FactNumber id="constrain.engine-core.128k-1.8.32" />).
+        </p>
+        <p>
+          <strong>Mask compile latency (<code>mask_open</code>), rs#1206</strong>
+          (<ReceiptLink sourceId="rs-mask-open-compile" />): the candidate build — engine merged in rs#1217,
+          binding merged in parsanol-python#197 — compiles the 32k mask in
+          <FactNumber id="constrain.mask-open.32k.candidate-ms" /> (target
+          <FactNumber id="constrain.mask-open.32k.target-ms" />) against
+          <FactNumber id="constrain.mask-open.32k.published-ms" /> on the published 1.8.40.0 wheel, and the 128k
+          mask in <FactNumber id="constrain.mask-open.128k.candidate-ms" /> (target
+          <FactNumber id="constrain.mask-open.128k.target-ms" />) against
+          <FactNumber id="constrain.mask-open.128k.published-ms" />. Peak RSS falls from
+          <FactNumber id="constrain.mask-open.32k.published-rss-mb" /> to
+          <FactNumber id="constrain.mask-open.32k.candidate-rss-mb" /> at 32k, and from
+          <FactNumber id="constrain.mask-open.128k.published-rss-mb" /> to
+          <FactNumber id="constrain.mask-open.128k.candidate-rss-mb" /> at 128k. The published-wheel
+          confirmation follows the release train.
+        </p>
+        <p>
+          <strong>Mask-step margin (rs#1207)</strong> (<ReceiptLink sourceId="rs-mask-cell-margin" />): the
+          tracked sparse mask wire reuses the cached wire bytes on the unchanged steps of the 28-step
+          trajectory. Engine merged (rs#1224); the binding is parsanol-python#199. On an official-shape 32k
+          leg the candidate reads <FactNumber id="constrain.margin.official-32k-candidate-us" /> against
+          <FactNumber id="constrain.margin.official-32k-published-us" /> on the published 1.8.40.0 wheel
+          (pooled per-step <FactNumber id="constrain.margin.official-32k-pooled-candidate-us" /> vs
+          <FactNumber id="constrain.margin.official-32k-pooled-published-us" />; unchanged-step medians
+          <FactNumber id="constrain.margin.official-32k-unchanged-candidate-us" /> vs
+          <FactNumber id="constrain.margin.official-32k-unchanged-published-us" />), with unchanged 128k steps
+          <FactNumber id="constrain.margin.official-128k-unchanged-candidate-us" /> vs
+          <FactNumber id="constrain.margin.official-128k-unchanged-published-us" />. Compile and RSS are
+          unchanged by the round (candidate compile
+          <FactNumber id="constrain.margin.compile-128k-candidate-ms" /> at 128k vs baseline
+          <FactNumber id="constrain.margin.compile-128k-baseline-ms" />; peak RSS
+          <FactNumber id="constrain.margin.rss-32k-mb" /> at 32k and
+          <FactNumber id="constrain.margin.rss-128k-mb" /> at 128k). The load-33–67 acceptance run (targets
+          ≤ <FactNumber id="constrain.margin.target-32k-us" /> and
+          ≤ <FactNumber id="constrain.margin.target-128k-us" />) and the published-wheel re-measure could not
+          be taken on this session's shared host and follow the release train.
+        </p>
+      </div>
+    </section>
+
+    <section id="registries" class="scroll-mt-24 mb-14">
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">The grammar registries</h2>
+      <div class="prose max-w-none">
+        <p>
+          <a href="/grammars">parsanol/grammars</a> is the general-purpose PARG registry: the complete port of
+          antlr/grammars-v4 through the ANTLR4 meta-grammar, the hand-written flavors (JSON, CSV, INI, TOML,
+          Lua, LML) and the Semalume lite tier of tokenizer grammars. The ledger is honest about what is
+          tracked — per-unit rule counts, compile status, Semalume coverage and fidelity-gap causes live in
+          the <a href="https://github.com/parsanol/grammars/blob/main/coverage/ledger.md">coverage ledger</a>.
+        </p>
+      </div>
+      <table class="w-full text-sm my-4">
+        <thead>
+          <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+            <th class="py-2 pr-3">registry metric</th>
+            <th class="py-2 pr-3">count</th>
+            <th class="py-2">source</th>
+          </tr>
+        </thead>
+        <tbody class="text-gray-600 dark:text-gray-300">
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">Semalume lite-tier languages (tokenizer grammars)</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.lite-languages" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-lite-manifests" showDate={false} /></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">ANTLR grammars-v4 units</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.units" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-ledger" showDate={false} /></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">parser-profile PARG ports (ledger-tracked)</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.parser-ports" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-ledger" showDate={false} /></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">units that compile and ship</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.compile-ok" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-ledger" showDate={false} /></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">units accepting at least one upstream example</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.units-accepting-upstream-example" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-ledger" showDate={false} /></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">upstream examples checked through the sealed artifacts</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.examples-checked" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-ledger" showDate={false} /></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">examples compared against the real ANTLR 4.13.2 oracle</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.oracle-compared-examples" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-ledger" showDate={false} /></td>
+          </tr>
+          <tr class="border-b border-gray-100 dark:border-gray-800">
+            <td class="py-2 pr-3">units with oracle-compared examples</td>
+            <td class="py-2 pr-3"><FactNumber id="grammars.oracle-compared-units" /></td>
+            <td class="py-2"><ReceiptLink sourceId="grammars-ledger" showDate={false} /></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="tables" class="scroll-mt-24 mb-14">
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Comparison tables</h2>
+      <div class="prose max-w-none">
+        <p>
+          Every table is the receipt's table, rendered from <code>src/data/facts.json</code>; each cell links the
+          receipt it came from. The full tables, per-lane history and methodology are on
+          <a href="/benchmarks">Benchmarks</a>; the non-numeric architecture matrix against tree-sitter,
+          ANTLR 4, pest, Lark and Lezer is on <a href="/feature-comparison">Engine comparison</a>.
+        </p>
+      </div>
+
+      <h3 id="table-same-host" class="scroll-mt-24 text-lg font-semibold text-gray-900 dark:text-white mt-8 mb-2">Table 1 — Same-host head-to-head, engine 1.8.41</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+        One session, one host, host load disclosed in the receipt. Receipt:
+        <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+              <th class="py-2 pr-3">axis</th>
+              <th class="py-2 pr-3">parsanol</th>
+              <th class="py-2 pr-3">tree-sitter</th>
+              <th class="py-2 pr-3">Lark</th>
+              <th class="py-2 pr-3">ANTLR</th>
+              <th class="py-2">verdict</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-600 dark:text-gray-300">
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">raw parse, VM (µs/B)</td>
+              <td class="py-2 pr-3"><FactNumber id="raw-parse.parsanol-vm" /></td>
+              <td class="py-2 pr-3"><FactNumber id="raw-parse.tree-sitter" /></td>
+              <td class="py-2 pr-3"><FactNumber id="raw-parse.lark" /></td>
+              <td class="py-2 pr-3"><FactNumber id="raw-parse.antlr" /></td>
+              <td class="py-2"><FactNumber id="raw-parse.vm-vs-tree-sitter" /> faster than tree-sitter</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">raw parse, interpreter (µs/B)</td>
+              <td class="py-2 pr-3"><FactNumber id="raw-parse.parsanol-interpreter" /></td>
+              <td class="py-2 pr-3"><FactNumber id="raw-parse.tree-sitter" /></td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2"><FactNumber id="raw-parse.interpreter-vs-tree-sitter" /> faster than tree-sitter</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">keystroke step, doc0 (µs)</td>
+              <td class="py-2 pr-3"><FactNumber id="keystroke.doc0-parsanol" /></td>
+              <td class="py-2 pr-3"><FactNumber id="keystroke.doc0-tree-sitter" /></td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2"><FactNumber id="keystroke.doc0-ratio" /> faster; identity <FactNumber id="keystroke.identity-failures" /></td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">keystroke step, doc3 (µs)</td>
+              <td class="py-2 pr-3"><FactNumber id="keystroke.doc3-parsanol" /></td>
+              <td class="py-2 pr-3"><FactNumber id="keystroke.doc3-tree-sitter" /></td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2"><FactNumber id="keystroke.doc3-ratio" /> faster</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">suffix recovery (mean)</td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.suffix-parsanol" /></td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.suffix-tree-sitter" /></td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.suffix-antlr" /></td>
+              <td class="py-2">parity (<FactNumber id="recovery.suffix-vs-tree-sitter" />)</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">structure recall</td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.recall-parsanol" /></td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.recall-tree-sitter" /></td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2">parity (<FactNumber id="recovery.recall-vs-tree-sitter" />)</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">diagnostic distance (lower is better)</td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.diagnostic-parsanol-bytes" /></td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.diagnostic-tree-sitter-bytes" /></td>
+              <td class="py-2 pr-3">—</td>
+              <td class="py-2 pr-3"><FactNumber id="recovery.diagnostic-antlr-bytes" /></td>
+              <td class="py-2"><FactNumber id="recovery.diagnostic-vs-tree-sitter" /> tighter than tree-sitter</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">artifact load (CPU min)</td>
+              <td class="py-2 pr-3"><FactNumber id="load.parsanol-packed-ms" /> (packed)</td>
+              <td class="py-2 pr-3"><FactNumber id="load.tree-sitter-ms" /></td>
+              <td class="py-2 pr-3"><FactNumber id="load.lark-ms" /></td>
+              <td class="py-2 pr-3"><FactNumber id="load.antlr-ms" /></td>
+              <td class="py-2"><FactNumber id="load.packed-vs-tree-sitter" /> slower (loss); <FactNumber id="load.packed-vs-antlr" /> faster than ANTLR</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="table-constrained" class="scroll-mt-24 text-lg font-semibold text-gray-900 dark:text-white mt-10 mb-2">Table 2 — Constrained decoding (µs/token, median / best leg)</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+        Official 28-step JSON trajectory cell. Receipts:
+        <ReceiptLink sourceId="py-mask-step-1.8.40.0" /> and <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+              <th class="py-2 pr-3">session</th>
+              <th class="py-2 pr-3">vocab</th>
+              <th class="py-2 pr-3">parsanol</th>
+              <th class="py-2 pr-3">xgrammar 0.2.9</th>
+              <th class="py-2 pr-3">llguidance 1.9.1</th>
+              <th class="py-2">verdict</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-600 dark:text-gray-300">
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">published 1.8.40.0 wheel (quiet legs)</td>
+              <td class="py-2 pr-3">32k</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.published-1.8.40.32k.parsanol" /> / <FactNumber id="constrain.published-1.8.40.32k.parsanol-min" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.published-1.8.40.32k.xgrammar" /> / <FactNumber id="constrain.published-1.8.40.32k.xgrammar-min" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.published-1.8.40.32k.llguidance" /> / <FactNumber id="constrain.published-1.8.40.32k.llguidance-min" /></td>
+              <td class="py-2"><FactNumber id="constrain.published-1.8.40.32k.vs-llguidance" /> faster than llguidance</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">published 1.8.40.0 wheel (quiet legs)</td>
+              <td class="py-2 pr-3">128k</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.published-1.8.40.128k.parsanol" /> / <FactNumber id="constrain.published-1.8.40.128k.parsanol-min" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.published-1.8.40.128k.xgrammar" /> / <FactNumber id="constrain.published-1.8.40.128k.xgrammar-min" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.published-1.8.40.128k.llguidance" /> / <FactNumber id="constrain.published-1.8.40.128k.llguidance-min" /></td>
+              <td class="py-2"><FactNumber id="constrain.published-1.8.40.128k.vs-llguidance" /> faster than llguidance</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">same-host 1.8.41.0 (loaded host)</td>
+              <td class="py-2 pr-3">32k</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.same-host.32k.parsanol" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.same-host.32k.xgrammar" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.same-host.32k.llguidance" /></td>
+              <td class="py-2">loss vs xgrammar (<FactNumber id="constrain.same-host.32k.vs-xgrammar" />); win vs llguidance (<FactNumber id="constrain.same-host.32k.vs-llguidance" />)</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">same-host 1.8.41.0 (loaded host)</td>
+              <td class="py-2 pr-3">128k</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.same-host.128k.parsanol" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.same-host.128k.xgrammar" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.same-host.128k.llguidance" /></td>
+              <td class="py-2">parity vs xgrammar (<FactNumber id="constrain.same-host.128k.vs-xgrammar" />); win vs llguidance (<FactNumber id="constrain.same-host.128k.vs-llguidance" />)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="table-mask-open" class="scroll-mt-24 text-lg font-semibold text-gray-900 dark:text-white mt-10 mb-2">Table 3 — Mask compile latency (<code>mask_open</code>), rs#1206</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+        Thread-CPU minimum over legs; the official-script rows are the loaded-host official runs. Receipt:
+        <ReceiptLink sourceId="rs-mask-open-compile" />.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+              <th class="py-2 pr-3">lane</th>
+              <th class="py-2 pr-3">32k</th>
+              <th class="py-2 pr-3">128k</th>
+              <th class="py-2">target</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-600 dark:text-gray-300">
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">mask_open, published 1.8.40.0 wheel</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.32k.published-ms" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.128k.published-ms" /></td>
+              <td class="py-2">—</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">mask_open, rs#1206 candidate (engine + binding)</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.32k.candidate-ms" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.128k.candidate-ms" /></td>
+              <td class="py-2"><FactNumber id="constrain.mask-open.32k.target-ms" /> / <FactNumber id="constrain.mask-open.128k.target-ms" /> — met</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">engine open only, published 1.8.40.0</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.32k.engine-open-published-ms" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.128k.engine-open-published-ms" /></td>
+              <td class="py-2">—</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">engine open only, rs#1206 candidate</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.32k.engine-open-candidate-ms" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.128k.engine-open-candidate-ms" /></td>
+              <td class="py-2">—</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">official script compile, candidate</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.32k.official-candidate-ms" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.128k.official-candidate-ms" /></td>
+              <td class="py-2">vs baseline <FactNumber id="constrain.mask-open.32k.official-baseline-ms" /> / <FactNumber id="constrain.mask-open.128k.official-baseline-ms" /></td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">peak RSS, published → candidate</td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.32k.published-rss-mb" /> → <FactNumber id="constrain.mask-open.32k.candidate-rss-mb" /></td>
+              <td class="py-2 pr-3"><FactNumber id="constrain.mask-open.128k.published-rss-mb" /> → <FactNumber id="constrain.mask-open.128k.candidate-rss-mb" /></td>
+              <td class="py-2">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="table-wasm" class="scroll-mt-24 text-lg font-semibold text-gray-900 dark:text-white mt-10 mb-2">Table 4 — WASM tier: released 1.8.400 and the rs#1209 candidate</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+        Released receipt: <ReceiptLink sourceId="ts-wasm-shape-binary-1.8.400" />. Candidate:
+        <ReceiptLink sourceId="rs-wasm-small-doc-cold-start" />.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+              <th class="py-2 pr-3">lane (wasm)</th>
+              <th class="py-2 pr-3">parsanol</th>
+              <th class="py-2 pr-3">web-tree-sitter 0.27.3</th>
+              <th class="py-2">verdict</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-600 dark:text-gray-300">
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">raw parse, wall p50 (released 1.8.400)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.raw-parse.parsanol-p50" /></td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.raw-parse.tree-sitter-p50" /></td>
+              <td class="py-2"><FactNumber id="wasm.raw-parse.ratio-p50" /> (<FactNumber id="wasm.raw-parse.speedup-p50" /> faster)</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">raw parse, CPU p50 (released 1.8.400)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.raw-parse.parsanol-cpu-p50" /></td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.raw-parse.tree-sitter-cpu-p50" /></td>
+              <td class="py-2"><FactNumber id="wasm.raw-parse.speedup-cpu-p50" /> faster</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">raw parse, doc2 (released 1.8.400)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.raw-parse.doc2-parsanol-p50" /></td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.raw-parse.doc2-tree-sitter-p50" /></td>
+              <td class="py-2"><FactNumber id="wasm.raw-parse.doc2-ratio" /> — fixed-overhead gap (loss)</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">raw parse, doc2 (rs#1209 candidate)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.candidate.doc2-parsanol-p50" /></td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.candidate.doc2-tree-sitter-p50" /></td>
+              <td class="py-2">parity (released 1.8.400 read <FactNumber id="wasm.candidate.doc2-released-1.8.400" />)</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">raw parse, doc0 (rs#1209 candidate)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.candidate.doc0-parsanol-p50" /></td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.candidate.doc0-tree-sitter-p50" /></td>
+              <td class="py-2"><FactNumber id="wasm.candidate.doc0-ratio" /></td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">loadPacked + first parse, wall p50 (released → candidate)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.load.packed-plus-first-parse-p50-us" /> → <FactNumber id="wasm.candidate.load.packed-plus-first-parse-p50-us" /></td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.load.tree-sitter-plus-first-parse-p50-us" /> (1.8.400 host)</td>
+              <td class="py-2">candidate vs released same-process: <FactNumber id="wasm.candidate.ab.doc2-parsanol-min-us" /> vs <FactNumber id="wasm.candidate.ab.doc2-released-min-us" /> µs (doc2)</td>
+            </tr>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="py-2 pr-3">cold start, ready min (released → candidate)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.load.cold-parsanol-p50-ms" /> (p50, quiet) → <FactNumber id="wasm.candidate.cold.ready-min-ms" /> (min, loaded host)</td>
+              <td class="py-2 pr-3"><FactNumber id="wasm.load.cold-tree-sitter-p50-ms" /> (p50, quiet) → <FactNumber id="wasm.candidate.cold.tree-sitter-min-ms" /> (min, loaded host)</td>
+              <td class="py-2">candidate ÷ released interleaved: <FactNumber id="wasm.candidate.cold.vs-released" />; quiet estimate <FactNumber id="wasm.candidate.cold.quiet-estimate-ms" /> vs target <FactNumber id="wasm.candidate.cold.target-ms" /> — not demonstrated</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="honest" class="scroll-mt-24 mb-14">
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">The honest column</h2>
+      <div class="prose max-w-none">
+        <p>
+          Every loss on the current receipts, in one place — published with the same prominence as the
+          wins, with the issue tracking the follow-up where one exists:
+        </p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-4 mt-4">
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Published loss</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Artifact load vs tree-sitter</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            <FactNumber id="load.parsanol-packed-ms" /> packed vs tree-sitter's verification-free
+            <FactNumber id="load.tree-sitter-ms" /> — <FactNumber id="load.packed-vs-tree-sitter" /> slower,
+            while still verifying the checksum. rs#1216 in flight.
+          </p>
+          <ReceiptLink id="load.packed-vs-tree-sitter" label="same-host receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Published loss</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Mask step under host load</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            Same-host 32k: <FactNumber id="constrain.same-host.32k.parsanol" /> vs xgrammar's
+            <FactNumber id="constrain.same-host.32k.xgrammar" /> (<FactNumber id="constrain.same-host.32k.vs-xgrammar" />);
+            128k is parity (<FactNumber id="constrain.same-host.128k.vs-xgrammar" />). Quiet legs read
+            <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> vs
+            <FactNumber id="constrain.published-1.8.40.32k.xgrammar" />. rs#1207 engine merged (rs#1224;
+            binding parsanol-python#199); the load-33–67 acceptance run follows the release train.
+          </p>
+          <ReceiptLink sourceId="rs-mask-cell-margin" label="mask-cell-margin receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Published loss</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Mask compile on the published wheel</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            The 1.8.41.0 same-host table reads <FactNumber id="constrain.same-host.32k.parsanol-compile-ms" /> vs
+            xgrammar's <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> at 32k. rs#1206 is
+            merged (engine rs#1217, binding parsanol-python#197) and rides the 1.8.42 train: the candidate
+            reads <FactNumber id="constrain.mask-open.32k.candidate-ms" /> at 32k and
+            <FactNumber id="constrain.mask-open.128k.candidate-ms" /> at 128k against the 1.8.40.0 wheel's
+            <FactNumber id="constrain.mask-open.32k.published-ms" /> / <FactNumber id="constrain.mask-open.128k.published-ms" />;
+            the published-wheel confirmation follows the release train.
+          </p>
+          <ReceiptLink sourceId="rs-mask-open-compile" label="mask_open receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Named residual</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">WASM incremental and cold start</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            The 1.8.400 wasm receipt still falls back to a full reparse on edits
+            (<FactNumber id="wasm.incremental.doc0-fallback-p50-us" /> on doc0 vs web-tree-sitter's incremental
+            <FactNumber id="wasm.incremental.tree-sitter-doc0-p50-us" />); the session landed in the engine
+            (rs#1208) and the TypeScript binding is in flight (ts#195). Cold ready is
+            <FactNumber id="wasm.candidate.cold.vs-released" /> of the released 1.8.400 on the rs#1209 candidate;
+            the <FactNumber id="wasm.candidate.cold.target-ms" /> target is not demonstrated (quiet estimate
+            <FactNumber id="wasm.candidate.cold.quiet-estimate-ms" />).
+          </p>
+          <ReceiptLink sourceId="rs-wasm-small-doc-cold-start" label="wasm candidate receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Named residual</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Incremental prefix edits and cold open</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            The rs#1212 wire splice meets the ≤ 5 ms box on middle/append edits
+            (<FactNumber id="incr.splice.edit-mid-insert-ms" /> middle insert, <FactNumber id="incr.splice.repeated-best-ms" />
+            repeated-edit best), but prefix edits stay above it: offset-0 insert
+            <FactNumber id="incr.splice.prefix-offset0-ms" />, prepend <FactNumber id="incr.splice.prefix-prepend-ms" />,
+            first-half declaration rename <FactNumber id="incr.splice.prefix-rename-ms" />; the A/B ratio
+            <FactNumber id="incr.splice.ab-speedup-best" /> best is under the ≥ 40× target, and cold session open is
+            +<FactNumber id="incr.splice.cold-open-overhead-pct" /> over the fresh pipeline (target ~10%; was +41.6%).
+          </p>
+          <ReceiptLink sourceId="rs-incremental-wire-splice" label="wire-splice receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Parity, not a win</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Recovery metrics</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            Suffix recovery (<FactNumber id="recovery.suffix-vs-tree-sitter" />) and structure recall
+            (<FactNumber id="recovery.recall-vs-tree-sitter" />) are parity inside the ±10% band; the
+            diagnostic distance is the win (<FactNumber id="recovery.diagnostic-vs-tree-sitter" /> tighter than
+            tree-sitter).
+          </p>
+          <ReceiptLink sourceId="rs-same-host-1.8.41" label="same-host receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Tracked gap</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">ANTLR port coverage</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            <FactNumber id="grammars.units-accepting-upstream-example" /> of <FactNumber id="grammars.units" />
+            grammars-v4 ledger units accept at least one upstream example; the rest carry named gap causes in
+            the coverage ledger. Memory is <FactNumber id="memory.schema-normalized-ratio" /> normalized, down
+            from <FactNumber id="memory.schema-normalized-before-ratio" />, not zero-copy.
+          </p>
+          <ReceiptLink sourceId="grammars-ledger" label="coverage ledger" class="text-xs" />
+        </div>
+      </div>
+    </section>
+
+    <section id="sources" class="scroll-mt-24 mb-14">
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Receipts &amp; sources</h2>
+      <div class="prose max-w-none">
+        <p>
+          The facts layer is generated from these {receiptCount} dated sources by
+          <code>scripts/generate-facts.mjs</code> and verified by
+          <code>generate-facts.mjs --check</code> in the site conformance check. Every number on this page
+          links to one of them.
+        </p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+              <th class="py-2 pr-3">date</th>
+              <th class="py-2 pr-3">repo</th>
+              <th class="py-2 pr-3">receipt</th>
+              <th class="py-2">engine</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-600 dark:text-gray-300">
+            {factsFile.sources.map((s) => (
+              <tr class="border-b border-gray-100 dark:border-gray-800">
+                <td class="py-2 pr-3 whitespace-nowrap">{s.date}</td>
+                <td class="py-2 pr-3">{s.repo}</td>
+                <td class="py-2 pr-3"><a href={s.url} class="text-primary-600 dark:text-primary-400 hover:underline"><code>{s.path}</code></a></td>
+                <td class="py-2">{s.engine ?? '—'}{s.engineCommit ? ` @ ${s.engineCommit.slice(0, 7)}` : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="reproduce" class="scroll-mt-24 mb-6">
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Reproduce</h2>
+      <div class="prose max-w-none">
+        <p>
+          Every harness, corpus, trace and receipt lives in
+          <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">parsanol-rs benchmarks/sota</a> —
+          one command per suite, every runner asserting full consumption before a timing counts. The
+          site's facts layer is regenerated with <code>npm run generate:facts</code> and verified with
+          <code>npm run check:facts</code> (the conformance check runs it whenever the receipt checkouts are
+          present). The dated history of each lane stays in its own receipt; the counters that track
+          open follow-ups are the rs/ts/py issues named above.
+        </p>
+      </div>
+      <p class="mt-6 text-sm text-gray-500 dark:text-gray-400">
+        Explore the case by job: <a href="/use-cases" class="text-primary-600 dark:text-primary-400 hover:underline">Use cases</a> ·
+        <a href="/benchmarks" class="text-primary-600 dark:text-primary-400 hover:underline">Benchmarks</a> ·
+        <a href="/grammars" class="text-primary-600 dark:text-primary-400 hover:underline">Grammars</a> ·
+        <a href="/parg" class="text-primary-600 dark:text-primary-400 hover:underline">PARG</a>
+      </p>
+    </section>
+  </div>
+</Layout>

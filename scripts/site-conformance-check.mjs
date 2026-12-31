@@ -80,6 +80,11 @@ const REQUIRED_ROUTES = [
     routes: ["/use-cases/migrating/", "/use-cases/migrating"],
   },
   {
+    id: "report",
+    label: "/report",
+    routes: ["/report/", "/report"],
+  },
+  {
     id: "privacy",
     label: "/privacy/ (or /privacy)",
     routes: ["/privacy/", "/privacy"],

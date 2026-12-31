@@ -3632,5 +3632,62 @@
         "text": "This lane is also where the artifact-first principle gets tested hardest. A decoder's grammar format is narrower than PARG: it has no captures, no preprocess steps, no state atoms and no declared recovery. An exporter that quietly mapped the expressible subset and ignored the rest would produce a schema that accepts inputs the grammar rejects — the opposite of what a constrained-decoding user wants. Rejecting by name is the only honest behaviour, and it is what the lane does."
       }
     ]
+  },
+  {
+    "id": "2027-technical-report",
+    "date": "2026-12-31T16:00:00Z",
+    "title": "The 2027 technical report: one grammar, every runtime, the same tree — fast",
+    "summary": "The Parsanol 2027 technical report is live: one page that makes the case — sameness across five runtimes, speed against tree-sitter, safety with dated receipts, and grammar-valid token masks from the same checksummed artifact. Every figure is rendered from the receipt-generated facts layer.",
+    "tags": [
+      "report",
+      "technical-report",
+      "benchmarks",
+      "conformance",
+      "constrained-decoding",
+      "parg"
+    ],
+    "featured": true,
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Parsanol's [2027 technical report](https://www.parsanol.org/report) is live: one page that states the case for the project — one grammar, every runtime, the same tree, fast — with every figure rendered from the receipt-generated facts layer and linked to the dated receipt that measured it. Nothing on the page is hand-typed: the report reads `src/data/facts.json`, and the site conformance check fails when that file drifts from the checked-out receipts."
+      },
+      {
+        "type": "paragraph",
+        "text": "The report is organised around four pillars: **sameness** across runtimes, **speed**, **safety with receipts**, and **the constrained-decoding oracle from the same artifact**. It also publishes the registries — 733 Semalume lite-tier languages and 556 ANTLR grammars-v4 units — the comparison tables, and an honest column that lists the current losses beside the wins."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The four pillars"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Sameness across runtimes** — one checksummed `parsanol-tree/v2` artifact loads in Rust, Python, Ruby, TypeScript and the browser (wasm), and over the C ABI, producing the same named tree, the same bound value map and the same RFC 8785 canonical hash.",
+          "**Speed** — faster than tree-sitter on raw parse and keystroke-scale editing on one host in one session; the 2026-12-31 wire-splice round (rs#1212) takes an edit + normalize + wire on the 408 KB EXPRESS schema to 4.21 ms, 36.0× the fresh full pipeline at best.",
+          "**Safety with receipts** — every claim links to a dated receipt carrying its engine commit and host load, and the losses publish with the same prominence: artifact load vs tree-sitter, the loaded-host 32k mask step, WASM cold start, and recovery parity are all named in the honest column.",
+          "**The constrained-decoding oracle** — grammar-valid token masks from the same artifact on the llguidance-compatible wire. rs#1206's direct-vocab session open is merged (engine rs#1217, binding parsanol-python#197) and rides the 1.8.42 train: the candidate `mask_open` is 6.7 ms / 24.9 ms against the published 1.8.40.0 wheel's 55.1 ms / 212.5 ms at 32k / 128k."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The facts layer"
+      },
+      {
+        "type": "paragraph",
+        "text": "Every number on the report is one of 337 receipt-backed facts generated from 17 dated sources by `scripts/generate-facts.mjs`; the facts file is committed and audited by `generate-facts.mjs --check` inside the site conformance check. The sources include the 2026-12-31 same-host head-to-head, mask-engine-core, mask-step, mask_open compile, mask-cell margin, WASM small-document and wire-splice receipts."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Read it"
+      },
+      {
+        "type": "paragraph",
+        "text": "The report is at [parsanol.org/report](https://www.parsanol.org/report). The full tables and per-lane methodology are on [Benchmarks](https://www.parsanol.org/benchmarks), the registry numbers are on [Grammars](https://www.parsanol.org/grammars), and the live playground now runs the published `parsanol` npm 1.8.410 package."
+      }
+    ]
   }
 ]

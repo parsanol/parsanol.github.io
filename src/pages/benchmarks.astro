@@ -441,13 +441,18 @@ const resultsUrl = 'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks
           <li>
             <strong>Constrained decoding, loaded host:</strong> 32k <FactNumber id="constrain.same-host.32k.parsanol" />
             vs xgrammar <FactNumber id="constrain.same-host.32k.xgrammar" /> —
-            <FactNumber id="constrain.same-host.32k.vs-xgrammar" /> (rs#1207 in flight); 128k parity
+            <FactNumber id="constrain.same-host.32k.vs-xgrammar" /> (rs#1207 engine merged, rs#1224;
+            binding parsanol-python#199); 128k parity
             (<FactNumber id="constrain.same-host.128k.vs-xgrammar" />).
           </li>
           <li>
             <strong>Mask compile:</strong> <FactNumber id="constrain.same-host.32k.parsanol-compile-ms" />
-            vs xgrammar <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> at 32k
-            (rs#1206 in flight — engine half merged, binding ride pending).
+            vs xgrammar <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> at 32k on the
+            published 1.8.41.0 wheel. rs#1206 is merged (engine rs#1217, binding parsanol-python#197)
+            and rides the 1.8.42 train: candidate <FactNumber id="constrain.mask-open.32k.candidate-ms" />
+            vs <FactNumber id="constrain.mask-open.32k.published-ms" /> on the published 1.8.40.0 wheel
+            at 32k, <FactNumber id="constrain.mask-open.128k.candidate-ms" /> vs
+            <FactNumber id="constrain.mask-open.128k.published-ms" /> at 128k.
           </li>
           <li>
             <strong>WASM incremental:</strong> no incremental session in the 1.8.400/1.8.410 wasm
