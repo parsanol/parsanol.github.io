@@ -305,7 +305,7 @@ addFact(
 // ---------------------------------------------------------------------------
 
 const sameHostPath =
-  'benchmarks/sota/results/2026-12-31-same-host-headtohead-1.8.41.md'
+  'benchmarks/published/results/2026-12-31-same-host-headtohead-1.8.41.md'
 const sameHost = readFile('rs', sameHostPath)
 
 const sameHostCommit = mustMatch(
@@ -1024,7 +1024,7 @@ addFact(
 // 3. Constrained-decoding mask engine core, engine 1.8.41 (parsanol-rs)
 // ---------------------------------------------------------------------------
 
-const corePath = 'benchmarks/sota/results/2026-12-31-mask-engine-core-1.8.41.md'
+const corePath = 'benchmarks/published/results/2026-12-31-mask-engine-core-1.8.41.md'
 const coreMd = readFile('rs', corePath)
 const coreCommit = mustMatch(
   coreMd,
@@ -1100,7 +1100,7 @@ for (const [vocab, row] of [
 // ---------------------------------------------------------------------------
 
 const persistPath =
-  'benchmarks/sota/results/2026-12-31-mask-step-persistent-parser.md'
+  'benchmarks/published/results/2026-12-31-mask-step-persistent-parser.md'
 const persistMd = readFile('rs', persistPath)
 const persistCommit = mustMatch(
   persistMd,
@@ -1917,7 +1917,7 @@ addFact(
 // ---------------------------------------------------------------------------
 
 const incrPath =
-  'benchmarks/sota/results/2026-12-30-incremental-normalize.md'
+  'benchmarks/published/results/2026-12-30-incremental-normalize.md'
 const incrMd = readFile('rs', incrPath)
 const incrSchemaBytes = mustNum(
   incrMd,
@@ -2029,7 +2029,7 @@ addFact(
 // 8. Arena memory on the EXPRESS schema (parsanol-rs)
 // ---------------------------------------------------------------------------
 
-const memPath = 'benchmarks/sota/results/2026-12-30-arena-memory-1170.md'
+const memPath = 'benchmarks/published/results/2026-12-30-arena-memory-1170.md'
 const memMd = readFile('rs', memPath)
 const memInputBytes = mustNum(
   memMd,
@@ -2192,7 +2192,7 @@ addFact(
 // ---------------------------------------------------------------------------
 
 const ksPath =
-  'benchmarks/sota/results/2026-12-30-keystroke-step-scan-buckets.md'
+  'benchmarks/published/results/2026-12-30-keystroke-step-scan-buckets.md'
 const ksMd = readFile('rs', ksPath)
 const ksBase = mustMatch(
   ksMd,
@@ -2319,7 +2319,7 @@ addFact('grammars.lite-languages', srcLite, liteManifestCount, 'languages', 'Sem
 // 11. The constrained-decoding mask_open compile latency, rs#1206 (parsanol-rs)
 // ---------------------------------------------------------------------------
 
-const maskOpenPath = 'benchmarks/sota/results/2026-12-31-mask-open-compile.md'
+const maskOpenPath = 'benchmarks/published/results/2026-12-31-mask-open-compile.md'
 const maskOpenMd = readFile('rs', maskOpenPath)
 
 const maskOpenCommit = mustMatch(
@@ -2515,7 +2515,7 @@ addFact(
 // ---------------------------------------------------------------------------
 
 const wasmCandPath =
-  'benchmarks/sota/results/2026-12-31-wasm-small-doc-cold-start.md'
+  'benchmarks/published/results/2026-12-31-wasm-small-doc-cold-start.md'
 const wasmCandMd = readFile('rs', wasmCandPath)
 const wasmCandBase = mustMatch(
   wasmCandMd,
@@ -2785,7 +2785,7 @@ addFact('wasm.candidate.cold.target-ms', srcWasmCand, coldTarget, 'ms', 'Cold re
 // 13. LR lane loop-tail rewind census, rs#1211 (parsanol-rs)
 // ---------------------------------------------------------------------------
 
-const lrPath = 'benchmarks/sota/results/2026-12-31-lr-loop-rewind-1211.md'
+const lrPath = 'benchmarks/published/results/2026-12-31-lr-loop-rewind-1211.md'
 const lrMd = readFile('rs', lrPath)
 const lrBase = mustMatch(
   lrMd,
@@ -2861,7 +2861,7 @@ addFact('lr.lib-tests-passed', srcLr, lrTests, 'tests', 'cargo test --release -p
 // ---------------------------------------------------------------------------
 
 const splicePath =
-  'benchmarks/sota/results/2026-12-31-incremental-wire-splice.md'
+  'benchmarks/published/results/2026-12-31-incremental-wire-splice.md'
 const spliceMd = readFile('rs', splicePath)
 const spliceMeta = mustMatch(
   spliceMd,
@@ -2984,7 +2984,7 @@ addFact('incr.splice.prefix-rename-ms', srcSplice, Number(splicePrefix[3]), 'ms'
 // 15. The constrained-decoding official-cell margin under host load, rs#1207
 // ---------------------------------------------------------------------------
 
-const marginPath = 'benchmarks/sota/results/2026-12-31-mask-cell-margin.md'
+const marginPath = 'benchmarks/published/results/2026-12-31-mask-cell-margin.md'
 const marginMd = readFile('rs', marginPath)
 const marginTargets = mustMatch(
   marginMd,

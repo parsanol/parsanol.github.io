@@ -85,7 +85,7 @@ export function source(id: string): FactSource {
 /** The receipt path as displayed beside its evidence: relative to the
  *  benchmark directory. The link target keeps the full repository path. */
 export function receiptDisplayPath(receipt: string): string {
-  return receipt.replace(/^benchmarks\/sota\//, '')
+  return receipt.replace(/^benchmarks\/published\//, '')
 }
 
 /** Format a fact value the way the receipt states it (no invented digits). */

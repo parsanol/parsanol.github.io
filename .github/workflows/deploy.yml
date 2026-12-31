@@ -49,7 +49,7 @@ jobs:
             Cargo.toml
             benches
             docs
-            benchmarks/sota/results
+            benchmarks/published/results
             ENGINE-COMPAT.json
           sparse-checkout-cone-mode: false
 
