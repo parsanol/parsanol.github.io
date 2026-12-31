@@ -49,6 +49,36 @@ jobs:
             Cargo.toml
             benches
             docs
+            benchmarks/sota/results
+            ENGINE-COMPAT.json
+          sparse-checkout-cone-mode: false
+
+      - name: Checkout parsanol-ts (facts receipts)
+        uses: actions/checkout@v4
+        with:
+          repository: parsanol/parsanol-ts
+          path: parsanol-ts
+          sparse-checkout: |
+            benchmarks/2026-12-31-wasm-shape-binary-1-8-40.md
+          sparse-checkout-cone-mode: false
+
+      - name: Checkout parsanol-python (facts receipts)
+        uses: actions/checkout@v4
+        with:
+          repository: parsanol/parsanol-python
+          path: parsanol-python
+          sparse-checkout: |
+            benchmarks/receipts/2026-12-31-mask-step-1.8.40.md
+          sparse-checkout-cone-mode: false
+
+      - name: Checkout grammars (facts ledger)
+        uses: actions/checkout@v4
+        with:
+          repository: parsanol/grammars
+          path: grammars
+          sparse-checkout: |
+            coverage/ledger.json
+            lite/manifests
           sparse-checkout-cone-mode: false
 
       - name: Checkout parsanol-ruby
@@ -110,6 +140,11 @@ jobs:
 
       - name: Site conformance check
         run: npm run check:conformance
+        env:
+          PARSANOL_RS_DIR: ./parsanol-rs
+          PARSANOL_TS_DIR: ./parsanol-ts
+          PARSANOL_PY_DIR: ./parsanol-python
+          PARSANOL_GRAMMARS_DIR: ./grammars
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

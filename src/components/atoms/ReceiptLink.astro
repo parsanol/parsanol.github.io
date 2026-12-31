@@ -1,0 +1,37 @@
+---
+import { fact, source } from '../../lib/facts'
+
+interface Props {
+  id?: string
+  sourceId?: string
+  label?: string
+  showDate?: boolean
+  class?: string
+}
+
+const { id, sourceId, label, showDate = true, class: className } = Astro.props
+const f = id ? fact(id) : null
+const s = !f && sourceId ? source(sourceId) : null
+if (!f && !s) throw new Error('ReceiptLink: pass id or sourceId')
+
+const repo = f ? f.repo : s!.repo
+const receipt = f ? f.receipt : s!.path
+const receiptUrl = f ? f.receiptUrl : s!.url
+const date = f ? f.date : s!.date
+const engineLabel = f ? f.engine : s!.engine
+const hostLoad = f ? f.hostLoad : s!.hostLoad
+
+const file = receipt.includes('/') ? receipt.split('/').pop()! : receipt
+const text = label ?? `${repo}/${file}`
+const suffix = showDate
+  ? ` (${date}${engineLabel ? `, engine ${engineLabel}` : ''})`
+  : ''
+const title = [`${repo}/${receipt}`, date, hostLoad].filter(Boolean).join(' · ')
+---
+<a
+  href={receiptUrl}
+  target="_blank"
+  rel="noopener noreferrer"
+  class:list={['text-primary-600 dark:text-primary-400 hover:underline', className]}
+  title={title}
+>{text}{suffix}</a>
