@@ -35,7 +35,7 @@ The greedy harness generates grammar-valid output at **100% validity by the arti
 
 ## The recovery splice (1.5.8, rs#580)
 
-The recovery spine replays the UNCHANGED prefix forward from byte 0 with the same probe the resync rounds use — the recovered tree keeps the original nesting, and every truncate-class case that previously recovered a null tree now recovers its full good prefix. The 60-case harness: **windowed nTED 0.113 → 0.059** (tree-sitter 0.023), structure recall 52.8% → **67.5%**, 0/60 null recoveries (was 24), diagnostic distance unchanged. Receipt: `benchmarks/sota/results/2026-11-18-recovery-ted-shape.md`.
+The recovery spine replays the UNCHANGED prefix forward from byte 0 with the same probe the resync rounds use — the recovered tree keeps the original nesting, and every truncate-class case that previously recovered a null tree now recovers its full good prefix. The 60-case harness: **windowed nTED 0.113 → 0.059** (tree-sitter 0.023), structure recall 52.8% → **67.5%**, 0/60 null recoveries (was 24), diagnostic distance unchanged. Receipt: `benchmarks/published/results/2026-11-18-recovery-ted-shape.md`.
 
 The quiet-machine receipts re-bake (rs#581): the VM lands **0.079 µs/B** min-of-15 (13.6× over the load-affected baseline; 2.55× behind tree-sitter, ahead of Lark LALR and ANTLR), and the incremental harness covers all four corpus documents with identity 800/800.
 

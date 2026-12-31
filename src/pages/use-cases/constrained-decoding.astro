@@ -243,12 +243,12 @@ const stats = [
   <div class="not-prose my-6">
     <CodeBlock lang="bash" code={`python3.10 -m venv venv && . venv/bin/activate
 pip install 'parsanol==1.8.40.0' 'xgrammar==0.2.9' 'llguidance==1.9.1'
-python benchmarks/sota/constrained_decode_bench.py --vocab-size 32768 --steps 28
-python benchmarks/sota/constrained_decode_bench.py --vocab-size 131072 --steps 28`} />
+python benchmarks/published/constrained_decode_bench.py --vocab-size 32768 --steps 28
+python benchmarks/published/constrained_decode_bench.py --vocab-size 131072 --steps 28`} />
   </div>
   <p>
     Every harness, corpus and receipt lives in
-    <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">the parsanol-rs benchmark harnesses</a>;
+    <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/published">the parsanol-rs benchmark harnesses</a>;
     the claims here are the receipt rows, not summaries of them.
   </p>
 </UseCasePage>

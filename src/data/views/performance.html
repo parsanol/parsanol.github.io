@@ -44,7 +44,7 @@
           <p class="text-gray-600 dark:text-gray-400 mb-4">
             447,801 bytes of JSON across four documents, every engine through its canonical native
             binding, each cell tied to a dated receipt in
-            <a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota/results">the parsanol-rs benchmark results directory</a>.
+            <a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/published/results">the parsanol-rs benchmark results directory</a>.
           </p>
           <div class="card mb-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
@@ -92,7 +92,7 @@
             (refusals, budget overruns). On this corpus the walker alone measured <strong>0.0910
             µs/B</strong> (down from the 0.502 the 1.8.6 receipt published), the front door
             <strong>0.0229 — 3.97× faster than the 1.8.23 walker and at the VM's number</strong>
-            (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/sota/results/2026-12-26-interpreter-front-door.md">the 2026-12-26 front-door receipt</a>).
+            (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/published/results/2026-12-26-interpreter-front-door.md">the 2026-12-26 front-door receipt</a>).
           </p>
         </section>
 
@@ -204,7 +204,7 @@
             leaf (+3% on doc0's identity walk, inside the noise on doc3's). On the quieter
             <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">benchmark-receipts</code> runner the same build reads
             doc0 9.0 µs and doc3 22.0 µs with identity 0. Identity: <strong>0 failures in all 12
-            runs, 2,400 steps</strong> (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/sota/results/2026-12-27-arena-anchor-shift.md">the arena anchor shift receipt</a>).
+            runs, 2,400 steps</strong> (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/published/results/2026-12-27-arena-anchor-shift.md">the arena anchor shift receipt</a>).
             That is also why <strong>#798's L3 identity side table was measured
             out and not built</strong>: its target evaporated (the side table's ceiling is
             ~0.5–1.5% of an incumbent step, and the O(1)-read primitive it would ride measures
@@ -331,7 +331,7 @@
             per-call constant. <strong>rs#1079's ≤2 µs acceptance is not met</strong>: the
             remainder is the boundary-spanning spine re-derivation and the per-step retention,
             which need the frontier resume or the automaton engine — both still unbuilt
-            (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/sota/results/2026-12-27-mask-engine.md">the mask-engine receipt</a>).
+            (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/published/results/2026-12-27-mask-engine.md">the mask-engine receipt</a>).
           </p>
           <div class="grid md:grid-cols-3 gap-4 not-prose mb-4">
             <div class="card">
@@ -386,7 +386,7 @@
             </table>
           </div>
           <p class="text-gray-600 dark:text-gray-400">
-            Identical trees from every worker (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/sota/results/2026-12-26-ruby-gvl-release.md">the 2026-12-26 GVL-release receipt</a>).
+            Identical trees from every worker (<a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/published/results/2026-12-26-ruby-gvl-release.md">the 2026-12-26 GVL-release receipt</a>).
             Dynamic grammars keep the GVL: the release covers the static grammar path, where the
             derivation is a pure function of the artifact and the input.
           </p>
@@ -441,9 +441,9 @@
           </ul>
           <p class="text-gray-600 dark:text-gray-400 mt-4">
             The harness, corpora, traces, corrupted cases, and dated receipts live in
-            <a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">the parsanol-rs benchmark harnesses</a>
+            <a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/published">the parsanol-rs benchmark harnesses</a>
             — one command per suite to reproduce, one receipt per
             round under the
-            <a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota/results">results directory</a>.
+            <a class="text-primary-600 dark:text-primary-400 hover:underline" href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/published/results">results directory</a>.
           </p>
         </section>

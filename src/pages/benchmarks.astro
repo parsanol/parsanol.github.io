@@ -33,7 +33,7 @@ const criterionStamp = {
 }
 
 const sameHost = source('rs-same-host-1.8.41')
-const resultsUrl = 'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota/results'
+const resultsUrl = 'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/published/results'
 ---
 <Layout
   title="Benchmark receipts — Parsanol"
@@ -501,7 +501,7 @@ const resultsUrl = 'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks
         <pre><code>{`bash scripts/bench-report.sh   # -> benchmarks/latest.md`}</code></pre>
         <p>
           The harnesses, corpora, traces and corrupted cases live in the
-          <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">parsanol-rs benchmark directory</a>
+          <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/published">parsanol-rs benchmark directory</a>
           — one command per suite, every runner asserting full consumption before a timing counts.
           Operational receipts (load, parse, incremental, recovery) have their own harness and
           documented regression budgets:
