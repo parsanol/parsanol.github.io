@@ -2,8 +2,64 @@
 import Layout from '../layouts/Layout.astro'
 import Hero from '../components/organisms/Hero.astro'
 import FeatureCard from '../components/molecules/FeatureCard.astro'
+import FactStat from '../components/molecules/FactStat.astro'
+import FactNumber from '../components/atoms/FactNumber.astro'
+import ReceiptLink from '../components/atoms/ReceiptLink.astro'
+import Icon from '../components/atoms/Icon.astro'
+import CodeTabs from '../components/molecules/CodeTabs.astro'
 import news from '../data/news-manifest.json'
+import { engine } from '../lib/facts'
+import { useCases } from '../lib/use-cases'
+
 const recent = news.slice(0, 3)
+
+const quickstartParg = `# demo.parg  — compile once:  parg compile demo.parg -o demo.artifact.json
+grammar Demo version "1.0.0" {
+  skip = trivia
+  trivia = 1*" "
+  digit = %x30-39
+  number = 1*digit
+  publisher = %i"iso" / %i"ieee"
+  origin = publisher as publisher
+  serial = number as number
+  iso_identifier = origin serial
+}
+bindings iso_identifier {
+  publisher -> publisher (string)
+  number -> number (integer)
+}
+entry identifier: iso_identifier`
+
+const quickstartRust = `use parsanol::PargArtifact;
+
+// from_path loads JSON or packed .pargc; the checksum is verified on load
+let artifact = PargArtifact::from_path("demo.artifact.pargc")?;
+let bound = artifact.parse_and_bind("identifier", "iso 12345")?;
+// => { publisher: "iso", number: 12345 }`
+
+const quickstartPython = `from parsanol import PargArtifact
+
+artifact = PargArtifact.from_path("demo.artifact.json")   # verifies sha256
+bound = artifact.parse_and_bind("iso 12345", "identifier")
+# => {"publisher": "iso", "number": 12345}`
+
+const quickstartRuby = `require "parsanol"
+
+artifact = Parsanol::PARG::Artifact.load("demo.artifact.json")
+artifact.parse_and_bind("identifier", "iso 12345")
+# => { publisher: "iso", number: 12345 }`
+
+const quickstartTs = `import { PargRuntime } from "parsanol";
+
+const rt = PargRuntime.load("demo", undefined, process.env.PARG_ARTIFACT_DIR);
+const bound = rt.parseAndBind("iso 12345");   // bound capture map
+const shape = rt.parseShape("iso 12345");     // parsanol-shape tree`
+
+const quickstartBrowser = `import initialize, { PargArtifactJs } from "parsanol/browser";
+
+await initialize();                          // the verified wasm binary
+const parg = new PargArtifactJs(artifactJson);
+const bound = parg.parseAndBind("identifier", "iso 12345");`
 
 const abilities = [
   {
@@ -27,7 +83,7 @@ const abilities = [
   {
     icon: 'layers',
     title: 'One grammar, every runtime',
-    body: 'PARG is the grammar language: write once, compile to a checksummed parsanol-tree/v2 artifact; Ruby, Rust, WebAssembly, and the TypeScript runtime consume the same bytes and build the same tree.',
+    body: 'PARG is the grammar language: write once, compile to a checksummed parsanol-tree/v2 artifact; Rust, Python (PyO3 abi3), Ruby, TypeScript Node, the browser wasm and the C ABI consume the same bytes and build the same tree.',
     links: [
       { href: '/parg', label: 'Meet PARG' },
       { href: '/architecture', label: 'Architecture' },
@@ -36,26 +92,32 @@ const abilities = [
   {
     icon: 'check',
     title: 'Verified identical, every day',
-    body: 'A 32-artifact conformance corpus, a nightly five-engine differential fuzz — including a reference walker with every optimization switched off — and shipped-artifact audits keep "identical everywhere" an enforced property.',
+    body: 'A conformance corpus, a nightly five-engine differential fuzz — including a reference walker with every optimization switched off — and shipped-artifact audits keep "identical everywhere" an enforced property, with the canonical value hash as the cross-runtime identity.',
     links: [{ href: '/feature-comparison', label: 'Engine comparison' }],
   },
   {
     icon: 'lightning',
     title: 'Fast where it counts',
-    body: 'Packrat parsing with O(n) guarantees. On real documents the native engine parses the same grammar roughly 3.6× faster than parslet, with a bytecode VM and incremental sessions for editor-scale reparse.',
-    links: [{ href: '/backends', label: 'Backends & benchmarks' }],
+    body: 'Packrat parsing with O(n) guarantees. On the same host the native VM parses the JSON corpus faster than tree-sitter\'s C automaton, with a bytecode VM and incremental sessions for editor-scale reparse — every number a dated receipt.',
+    links: [
+      { href: '/benchmarks', label: 'Benchmark receipts' },
+      { href: '/backends', label: 'Backends' },
+    ],
   },
   {
     icon: 'puzzle',
     title: 'Real-world grammar features',
-    body: 'Skip/trivia injection with comment capture, atomic rules, compile-time left-recursion rewriting with precedence tiers, lookbehind guards, and runtime state atoms — the things real formats actually need.',
+    body: 'Skip/trivia injection with comment capture, atomic rules, compile-time left-recursion rewriting with precedence tiers, lookbehind guards, runtime state atoms, and a lexer token layer — the things real formats actually need.',
     links: [{ href: '/parg/language', label: 'Language tour' }],
   },
   {
     icon: 'code',
     title: 'Tooling that meets you where you are',
-    body: 'A language server, a browser playground running the shipped wasm binary, and Ruby-DSL / PARG frontends feeding the same portable core. Next milestone: the compiler itself as wasm — live grammar compilation in the browser (parsanol-rs#298).',
-    links: [{ href: '/playground', label: 'Open the playground' }],
+    body: 'A language server (the parsanol-lsp crate), a browser playground running the shipped wasm binary with live in-browser grammar compilation, and Ruby-DSL / PARG frontends feeding the same portable core.',
+    links: [
+      { href: '/playground', label: 'Open the playground' },
+      { href: '/grammars', label: 'Grammar registry' },
+    ],
   },
 ]
 
@@ -96,7 +158,7 @@ const productionFeatures = [
     icon: 'sync',
     title: 'Incremental Parsing',
     body: 'Editor integration with cache invalidation. Only re-parse affected regions after edits.',
-    link: { href: '/performance#keystroke-scale-incremental-editing', label: 'Incremental receipts' },
+    link: { href: '/performance#incremental', label: 'Incremental receipts' },
   },
   {
     icon: 'layers',
@@ -107,7 +169,7 @@ const productionFeatures = [
   {
     icon: 'gem',
     title: 'Ruby Bindings',
-    body: 'Up to 1300x faster than pure Ruby. Parslet-compatible API for easy migration. Slice objects with position info.',
+    body: 'Native-speed Ruby bindings with a Parslet-compatible API for easy migration. Slice objects with position info.',
     link: { href: '/ruby-bindings', label: 'Ruby bindings' },
   },
   {
@@ -164,24 +226,186 @@ const optimizations = [
   },
 ]
 ---
-<Layout title="Parsanol">
+<Layout
+  title="Parsanol — One grammar. Every runtime. The same tree — fast."
+  description="Compile a grammar once into a checksummed artifact; parse it byte-identically in Rust, Python, Ruby, TypeScript and the browser (wasm) — faster than tree-sitter, with a typed AST, IDE-grade error recovery, incremental editing, and grammar-valid LLM token masks from the same artifact."
+>
   <Hero />
+
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <section class="mb-16">
-      <h2 class="text-2xl font-semibold mb-6">SOTA, with receipts</h2>
+    <!-- Start here by job -->
+    <section class="mb-16" id="start-here">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Start here by job</div>
+          <h2 class="text-2xl font-semibold mt-1 text-gray-900 dark:text-white">What are you building?</h2>
+        </div>
+        <a href="/use-cases" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">All use cases →</a>
+      </div>
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {useCases.map((uc) => (
+          <a href={uc.slug} class="card card-hover block group">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 flex-shrink-0 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                <Icon name={uc.icon} class="text-primary-600 dark:text-primary-400" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">{uc.job}</div>
+                <h3 class="text-base font-semibold text-gray-900 dark:text-white mt-0.5 group-hover:text-primary-600 dark:group-hover:text-primary-400">{uc.title}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">{uc.summary}</p>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Three proof pillars -->
+    <section class="mb-16" id="pillars">
+      <h2 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-white">Three proof pillars</h2>
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">1 · Sameness</div>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mt-1 mb-3">One checksummed artifact, five runtimes</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+            A PARG grammar compiles once into a sha256-checksummed <code>parsanol-tree/v2</code>
+            artifact. The Rust VM, Python (PyO3 abi3), Ruby (native gem + ffi tier), TypeScript Node,
+            the browser wasm and the C ABI load the same bytes and build the same tree.
+          </p>
+          <ul class="text-sm text-gray-600 dark:text-gray-300 space-y-1.5 mb-4">
+            <li>• Engine <strong>{engine.version}</strong> across the fleet: crates <code>{engine.runtimes.crates}</code>, npm <code>{engine.runtimes.npm}</code>, PyPI <code>{engine.runtimes.pypi}</code>, RubyGems <code>{engine.runtimes.rubygems}</code>, wasm <code>{engine.runtimes.wasm}</code>.</li>
+            <li>• A conformance corpus, nightly differentials and fuzzing keep “identical” enforced.</li>
+            <li>• The bound map has one RFC 8785 canonical sha256 on every runtime.</li>
+          </ul>
+          <div class="text-sm flex flex-wrap gap-x-4 gap-y-1">
+            <a href="/use-cases/multi-runtime-services" class="text-primary-600 dark:text-primary-400 hover:underline">Multi-runtime services →</a>
+            <a href="/architecture#contract" class="text-primary-600 dark:text-primary-400 hover:underline">The contract stack →</a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">2 · Speed</div>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mt-1 mb-3">Faster than tree-sitter on the same host</h3>
+          <ul class="text-sm text-gray-600 dark:text-gray-300 space-y-1.5 mb-4">
+            <li>• Raw parse: <FactNumber id="raw-parse.vm-vs-tree-sitter" /> faster — <FactNumber id="raw-parse.parsanol-vm" /> vs <FactNumber id="raw-parse.tree-sitter" />; the interpreter front door reads <FactNumber id="raw-parse.parsanol-interpreter" />.</li>
+            <li>• Keystroke step: <FactNumber id="keystroke.doc0-parsanol" /> vs <FactNumber id="keystroke.doc0-tree-sitter" /> on doc0 (<FactNumber id="keystroke.doc0-ratio" />) and <FactNumber id="keystroke.doc3-parsanol" /> vs <FactNumber id="keystroke.doc3-tree-sitter" /> on doc3 (<FactNumber id="keystroke.doc3-ratio" />).</li>
+            <li>• Incremental edit end-to-end: <FactNumber id="incremental.speedup-best" /> than a fresh parse on the 408 KB EXPRESS schema.</li>
+            <li>• Memory: <FactNumber id="memory.schema-normalized-ratio" /> normalized on the 21 KB schema, down from <FactNumber id="memory.schema-normalized-before-ratio" />.</li>
+          </ul>
+          <div class="text-sm flex flex-wrap gap-x-4 gap-y-1">
+            <a href="/benchmarks" class="text-primary-600 dark:text-primary-400 hover:underline">Benchmark receipts →</a>
+            <a href="/use-cases/editors-and-lsp" class="text-primary-600 dark:text-primary-400 hover:underline">Editors &amp; LSP →</a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">3 · Safety with receipts</div>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mt-1 mb-3">Losses publish beside the wins</h3>
+          <ul class="text-sm text-gray-600 dark:text-gray-300 space-y-1.5 mb-4">
+            <li>• Every claim is a dated, reproducible receipt with engine commit and host load.</li>
+            <li>• The current load lane is a <strong>loss</strong>: <FactNumber id="load.parsanol-packed-ms" /> vs tree-sitter’s <FactNumber id="load.tree-sitter-ms" /> (<FactNumber id="load.packed-vs-tree-sitter" />; rs#1216 in flight).</li>
+            <li>• Constrained decoding: <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> vs xgrammar <FactNumber id="constrain.published-1.8.40.32k.xgrammar" /> at 32k on quiet legs, but <FactNumber id="constrain.same-host.32k.parsanol" /> vs <FactNumber id="constrain.same-host.32k.xgrammar" /> under host load (rs#1207 in flight).</li>
+            <li>• Mask compile is slower than xgrammar (<FactNumber id="constrain.same-host.32k.parsanol-compile-ms" /> vs <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" />; rs#1206 in flight).</li>
+          </ul>
+          <div class="text-sm flex flex-wrap gap-x-4 gap-y-1">
+            <a href="/benchmarks#honest-column" class="text-primary-600 dark:text-primary-400 hover:underline">The honest column →</a>
+            <a href="/use-cases/constrained-decoding" class="text-primary-600 dark:text-primary-400 hover:underline">Constrained decoding →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live numbers band -->
+    <section class="mb-16" id="numbers">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div>
+          <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">The numbers, live from the receipts</h2>
+          <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">
+            Generated by <code>scripts/generate-facts.mjs</code> from the dated receipts; every tile links its source.
+          </p>
+        </div>
+        <a href="/benchmarks" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">All receipts →</a>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <FactStat id="raw-parse.vm-vs-tree-sitter" label="Raw parse vs tree-sitter (same host)" />
+        <FactStat id="keystroke.doc3-ratio" label="Keystroke step vs tree-sitter, doc3 (same host)" />
+        <FactStat id="incremental.speedup-best" label="Edit + normalize + wire vs a fresh parse (EXPRESS schema)" />
+        <FactStat id="memory.schema-normalized-ratio" label="Normalized arena on the EXPRESS schema" />
+        <FactStat id="constrain.published-1.8.40.32k.parsanol" label="Mask step at 32k, published 1.8.40.0 wheel" />
+        <FactStat id="constrain.engine-core.32k" label="Mask engine core at 32k (in-crate, 1.8.41)" />
+        <FactStat id="wasm.raw-parse.speedup-p50" label="WASM raw parse vs web-tree-sitter wasm" />
+        <FactStat id="load.packed-vs-tree-sitter" label="Artifact load vs tree-sitter — a published loss (rs#1216 in flight)" />
+      </div>
+    </section>
+
+    <!-- Quickstart by runtime -->
+    <section class="mb-16" id="quickstart">
+      <h2 class="text-2xl font-semibold mb-2 text-gray-900 dark:text-white">Quickstart by runtime</h2>
+      <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-3xl">
+        The same grammar, the same compiled artifact, five doors. Compile once with
+        <code>parg compile demo.parg -o demo.artifact.json</code> (or pack it to
+        <code>demo.artifact.pargc</code>); every runtime below verifies the checksum before parsing.
+      </p>
+      <div class="grid lg:grid-cols-5 gap-6 items-start">
+        <div class="lg:col-span-3 not-prose">
+          <CodeTabs
+            tabs={[
+              { name: 'parg', label: 'demo.parg', lang: 'text', code: quickstartParg },
+              { name: 'rust', label: 'Rust', lang: 'rust', badge: 'rust', code: quickstartRust },
+              { name: 'python', label: 'Python', lang: 'python', badge: 'python', code: quickstartPython },
+              { name: 'ruby', label: 'Ruby', lang: 'ruby', badge: 'ruby', code: quickstartRuby },
+              { name: 'typescript', label: 'TypeScript', lang: 'typescript', badge: 'js', code: quickstartTs },
+              { name: 'browser', label: 'Browser', lang: 'typescript', badge: 'js', code: quickstartBrowser },
+            ]}
+          />
+        </div>
+        <div class="lg:col-span-2 grid gap-3 text-sm">
+          <a href="/installation" class="card card-hover block">
+            <div class="font-semibold text-gray-900 dark:text-white">Installation</div>
+            <p class="text-gray-600 dark:text-gray-300">Cargo, pip, gem, npm — and the wasm/browser entries.</p>
+          </a>
+          <a href="/rust" class="card card-hover block">
+            <div class="font-semibold text-gray-900 dark:text-white">Rust guide</div>
+            <p class="text-gray-600 dark:text-gray-300">The crate, the combinators, and the artifact API.</p>
+          </a>
+          <a href="/python-bindings" class="card card-hover block">
+            <div class="font-semibold text-gray-900 dark:text-white">Python bindings</div>
+            <p class="text-gray-600 dark:text-gray-300">PyO3 abi3 wheels, packed artifacts, the canonical gate.</p>
+          </a>
+          <a href="/ruby-bindings" class="card card-hover block">
+            <div class="font-semibold text-gray-900 dark:text-white">Ruby bindings</div>
+            <p class="text-gray-600 dark:text-gray-300">Native gem, Parslet compatibility, streaming, Ractor safety.</p>
+          </a>
+          <a href="/typescript-bindings" class="card card-hover block">
+            <div class="font-semibold text-gray-900 dark:text-white">TypeScript bindings</div>
+            <p class="text-gray-600 dark:text-gray-300">Node runtime, browser entry, Cloudflare Workers, recovery.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOTA, with receipts (honesty framing) -->
+    <section class="mb-16" id="sota">
+      <h2 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-white">SOTA, with receipts</h2>
       <div class="card p-6 mb-4">
         <p class="text-gray-600 dark:text-gray-300 mb-4">
           One grammar compiles once into a checksummed artifact that five runtimes parse
           byte-identically — enforced by a conformance corpus, nightly differentials, and a fuzzing
           gate that found a real panic on its first run. The engine self-hosts its own language
-          server and compiles itself into grammar-valid LLM token masks at 100% validity. Every
-          performance claim ships as a dated, reproducible receipt, and the losses publish with the
-          same prominence as the wins.
+          server and compiles itself into grammar-valid LLM token masks. Every performance claim
+          ships as a dated, reproducible receipt, and the losses publish with the same prominence as
+          the wins — the current ones are listed right here.
         </p>
         <div class="grid sm:grid-cols-3 gap-4 text-sm not-prose">
           <a href="/performance" class="card hover:border-primary-400 transition block">
             <div class="font-semibold mb-1">Performance</div>
-            <p class="text-gray-600 dark:text-gray-300">1.6× ahead of tree-sitter's C automaton in the 2026-12-14 head-to-head — closed from 37× behind with byte-identical trees at every step — recovery diagnostics 3.6× tighter and recall ahead (97.5% vs 97.2%), every keystroke on the fast path, artifact load below tree-sitter's 6.2 ms require (4.1 ms), and the constrained-decoding loss published alongside.</p>
+            <p class="text-gray-600 dark:text-gray-300">
+              <FactNumber id="raw-parse.vm-vs-tree-sitter" /> ahead of tree-sitter’s C automaton on the
+              2026-12-31 same-host receipt (<FactNumber id="raw-parse.parsanol-vm" /> vs
+              <FactNumber id="raw-parse.tree-sitter" />), <FactNumber id="keystroke.doc3-ratio" /> faster
+              keystroke steps on doc3, <FactNumber id="incremental.speedup-best" /> edit +
+              normalize + wire versus a fresh parse, and memory at
+              <FactNumber id="memory.schema-normalized-ratio" /> normalized (was
+              <FactNumber id="memory.schema-normalized-before-ratio" />).
+            </p>
           </a>
           <a href="/architecture" class="card hover:border-primary-400 transition block">
             <div class="font-semibold mb-1">Architecture</div>
@@ -193,10 +417,56 @@ const optimizations = [
           </a>
         </div>
       </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Published loss</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Artifact load</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            <FactNumber id="load.parsanol-packed-ms" /> packed vs tree-sitter’s verification-free
+            <FactNumber id="load.tree-sitter-ms" /> — <FactNumber id="load.packed-vs-tree-sitter" />,
+            while still verifying the checksum. rs#1216 in flight.
+          </p>
+          <ReceiptLink id="load.packed-vs-tree-sitter" label="same-host receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Published loss</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Mask step under host load</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            Same-host 32k: <FactNumber id="constrain.same-host.32k.parsanol" /> vs xgrammar’s
+            <FactNumber id="constrain.same-host.32k.xgrammar" /> (<FactNumber id="constrain.same-host.32k.vs-xgrammar" />);
+            128k is parity (<FactNumber id="constrain.same-host.128k.vs-xgrammar" />). Quiet legs read
+            <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> vs
+            <FactNumber id="constrain.published-1.8.40.32k.xgrammar" />. rs#1207 in flight.
+          </p>
+          <ReceiptLink id="constrain.same-host.32k.vs-xgrammar" label="same-host receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Published loss</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Mask compile</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            <FactNumber id="constrain.same-host.32k.parsanol-compile-ms" /> vs xgrammar’s
+            <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> at 32k on the same-host table.
+            rs#1206 is in flight (engine half merged; the binding ride and published wheel follow).
+          </p>
+          <ReceiptLink id="constrain.same-host.32k.parsanol-compile-ms" label="same-host receipt" class="text-xs" />
+        </div>
+        <div class="card">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Named residual</div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-1">WASM incremental</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300">
+            The 1.8.400/1.8.410 wasm receipt still falls back to a full reparse on edits
+            (<FactNumber id="wasm.incremental.doc0-fallback-p50-us" /> on doc0 vs web-tree-sitter’s
+            incremental <FactNumber id="wasm.incremental.tree-sitter-doc0-p50-us" />). The session
+            landed in the engine (rs#1208); the ts binding is in flight (ts#195).
+          </p>
+          <ReceiptLink id="wasm.incremental.doc0-fallback-p50-us" label="wasm receipt" class="text-xs" />
+        </div>
+      </div>
     </section>
 
+    <!-- Capabilities (existing content, updated numbers) -->
     <section class="mb-16">
-      <h2 class="text-2xl font-semibold mb-6">What Parsanol does today</h2>
+      <h2 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-white">What Parsanol does today</h2>
       <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {abilities.map((ability) => (
           <FeatureCard
@@ -210,7 +480,7 @@ const optimizations = [
     </section>
 
     <section class="mb-16">
-      <h2 class="text-2xl font-semibold mb-4">Why Parsanol?</h2>
+      <h2 class="text-2xl font-semibold mb-4 text-gray-900 dark:text-white">Why Parsanol?</h2>
       <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-2xl">
         A modern parser combinator library that combines power, flexibility, and ease of use.
       </p>
@@ -226,7 +496,7 @@ const optimizations = [
     </section>
 
     <section class="mb-16">
-      <h2 class="text-2xl font-semibold mb-4">Production-Ready Features</h2>
+      <h2 class="text-2xl font-semibold mb-4 text-gray-900 dark:text-white">Production-Ready Features</h2>
       <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-2xl">
         Built for real-world applications with streaming, incremental parsing, and multi-language support.
       </p>
@@ -243,18 +513,20 @@ const optimizations = [
     </section>
 
     <section class="mb-16">
-      <h2 class="text-2xl font-semibold mb-4">Performance that matters</h2>
+      <h2 class="text-2xl font-semibold mb-4 text-gray-900 dark:text-white">Performance that matters</h2>
       <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-3xl">
         Packrat parsing with an O(n) guarantee, a zero-copy fast path, and a
         native engine that shares the grammar across runtimes. The dated,
         reproducible receipts — throughput, recovery, incremental editing, and
         the artifact economics — live on
+        <a href="/benchmarks" class="text-primary-600 dark:text-primary-400 hover:underline">Benchmarks</a>
+        and
         <a href="/performance" class="text-primary-600 dark:text-primary-400 hover:underline">Performance</a>;
         the engine-by-engine throughput matrix lives on
         <a href="/backends" class="text-primary-600 dark:text-primary-400 hover:underline">Backends</a>.
       </p>
 
-      <h3 class="text-lg font-semibold mb-3">How Parsanol compares</h3>
+      <h3 class="text-lg font-semibold mb-3 text-gray-900 dark:text-white">How Parsanol compares</h3>
       <div class="overflow-x-auto">
         <table class="w-full max-w-4xl">
           <thead>
@@ -328,7 +600,7 @@ const optimizations = [
     </section>
 
     <section class="mb-16">
-      <h2 class="text-2xl font-semibold mb-4">Optimization Techniques</h2>
+      <h2 class="text-2xl font-semibold mb-4 text-gray-900 dark:text-white">Optimization Techniques</h2>
       <p class="text-gray-600 dark:text-gray-300 mb-6 max-w-2xl">
         Every layer is optimized for speed and memory efficiency. The compile
         pipeline and engine contracts are documented on
@@ -345,7 +617,7 @@ const optimizations = [
     </section>
 
     <section>
-      <h2 class="text-2xl font-semibold mb-4">Recent News</h2>
+      <h2 class="text-2xl font-semibold mb-4 text-gray-900 dark:text-white">Recent News</h2>
       <div class="grid md:grid-cols-3 gap-4">
         {recent.map((p: any) => (
           <a href={`/news/${p.id}`} class="card hover:border-primary-400 transition">
