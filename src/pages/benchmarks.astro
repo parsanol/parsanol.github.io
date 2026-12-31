@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro'
 import DocsNav from '../components/organisms/DocsNav.astro'
 import FactNumber from '../components/atoms/FactNumber.astro'
 import ReceiptLink from '../components/atoms/ReceiptLink.astro'
-import { factsFile, engine, source } from '../lib/facts'
+import { factsFile, engine, source, receiptDisplayPath } from '../lib/facts'
 
 // Every published benchmark value below is read from src/data/facts.json,
 // which scripts/generate-facts.mjs builds from the dated receipts in the
@@ -482,14 +482,14 @@ const resultsUrl = 'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks
               <tr>
                 <td style="white-space: nowrap">{s.date}</td>
                 <td>{s.repo}</td>
-                <td><a href={s.url}><code>{s.path}</code></a></td>
+                <td><a href={s.url}><code>{receiptDisplayPath(s.path)}</code></a></td>
                 <td>{s.engine ?? '—'}{s.engineCommit ? ` @ ${s.engineCommit.slice(0, 7)}` : ''}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p>
-          Dated receipt files live under <a href={resultsUrl}>parsanol-rs benchmarks/sota/results/</a>,
+          Dated receipt files live in the <a href={resultsUrl}>parsanol-rs benchmark results directory</a>,
           <a href="https://github.com/parsanol/parsanol-python/tree/main/benchmarks/receipts">parsanol-python benchmarks/receipts/</a>
           and <a href="https://github.com/parsanol/parsanol-ts/tree/main/benchmarks">parsanol-ts benchmarks/</a>.
           The narrative, caveats and per-round history are on <a href="/performance">Performance</a>;
@@ -500,8 +500,8 @@ const resultsUrl = 'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks
         <p>One command reproduces the criterion receipt locally:</p>
         <pre><code>{`bash scripts/bench-report.sh   # -> benchmarks/latest.md`}</code></pre>
         <p>
-          The harnesses, corpora, traces and corrupted cases live in
-          <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">benchmarks/sota/</a>
+          The harnesses, corpora, traces and corrupted cases live in the
+          <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">parsanol-rs benchmark directory</a>
           — one command per suite, every runner asserting full consumption before a timing counts.
           Operational receipts (load, parse, incremental, recovery) have their own harness and
           documented regression budgets:

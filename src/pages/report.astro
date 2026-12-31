@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro'
 import FactNumber from '../components/atoms/FactNumber.astro'
 import FactStat from '../components/molecules/FactStat.astro'
 import ReceiptLink from '../components/atoms/ReceiptLink.astro'
-import { engine, factsFile, fact, fmt, withUnit } from '../lib/facts'
+import { engine, factsFile, fact, fmt, withUnit, receiptDisplayPath } from '../lib/facts'
 
 // Every figure on this report is rendered from src/data/facts.json (generated
 // from the dated receipts by scripts/generate-facts.mjs); nothing here is
@@ -46,7 +46,7 @@ const toc = [
   <section class="bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 border-b border-gray-200 dark:border-gray-700">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
       <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
-        Technical report · SOTA 2028 (sixth edition)
+        Technical report · 2027 edition
       </div>
       <h1 class="mt-3 text-3xl md:text-5xl font-bold text-gray-900 dark:text-white tracking-tight">
         One grammar. Every runtime.{' '}
@@ -852,7 +852,7 @@ const toc = [
               <tr class="border-b border-gray-100 dark:border-gray-800">
                 <td class="py-2 pr-3 whitespace-nowrap">{s.date}</td>
                 <td class="py-2 pr-3">{s.repo}</td>
-                <td class="py-2 pr-3"><a href={s.url} class="text-primary-600 dark:text-primary-400 hover:underline"><code>{s.path}</code></a></td>
+                <td class="py-2 pr-3"><a href={s.url} class="text-primary-600 dark:text-primary-400 hover:underline"><code>{receiptDisplayPath(s.path)}</code></a></td>
                 <td class="py-2">{s.engine ?? '—'}{s.engineCommit ? ` @ ${s.engineCommit.slice(0, 7)}` : ''}</td>
               </tr>
             ))}
@@ -866,7 +866,7 @@ const toc = [
       <div class="prose max-w-none">
         <p>
           Every harness, corpus, trace and receipt lives in
-          <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">parsanol-rs benchmarks/sota</a> —
+          <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">parsanol-rs benchmark harnesses</a> —
           one command per suite, every runner asserting full consumption before a timing counts. The
           site's facts layer is regenerated with <code>npm run generate:facts</code> and verified with
           <code>npm run check:facts</code> (the conformance check runs it whenever the receipt checkouts are
