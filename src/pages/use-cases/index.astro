@@ -1,0 +1,68 @@
+---
+import Layout from '../../layouts/Layout.astro'
+import Icon from '../../components/atoms/Icon.astro'
+import FactStat from '../../components/molecules/FactStat.astro'
+import { useCases } from '../../lib/use-cases'
+---
+<Layout
+  title="Use cases — Parsanol"
+  description="Start here by job: constrained decoding for LLM serving, editors and LSP, standards and document models, multi-runtime services, browser and edge, and migrating from Parslet, Pest, ANTLR or tree-sitter."
+>
+  <section class="bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 border-b border-gray-200 dark:border-gray-700">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Start here by job</div>
+      <h1 class="mt-2 text-4xl md:text-5xl font-bold text-gray-900 dark:text-white tracking-tight">Use cases</h1>
+      <p class="mt-5 text-lg text-gray-600 dark:text-gray-300 max-w-3xl">
+        One grammar compiles once into a checksummed artifact. From there the same bytes drive a
+        constrained-decoding mask, an incremental editor session, a document model, a polyglot
+        service, a browser or edge worker — or a migration off the parser you already have. Pick the
+        job that matches yours; every page carries its dated receipts, including the losses.
+      </p>
+    </div>
+  </section>
+
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="grid md:grid-cols-2 gap-4">
+      {useCases.map((uc) => (
+        <a href={uc.slug} class="card card-hover block group">
+          <div class="flex items-start gap-4">
+            <div class="w-11 h-11 flex-shrink-0 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+              <Icon name={uc.icon} size="lg" class="text-primary-600 dark:text-primary-400" />
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">{uc.job}</div>
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-white mt-0.5 group-hover:text-primary-600 dark:group-hover:text-primary-400">{uc.title}</h2>
+              <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">{uc.summary}</p>
+              <span class="inline-block mt-2 text-sm text-primary-600 dark:text-primary-400">Read the use case →</span>
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">The proof, in four numbers</h2>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <FactStat id="raw-parse.vm-vs-tree-sitter" label="Faster raw parse than tree-sitter (same host)" />
+        <FactStat id="keystroke.doc3-ratio" label="Faster incremental step on doc3 (same host)" />
+        <FactStat id="incremental.speedup-best" label="Edit + normalize + wire vs a fresh full parse" />
+        <FactStat id="constrain.published-1.8.40.32k.vs-llguidance" label="Faster mask step than llguidance at 32k" />
+      </div>
+      <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
+        Every number links to its dated receipt. The full tables, including the losses, are on
+        <a href="/benchmarks" class="text-primary-600 dark:text-primary-400 hover:underline">Benchmarks</a>.
+      </p>
+    </section>
+
+    <section class="mt-12 card">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Don't see your job?</h2>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+        The core concepts are task-oriented: start with
+        <a href="/introduction" class="text-primary-600 dark:text-primary-400 hover:underline">what Parsanol is</a>,
+        check the <a href="/grammars" class="text-primary-600 dark:text-primary-400 hover:underline">grammar registry</a>,
+        or read <a href="/architecture" class="text-primary-600 dark:text-primary-400 hover:underline">the architecture</a>
+        and <a href="/feature-comparison" class="text-primary-600 dark:text-primary-400 hover:underline">the engine comparison</a>.
+      </p>
+    </section>
+  </div>
+</Layout>

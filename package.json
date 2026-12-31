@@ -5,11 +5,13 @@
     "dev": "astro dev",
     "build": "astro build && node scripts/generate-og.cjs && pagefind --site dist && node scripts/emit-newsml.mjs",
     "check:conformance": "node scripts/site-conformance-check.mjs",
-    "test": "node --test test/newsml.test.mjs",
+    "test": "node --test test/newsml.test.mjs test/facts.test.mjs",
     "preview": "astro preview",
     "generate": "node scripts/generate-news.cjs",
     "generate:news": "node scripts/generate-news.cjs",
-    "generate:benchmarks": "node scripts/generate-backend-benchmarks.cjs"
+    "generate:benchmarks": "node scripts/generate-backend-benchmarks.cjs",
+    "generate:facts": "node scripts/generate-facts.mjs",
+    "check:facts": "node scripts/generate-facts.mjs --check"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.4",

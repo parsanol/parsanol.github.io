@@ -1,19 +1,19 @@
 ---
 import Layout from '../layouts/Layout.astro'
 import DocsNav from '../components/organisms/DocsNav.astro'
+import FactNumber from '../components/atoms/FactNumber.astro'
+import ReceiptLink from '../components/atoms/ReceiptLink.astro'
+import { factsFile, engine, source } from '../lib/facts'
 
-// Two receipts, two stamps — both recorded below the tables they belong to.
+// Every published benchmark value below is read from src/data/facts.json,
+// which scripts/generate-facts.mjs builds from the dated receipts in the
+// parsanol checkouts (value + unit + receipt + date + engine commit + host
+// load). The conformance check runs `generate-facts.mjs --check` when the
+// checkouts are present, so a drifted receipt fails CI.
 //
-// 1. The criterion receipt (benchmarks/latest.md): the weekly bench-report
-//    workflow refreshes it on a fixed runner class and gates any >10%
-//    regression against the committed receipt.
-// 2. The published head-to-head tables (docs/BENCHMARKS.md): the industry
-//    receipts — raw parse, incremental keystrokes, constrained decoding, error
-//    recovery, artifact load, Ruby worker scaling — each row citing its own
-//    dated receipt file under benchmarks/sota/results/.
-//
-// Snapshot read at the 1.8.25 release commit (2026-12-27). The narrative,
-// caveats and per-round history live on /performance; this page is the tables.
+// The criterion receipt block (benchmarks/latest.md) is the weekly fixed-
+// runner class snapshot and keeps its own stamp; it is not part of the
+// facts layer.
 const libraries = [
   { name: 'json/parsanol/tiny', ns: 2286 },
   { name: 'json/parsanol/small', ns: 2665 },
@@ -31,121 +31,13 @@ const criterionStamp = {
   commit: 'f74f5a6',
   date: '2026-12-21',
 }
-const publishedStamp = {
-  commit: '27f3d13bfc1c51275a802265ab096ab21d6e12ab',
-  shortCommit: '27f3d13',
-  date: '2026-12-27',
-  engine: '1.8.25',
-}
 
-const throughput = [
-  { engine: 'parsanol 1.8.24 VM (rust)', usPerByte: '0.020', vs: '1.0×', parsanol: true },
-  { engine: 'tree-sitter 0.25 (rust binding, C automaton)', usPerByte: '0.032', vs: '1.6× slower' },
-  { engine: 'parsanol 1.8.24 interpreter (rust, compiled front door)', usPerByte: '0.023', vs: '1.15× slower', parsanol: true },
-  { engine: 'Lark 1.x LALR (python)', usPerByte: '3.528', vs: '176× slower' },
-  { engine: 'ANTLR 4.13.2 (python3 target)', usPerByte: '1.860', vs: '93× slower' },
-]
-
-const keystroke = [
-  { lane: 'doc0 (13 KB) fast-path step (200/200 edits)', parsanol: '9.0–10.0 µs (cpu 9.0–10.0)', ts: '~12 µs', identity: '0' },
-  { lane: 'doc3 (152 KB) fast-path step (200/200 edits)', parsanol: '22.0–29.7 µs (cpu 22.0–30.0)', ts: '79–87 µs', identity: '0' },
-  { lane: 'doc0 fast-path step before the pending shift (1.8.24)', parsanol: '12.2 µs', ts: '~12 µs', identity: '0' },
-  { lane: 'doc3 fast-path step before the pending shift (1.8.24)', parsanol: '69.0 µs', ts: '79–87 µs', identity: '0' },
-  { lane: 'doc0 default step, lazy frame (pre-fast-path bake)', parsanol: '26–31 µs', ts: '11.9 µs', identity: '0' },
-  { lane: 'doc3 default step, lazy frame', parsanol: '160–186 µs', ts: '78.6–87 µs', identity: '0' },
-  { lane: 'doc3 incumbent steps after the binary-search table (1.8.6)', parsanol: 'repair walks 29–34 µs (was 735–935)', ts: '—', identity: '0' },
-]
-
-const recovery = [
-  { metric: 'suffix recovery (mean)', parsanol: '97.3%', ts: '95.6%' },
-  { metric: 'structure recall (48 node-samples)', parsanol: '97.5%', ts: '97.2%' },
-  { metric: 'diagnostic distance (reported-error cases, lower is better)', parsanol: '±14,202 B', ts: '±51,208 B' },
-  { metric: 'diagnostic vs ANTLR (42 paired cases)', parsanol: '±13,608 B', ts: '±16,231 B (ANTLR)' },
-  { metric: 'diagnostic on truncation', parsanol: '±1 byte', ts: 'root-ERROR at 0' },
-]
-
-const load = [
-  { engine: 'tree-sitter 0.25 (require, no artifact, no checksum)', cpu: '4.6 ms', rss: '42.8 MB' },
-  { engine: 'ANTLR 4.13.2 (runtime + lexer + parser)', cpu: '11.0 ms', rss: '15.8 MB' },
-  { engine: 'parsanol 1.8.8.0 packed (.pargc)', cpu: '12.3 ms', rss: '17.4 MB', parsanol: true },
-  { engine: 'parsanol 1.8.8.0 JSON', cpu: '13.1 ms', rss: '17.6 MB', parsanol: true },
-  { engine: 'Lark 1.3.1 (grammar build)', cpu: '41.7 ms', rss: '23.2 MB' },
-]
-
-const constrain = [
-  { engine: 'xgrammar', k32: '1.17', k128: '1.54' },
-  { engine: 'llguidance 1.9.1', k32: '7.38', k128: '20.58' },
-  {
-    engine: 'parsanol — mask-engine fixed-cost diet (engine 1.8.25)',
-    k32: '~6.0–6.2 (projected from the 12-27 delta)',
-    k128: '~7.9 (projected)',
-    parsanol: true,
-  },
-  {
-    engine: 'parsanol — value-free SessionOracle (1.8.20)',
-    k32: '~6.2–6.3 (projected from the 12-21 delta)',
-    k128: '~8.1 (projected)',
-    parsanol: true,
-  },
-  { engine: 'parsanol — definitive-failure retention (1.8.12)', k32: '~7.0', k128: '~10.0' },
-  { engine: 'parsanol — completion-certificate (1.8.11)', k32: '8.50', k128: '11.46' },
-  { engine: 'parsanol — partial-resume (1.8.10)', k32: '24.25', k128: '26.94' },
-  { engine: 'parsanol — probe-frontier (1.8.9)', k32: '39.12', k128: '78.88' },
-]
-
-const rubyScaling = [
-  { workers: '4 Threads × 3', before: '0.60× vs serial', after: '2.92×' },
-  { workers: '2 / 4 / 8 Ractors', before: '0.99× / 0.99× / 0.77×', after: '2.57× / 2.64× / 6.07×' },
-]
-
-const receipts = [
-  {
-    date: '2026-12-27',
-    file: '2026-12-27-arena-anchor-shift.md',
-    what: 'the arena anchor shift (#1080): the incremental step’s last O(document) pass becomes a push — doc0 cpu p50 12.0 → 10.0 µs, doc3 67 → 30 µs, identity 0 over 2,400 steps',
-  },
-  {
-    date: '2026-12-27',
-    file: '2026-12-27-mask-engine.md',
-    what: 'the mask-engine fixed-cost diet (rs#1079’s engine half): 32k 2.44 → 2.27 µs/token Rust core; the ≤2 µs acceptance stays open',
-  },
-  {
-    date: '2026-12-26',
-    file: '2026-12-26-interpreter-front-door.md',
-    what: 'the interpreter tier’s compiled front door (1.8.24): the JSON corpus interpreter lane 0.0910 → 0.0229 µs/B',
-  },
-  {
-    date: '2026-12-26',
-    file: '2026-12-26-ruby-gvl-release.md',
-    what: 'the GVL released around the native parse (engine 1.8.23): 4 Threads 0.60× → 2.92×, Ractors 2/4/8 → 2.57×/2.64×/6.07×',
-  },
-  {
-    date: '2026-12-21',
-    file: '2026-12-21-keystroke-diet.md',
-    what: 'the keystroke-step diet (#1052, 1.8.20): all-step p50 17.0 → 14.5 µs (doc0), 106 → 77 µs (doc3)',
-  },
-  {
-    date: '2026-12-21',
-    file: '2026-12-21-constrain-mask-value-free.md',
-    what: 'the value-free constrained-decoding session parse (#1040, 1.8.20): 8.90 → 8.17 µs/token at 32k',
-  },
-  {
-    date: '2026-12-16',
-    file: '2026-12-16-load-lane-cut.md',
-    what: 'the load-lane cut (1.8.9.1 wheel): parsanol-packed 4.1 ms CPU vs tree-sitter’s 6.2 ms verification-free require',
-  },
-  {
-    date: '2026-12-14',
-    file: '2026-12-14-json-186.md',
-    what: 'the JSON head-to-head: parsanol 0.020 µs/B vs tree-sitter 0.032 — the reversal, 1.6× faster',
-  },
-]
-const resultsUrl =
-  'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota/results'
+const sameHost = source('rs-same-host-1.8.41')
+const resultsUrl = 'https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota/results'
 ---
 <Layout
   title="Benchmark receipts — Parsanol"
-  description="Published, reproducible benchmark receipts: the criterion receipt (gated weekly in CI) and the industry head-to-head tables — raw parse, incremental keystrokes, constrained decoding, error recovery, artifact load — each row citing its dated receipt."
+  description="Published, reproducible benchmark receipts: the criterion receipt (gated weekly in CI) and the same-host head-to-head tables — raw parse, incremental keystrokes, constrained decoding, error recovery, artifact load, WASM — every value rendered from the receipt-generated facts layer."
 >
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <div class="flex gap-12">
@@ -153,24 +45,29 @@ const resultsUrl =
       <div class="flex-1 min-w-0 prose max-w-none">
         <h1>Benchmark receipts</h1>
         <p>
-          A 2027 parser publishes its numbers. Two receipts live on this page, and
-          both are stamped: the <strong>criterion receipt</strong> the
-          <a href="https://github.com/parsanol/parsanol-rs/blob/main/.github/workflows/bench-report.yml">bench-report workflow</a>
-          refreshes weekly on a fixed runner class (gating any &gt;10% regression
-          against the committed receipt), and the <strong>published head-to-head
-          tables</strong> from parsanol-rs’s <code>docs/BENCHMARKS.md</code> — the
-          industry receipts, every row citing its own dated file. Receipts land
-          through review like any other change. The narrative, the caveats and the
-          per-round history are on <a href="/performance">Performance</a>; this page
-          is the tables.
+          Every table on this page is rendered from <code>src/data/facts.json</code> — generated by
+          <code>scripts/generate-facts.mjs</code> from the dated receipts in the parsanol-rs,
+          parsanol-python and parsanol-ts checkouts. Each value links its receipt; the receipt header
+          records the date, engine version and commit, host and host load. The site conformance check
+          runs <code>generate-facts.mjs --check</code>, so a receipt change that is not regenerated
+          fails CI. The criterion receipt below is the weekly fixed-runner-class snapshot and keeps its
+          own stamp.
+        </p>
+        <p>
+          Current engine: <strong>{engine.version}</strong> (release commit
+          <code>{engine.releaseCommit.slice(0, 7)}</code>; measured commit
+          <code>{engine.measuredCommit.slice(0, 7)}</code>), released {engine.releasedAt.slice(0, 10)}.
+          Throughput, recovery, incremental editing and mask tables are the
+          <a href={sameHost.url}>2026-12-31 same-host head-to-head</a> — every competitor and both
+          parsanol engines measured in one session on one host, host load disclosed in the receipt.
         </p>
 
-        <h2 id="native-vs-parslet-path">Native vs the parslet-compatibility path</h2>
+        <h2 id="criterion">Criterion receipt — fixed runner class</h2>
         <p>
-          The campaign bar — <strong>beat parslet on both paths</strong> — is measured
-          on the same wire: the native engine against the parslet-compatibility
-          transformation over identical grammars and inputs. Criterion estimate in
-          ns/iter.
+          The <a href="https://github.com/parsanol/parsanol-rs/blob/main/.github/workflows/bench-report.yml">bench-report workflow</a>
+          refreshes the criterion estimate weekly on a fixed runner class, gating any &gt;10% regression
+          against the committed receipt. Compare trends on the same runner class — never absolutes
+          across machines. Criterion estimate in ns/iter:
         </p>
         <table>
           <thead>
@@ -183,168 +80,416 @@ const resultsUrl =
           </tbody>
         </table>
         <p>
-          Criterion receipt stamp: {criterionStamp.machine}, {criterionStamp.rustc},
-          commit <code>{criterionStamp.commit}</code>, {criterionStamp.date} — the
-          living receipt is
-          <a href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/latest.md">benchmarks/latest.md</a>
-          (all groups: libraries, comparison summaries). Compare trends on the same
-          runner class — never absolutes across machines.
-        </p>
-
-        <h2 id="snapshot-stamp">The published tables — snapshot stamp</h2>
-        <p>
-          Every table below is republished from
-          <a href={`https://github.com/parsanol/parsanol-rs/blob/${publishedStamp.commit}/docs/BENCHMARKS.md`}>
-            <code>docs/BENCHMARKS.md</code></a> in parsanol-rs as read at the engine
-          {publishedStamp.engine} release commit <code>{publishedStamp.shortCommit}</code>
-          ({publishedStamp.date}). Dated receipt files live under
-          <a href={resultsUrl}>benchmarks/sota/results/</a>.
+          Criterion receipt stamp: {criterionStamp.machine}, {criterionStamp.rustc}, commit
+          <code>{criterionStamp.commit}</code>, {criterionStamp.date} — the living receipt is
+          <a href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/latest.md">benchmarks/latest.md</a>.
         </p>
 
         <h2 id="raw-parse">Raw parse throughput — JSON corpus</h2>
-        <p>447,801 bytes of JSON; µs/byte, min-of-N per document (N=15).</p>
+        <p>
+          <FactNumber id="raw-parse.corpus-bytes" /> of JSON; µs/byte, min-of-15 per document, both
+          engines and every competitor in one session. Receipt:
+          <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+        </p>
         <table>
           <thead>
             <tr><th>engine</th><th style="text-align: right">µs/byte</th><th style="text-align: right">vs parsanol VM</th></tr>
           </thead>
           <tbody>
-            {throughput.map((row) => (
-              <tr class={row.parsanol ? 'font-semibold' : undefined}>
-                <td>{row.engine}</td>
-                <td style="text-align: right">{row.usPerByte}</td>
-                <td style="text-align: right">{row.vs}</td>
-              </tr>
-            ))}
+            <tr class="font-semibold">
+              <td>parsanol VM (rust)</td>
+              <td style="text-align: right"><FactNumber id="raw-parse.parsanol-vm" /></td>
+              <td style="text-align: right">1.0×</td>
+            </tr>
+            <tr>
+              <td>parsanol interpreter (rust, compiled front door)</td>
+              <td style="text-align: right"><FactNumber id="raw-parse.parsanol-interpreter" /></td>
+              <td style="text-align: right"><FactNumber id="raw-parse.interpreter-vs-tree-sitter" /> faster than tree-sitter</td>
+            </tr>
+            <tr>
+              <td>tree-sitter (rust binding, C automaton)</td>
+              <td style="text-align: right"><FactNumber id="raw-parse.tree-sitter" /></td>
+              <td style="text-align: right"><FactNumber id="raw-parse.vm-vs-tree-sitter" /> slower than the VM</td>
+            </tr>
+            <tr>
+              <td>Lark LALR (python)</td>
+              <td style="text-align: right"><FactNumber id="raw-parse.lark" /></td>
+              <td style="text-align: right"><FactNumber id="raw-parse.vm-vs-lark" /> slower</td>
+            </tr>
+            <tr>
+              <td>ANTLR 4.13 (python3 target)</td>
+              <td style="text-align: right"><FactNumber id="raw-parse.antlr" /></td>
+              <td style="text-align: right"><FactNumber id="raw-parse.vm-vs-antlr" /> slower</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="keystroke">Keystroke-scale incremental editing (200-edit traces)</h2>
+        <p>
+          Whole 200-edit trace per leg, tree identity asserted per step by both runners (the
+          incremental tree must equal a from-scratch parse). Wall p50 per step. Receipt:
+          <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>document</th>
+              <th style="text-align: right">parsanol p50</th>
+              <th style="text-align: right">tree-sitter p50</th>
+              <th style="text-align: right">ratio</th>
+              <th style="text-align: right">identity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>doc0 (<FactNumber id="keystroke.doc0-bytes" />)</td>
+              <td style="text-align: right"><FactNumber id="keystroke.doc0-parsanol" /> (p95 <FactNumber id="keystroke.doc0-p95" />)</td>
+              <td style="text-align: right"><FactNumber id="keystroke.doc0-tree-sitter" /></td>
+              <td style="text-align: right"><FactNumber id="keystroke.doc0-ratio" /> faster</td>
+              <td style="text-align: right"><FactNumber id="keystroke.identity-failures" /></td>
+            </tr>
+            <tr>
+              <td>doc3 (<FactNumber id="keystroke.doc3-bytes" />)</td>
+              <td style="text-align: right"><FactNumber id="keystroke.doc3-parsanol" /> (p95 <FactNumber id="keystroke.doc3-p95" />)</td>
+              <td style="text-align: right"><FactNumber id="keystroke.doc3-tree-sitter" /></td>
+              <td style="text-align: right"><FactNumber id="keystroke.doc3-ratio" /> faster</td>
+              <td style="text-align: right"><FactNumber id="keystroke.identity-failures" /></td>
+            </tr>
           </tbody>
         </table>
         <p>
-          The parsanol rows are the 2026-12-26 interleaved runs; tree-sitter, Lark and
-          ANTLR are the carried competitor measurements. The interpreter row is the
-          tree-walker tier behind 1.8.24's compiled front door.
+          Quiet-window pooled interleaved A/B on doc0 (10 legs, 2,000 steps/arm):
+          <FactNumber id="keystroke.quiet-doc0-wall" /> wall p50
+          (<FactNumber id="keystroke.quiet-doc0-cpu" /> CPU p50) against
+          <FactNumber id="keystroke.quiet-doc0-base-wall" /> / <FactNumber id="keystroke.quiet-doc0-base-cpu" />
+          before that round. Receipt: <ReceiptLink sourceId="rs-keystroke-step-scan-buckets" />.
         </p>
 
-        <h2 id="keystroke">Keystroke-scale incremental editing (200-keystroke traces)</h2>
-        <p>Quiet-host receipts; p50 per step, tree identity checked per step.</p>
-        <table>
-          <thead>
-            <tr><th>lane</th><th style="text-align: right">parsanol p50</th><th style="text-align: right">tree-sitter p50</th><th style="text-align: right">identity</th></tr>
-          </thead>
-          <tbody>
-            {keystroke.map((row) => (
-              <tr>
-                <td>{row.lane}</td>
-                <td style="text-align: right">{row.parsanol}</td>
-                <td style="text-align: right">{row.ts}</td>
-                <td style="text-align: right">{row.identity}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
         <h2 id="constrained-decoding">Constrained decoding (llguidance-compatible masks)</h2>
-        <p>µs/token, median, on the 28-step JSON byte trajectory.</p>
+        <p>
+          µs/token, median, on the 28-step JSON byte trajectory. Two dated readings, both published:
+          the official cell on the <strong>published 1.8.40.0 PyPI wheel</strong> (quiet legs; host
+          load 36–38 / 33–67 in the receipt) and the <strong>1.8.41.0 same-host</strong> session under
+          host load 183–218. Receipts: <ReceiptLink sourceId="py-mask-step-1.8.40.0" /> and
+          <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+        </p>
+        <h3 id="constrained-published">Published 1.8.40.0 wheel — official cell</h3>
         <table>
           <thead>
-            <tr><th>engine</th><th style="text-align: right">32k vocab</th><th style="text-align: right">128k vocab</th></tr>
+            <tr>
+              <th>vocab</th>
+              <th style="text-align: right">parsanol 1.8.40.0 (median / min)</th>
+              <th style="text-align: right">xgrammar 0.2.9</th>
+              <th style="text-align: right">llguidance 1.9.1</th>
+              <th style="text-align: right">compile (parsanol / xgrammar)</th>
+              <th style="text-align: right">peak RSS (parsanol / xgrammar)</th>
+            </tr>
           </thead>
           <tbody>
-            {constrain.map((row) => (
-              <tr class={row.parsanol ? 'font-semibold' : undefined}>
-                <td>{row.engine}</td>
-                <td style="text-align: right">{row.k32}</td>
-                <td style="text-align: right">{row.k128}</td>
-              </tr>
-            ))}
+            <tr>
+              <td>32k</td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.32k.parsanol" /> / <FactNumber id="constrain.published-1.8.40.32k.parsanol-min" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.32k.xgrammar" /> / <FactNumber id="constrain.published-1.8.40.32k.xgrammar-min" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.32k.llguidance" /> / <FactNumber id="constrain.published-1.8.40.32k.llguidance-min" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.32k.parsanol-compile-ms" /> / <FactNumber id="constrain.published-1.8.40.32k.xgrammar-compile-ms" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.32k.parsanol-rss-mb" /> / <FactNumber id="constrain.published-1.8.40.32k.xgrammar-rss-mb" /></td>
+            </tr>
+            <tr>
+              <td>128k</td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.128k.parsanol" /> / <FactNumber id="constrain.published-1.8.40.128k.parsanol-min" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.128k.xgrammar" /> / <FactNumber id="constrain.published-1.8.40.128k.xgrammar-min" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.128k.llguidance" /> / <FactNumber id="constrain.published-1.8.40.128k.llguidance-min" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.128k.parsanol-compile-ms" /> / <FactNumber id="constrain.published-1.8.40.128k.xgrammar-compile-ms" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.published-1.8.40.128k.parsanol-rss-mb" /> / <FactNumber id="constrain.published-1.8.40.128k.xgrammar-rss-mb" /></td>
+            </tr>
           </tbody>
         </table>
         <p>
-          The 2026-12-27 round's own measurement is the Rust core (32k 2.44 → 2.27
-          µs/token) and the C-ABI cell (6.08 → 5.67 µs at 32k, of which ~3.2 µs is the
-          published binding's per-call constant); the clean-host figures above apply that
-          delta to the 2026-12-21 estimate. rs#1079's ≤2 µs acceptance is not met.
+          On this receipt parsanol leads xgrammar on both vocabularies
+          (<FactNumber id="constrain.published-1.8.40.32k.parsanol" showUnit={false} /> vs
+          <FactNumber id="constrain.published-1.8.40.32k.xgrammar" showUnit={false} /> at 32k;
+          <FactNumber id="constrain.published-1.8.40.128k.parsanol" showUnit={false} /> vs
+          <FactNumber id="constrain.published-1.8.40.128k.xgrammar" showUnit={false} /> at 128k), and is
+          <FactNumber id="constrain.published-1.8.40.32k.vs-llguidance" /> than llguidance at 32k and
+          <FactNumber id="constrain.published-1.8.40.128k.vs-llguidance" /> at 128k; the 128k quiet block
+          reads <FactNumber id="constrain.published-1.8.40.128k.parsanol-quiet-median" />.
+        </p>
+        <h3 id="constrained-same-host">Same-host 1.8.41.0 — under host load</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>vocab</th>
+              <th style="text-align: right">parsanol 1.8.41.0</th>
+              <th style="text-align: right">xgrammar 0.2.9</th>
+              <th style="text-align: right">llguidance 1.9.1</th>
+              <th style="text-align: right">verdict</th>
+              <th style="text-align: right">compile (parsanol / xgrammar)</th>
+              <th style="text-align: right">peak RSS (parsanol / xgrammar / llguidance)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>32k</td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.32k.parsanol" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.32k.xgrammar" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.32k.llguidance" /></td>
+              <td style="text-align: right">loss vs xgrammar (<FactNumber id="constrain.same-host.32k.vs-xgrammar" />); win vs llguidance (<FactNumber id="constrain.same-host.32k.vs-llguidance" />)</td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.32k.parsanol-compile-ms" /> / <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.32k.parsanol-rss-mb" /> / <FactNumber id="constrain.same-host.32k.xgrammar-rss-mb" /> / <FactNumber id="constrain.same-host.32k.llguidance-rss-mb" /></td>
+            </tr>
+            <tr>
+              <td>128k</td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.128k.parsanol" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.128k.xgrammar" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.128k.llguidance" /></td>
+              <td style="text-align: right">parity vs xgrammar (<FactNumber id="constrain.same-host.128k.vs-xgrammar" />); win vs llguidance (<FactNumber id="constrain.same-host.128k.vs-llguidance" />)</td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.128k.parsanol-compile-ms" /> / <FactNumber id="constrain.same-host.128k.xgrammar-compile-ms" /></td>
+              <td style="text-align: right"><FactNumber id="constrain.same-host.128k.parsanol-rss-mb" /> / <FactNumber id="constrain.same-host.128k.xgrammar-rss-mb" /> / <FactNumber id="constrain.same-host.128k.llguidance-rss-mb" /></td>
+            </tr>
+          </tbody>
+        </table>
+        <h3 id="constrained-engine-core">Engine core on 1.8.41 — in-crate Rust</h3>
+        <p>
+          <code>SessionOracle::mask_for_wire</code>, the floor under the published wheel cell:
+          32k <FactNumber id="constrain.engine-core.32k" /> (was <FactNumber id="constrain.engine-core.32k-1.8.32" />
+          on 1.8.32, <FactNumber id="constrain.engine-core.32k-improvement" />), 128k
+          <FactNumber id="constrain.engine-core.128k" /> (was <FactNumber id="constrain.engine-core.128k-1.8.32" />,
+          <FactNumber id="constrain.engine-core.128k-improvement" />). Receipt:
+          <ReceiptLink sourceId="rs-mask-engine-core-1.8.41" />. The rs#1168 persistent-parser candidate
+          build (base 1.8.39) read <FactNumber id="constrain.persistent-candidate.32k" /> / <FactNumber id="constrain.persistent-candidate.128k" />
+          (<ReceiptLink sourceId="rs-mask-step-persistent-parser" />).
         </p>
 
         <h2 id="recovery">Error recovery — corrupted JSON (61 rows, 2026-12-03 protocol)</h2>
         <table>
           <thead>
-            <tr><th>metric</th><th style="text-align: right">parsanol 1.5.39 / 1.8.9</th><th style="text-align: right">tree-sitter 0.25</th></tr>
+            <tr>
+              <th>metric</th>
+              <th style="text-align: right">parsanol</th>
+              <th style="text-align: right">tree-sitter</th>
+              <th style="text-align: right">ANTLR</th>
+            </tr>
           </thead>
           <tbody>
-            {recovery.map((row) => (
-              <tr>
-                <td>{row.metric}</td>
-                <td style="text-align: right">{row.parsanol}</td>
-                <td style="text-align: right">{row.ts}</td>
-              </tr>
-            ))}
+            <tr>
+              <td>suffix recovery (mean)</td>
+              <td style="text-align: right"><FactNumber id="recovery.suffix-parsanol" /></td>
+              <td style="text-align: right"><FactNumber id="recovery.suffix-tree-sitter" /></td>
+              <td style="text-align: right"><FactNumber id="recovery.suffix-antlr" /></td>
+            </tr>
+            <tr>
+              <td>structure recall (node-samples)</td>
+              <td style="text-align: right"><FactNumber id="recovery.recall-parsanol" /></td>
+              <td style="text-align: right"><FactNumber id="recovery.recall-tree-sitter" /></td>
+              <td style="text-align: right">—</td>
+            </tr>
+            <tr>
+              <td>diagnostic distance (reported-error cases, lower is better)</td>
+              <td style="text-align: right"><FactNumber id="recovery.diagnostic-parsanol-bytes" /></td>
+              <td style="text-align: right"><FactNumber id="recovery.diagnostic-tree-sitter-bytes" /></td>
+              <td style="text-align: right"><FactNumber id="recovery.diagnostic-antlr-bytes" /></td>
+            </tr>
           </tbody>
         </table>
         <p>
-          The structure-recall row is the 1.8.9 (2026-12-15) span re-score; the other
-          cells are the 1.5.39 / 2026-12-03 measurements. Clean parses score
-          <code>—</code>, never <code>|0 − site|</code>.
+          Suffix recovery (<FactNumber id="recovery.suffix-vs-tree-sitter" /> of tree-sitter) and
+          structure recall (<FactNumber id="recovery.recall-vs-tree-sitter" />) are parity under the
+          ±10% rule; diagnostic distance is a win (<FactNumber id="recovery.diagnostic-vs-tree-sitter" />
+          tighter than tree-sitter, <FactNumber id="recovery.diagnostic-vs-antlr" /> tighter than
+          ANTLR). Clean parses score <code>—</code>, never <code>|0 − site|</code>. Receipt:
+          <ReceiptLink sourceId="rs-same-host-1.8.41" />.
         </p>
 
         <h2 id="artifact-load">Artifact load — the packed carrier</h2>
         <p>
-          One subprocess per engine, 3 rotated legs, process CPU the comparator, peak
-          RSS (<code>ru_maxrss</code>), on the 9 KB SOTA json artifact (2026-12-15).
+          One process per engine per leg; process CPU is the comparator on a loaded host, peak RSS is
+          <code>ru_maxrss</code>. Receipt: <ReceiptLink sourceId="rs-same-host-1.8.41" />.
         </p>
         <table>
           <thead>
-            <tr><th>engine</th><th style="text-align: right">load CPU (min over legs)</th><th style="text-align: right">peak RSS</th></tr>
+            <tr>
+              <th>engine</th>
+              <th style="text-align: right">load CPU (min)</th>
+              <th style="text-align: right">peak RSS</th>
+            </tr>
           </thead>
           <tbody>
-            {load.map((row) => (
-              <tr class={row.parsanol ? 'font-semibold' : undefined}>
-                <td>{row.engine}</td>
-                <td style="text-align: right">{row.cpu}</td>
-                <td style="text-align: right">{row.rss}</td>
+            <tr class="font-semibold">
+              <td>parsanol packed (<code>.pargc</code>)</td>
+              <td style="text-align: right"><FactNumber id="load.parsanol-packed-ms" /></td>
+              <td style="text-align: right"><FactNumber id="load.parsanol-packed-rss-mb" /></td>
+            </tr>
+            <tr>
+              <td>parsanol JSON artifact</td>
+              <td style="text-align: right"><FactNumber id="load.parsanol-json-ms" /></td>
+              <td style="text-align: right"><FactNumber id="load.parsanol-json-rss-mb" /></td>
+            </tr>
+            <tr>
+              <td>ANTLR 4.13 (runtime + lexer + parser)</td>
+              <td style="text-align: right"><FactNumber id="load.antlr-ms" /></td>
+              <td style="text-align: right"><FactNumber id="load.antlr-rss-mb" /></td>
+            </tr>
+            <tr>
+              <td>Lark (grammar build)</td>
+              <td style="text-align: right"><FactNumber id="load.lark-ms" /></td>
+              <td style="text-align: right"><FactNumber id="load.lark-rss-mb" /></td>
+            </tr>
+            <tr>
+              <td>tree-sitter (<code>require</code>, no artifact, no checksum)</td>
+              <td style="text-align: right"><FactNumber id="load.tree-sitter-ms" /></td>
+              <td style="text-align: right"><FactNumber id="load.tree-sitter-rss-mb" /></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The packed load is a <strong>loss</strong> vs tree-sitter's verification-free require
+          (<FactNumber id="load.packed-vs-tree-sitter" />; rs#1216 in flight), while still
+          verifying the checksum — and a win vs ANTLR (<FactNumber id="load.packed-vs-antlr" />)
+          and Lark (<FactNumber id="load.packed-vs-lark" />).
+        </p>
+
+        <h2 id="incremental-memory">Incremental edit end-to-end and arena memory — EXPRESS</h2>
+        <p>
+          On the <FactNumber id="incremental.schema-bytes" /> ISO 10303-11 schema, edit + normalize +
+          wire is <FactNumber id="incremental.edit-best-ms" /> (best scenario) against a
+          <FactNumber id="incremental.fresh-full-ms" /> fresh full pipeline —
+          <FactNumber id="incremental.speedup-best" /> (<FactNumber id="incremental.speedup-median" />
+          median; normalize <FactNumber id="incremental.normalize-per-edit-min-ms" />–<FactNumber id="incremental.normalize-per-edit-max-ms" />
+          per edit). Receipt: <ReceiptLink sourceId="rs-incremental-normalize" />.
+        </p>
+        <p>
+          Arena memory on the <FactNumber id="memory.schema-input-bytes" /> EXPRESS schema: VM
+          normalized <FactNumber id="memory.schema-normalized-ratio" /> (was
+          <FactNumber id="memory.schema-normalized-before-ratio" />, target ≤45×), raw
+          <FactNumber id="memory.schema-raw-ratio" /> (was <FactNumber id="memory.schema-raw-before-ratio" />,
+          target ≤30×). The 136-file SRL corpus: normalized
+          <FactNumber id="memory.corpus-normalized-ratio" /> (was <FactNumber id="memory.corpus-normalized-before-ratio" />)
+          and raw <FactNumber id="memory.corpus-raw-ratio" /> (was
+          <FactNumber id="memory.corpus-raw-before-ratio" />). Receipt:
+          <ReceiptLink sourceId="rs-arena-memory" />.
+        </p>
+
+        <h2 id="wasm">WASM tier — parsanol vs web-tree-sitter wasm</h2>
+        <p>
+          Released npm 1.8.400 binary shape lane (engine 1.8.40) on a quiet host; the 1.8.410
+          re-check (engine 1.8.41) ran busy and reads
+          <FactNumber id="wasm.recheck-1.8.410.parsanol-p50" /> wall p50 (min
+          <FactNumber id="wasm.recheck-1.8.410.parsanol-min" />), wall-min ratio
+          <FactNumber id="wasm.recheck-1.8.410.ratio-min" />. Receipt:
+          <ReceiptLink sourceId="ts-wasm-shape-binary-1.8.400" />.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>lane (wasm)</th>
+              <th style="text-align: right">parsanol 1.8.400</th>
+              <th style="text-align: right">web-tree-sitter 0.27.3</th>
+              <th style="text-align: right">ratio / verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>raw parse, wall p50</td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.parsanol-p50" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.tree-sitter-p50" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.ratio-p50" /> (<FactNumber id="wasm.raw-parse.speedup-p50" />)</td>
+            </tr>
+            <tr>
+              <td>raw parse, CPU p50</td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.parsanol-cpu-p50" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.tree-sitter-cpu-p50" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.speedup-cpu-p50" /></td>
+            </tr>
+            <tr>
+              <td>doc2 raw parse, wall p50</td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.doc2-parsanol-p50" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.doc2-tree-sitter-p50" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.raw-parse.doc2-ratio" /> — fixed-overhead gap (loss)</td>
+            </tr>
+            <tr>
+              <td>packed artifact load, wall p50</td>
+              <td style="text-align: right"><FactNumber id="wasm.load.packed-file-p50-us" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.load.tree-sitter-path-p50-us" /> (<code>Language.load(path)</code>)</td>
+              <td style="text-align: right">at parity</td>
+            </tr>
+            <tr>
+              <td>cold start (fresh process), p50</td>
+              <td style="text-align: right"><FactNumber id="wasm.load.cold-parsanol-p50-ms" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.load.cold-tree-sitter-p50-ms" /></td>
+              <td style="text-align: right">loss</td>
+            </tr>
+            <tr>
+              <td>keystroke incremental, doc0 p50 (fallback reparse)</td>
+              <td style="text-align: right"><FactNumber id="wasm.incremental.doc0-fallback-p50-us" /></td>
+              <td style="text-align: right"><FactNumber id="wasm.incremental.tree-sitter-doc0-p50-us" /> (incremental)</td>
+              <td style="text-align: right">named residual (rs#1208 / ts#195 in flight)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="honest-column">The honest column</h2>
+        <p>
+          Every loss on the current receipts, in one place — published with the same prominence as
+          the wins:
+        </p>
+        <ul>
+          <li>
+            <strong>Artifact load (same host):</strong> packed <FactNumber id="load.parsanol-packed-ms" />
+            vs tree-sitter <FactNumber id="load.tree-sitter-ms" /> —
+            <FactNumber id="load.packed-vs-tree-sitter" /> (rs#1216 in flight).
+          </li>
+          <li>
+            <strong>Constrained decoding, loaded host:</strong> 32k <FactNumber id="constrain.same-host.32k.parsanol" />
+            vs xgrammar <FactNumber id="constrain.same-host.32k.xgrammar" /> —
+            <FactNumber id="constrain.same-host.32k.vs-xgrammar" /> (rs#1207 in flight); 128k parity
+            (<FactNumber id="constrain.same-host.128k.vs-xgrammar" />).
+          </li>
+          <li>
+            <strong>Mask compile:</strong> <FactNumber id="constrain.same-host.32k.parsanol-compile-ms" />
+            vs xgrammar <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> at 32k
+            (rs#1206 in flight — engine half merged, binding ride pending).
+          </li>
+          <li>
+            <strong>WASM incremental:</strong> no incremental session in the 1.8.400/1.8.410 wasm
+            surface — fallback reparse <FactNumber id="wasm.incremental.doc0-fallback-p50-us" /> on
+            doc0 vs web-tree-sitter's incremental <FactNumber id="wasm.incremental.tree-sitter-doc0-p50-us" />
+            (engine side landed, rs#1208; ts binding in flight, ts#195).
+          </li>
+          <li>
+            <strong>WASM small documents and cold start:</strong> doc2
+            <FactNumber id="wasm.raw-parse.doc2-ratio" /> fixed-overhead gap; cold start
+            <FactNumber id="wasm.load.cold-parsanol-p50-ms" /> vs
+            <FactNumber id="wasm.load.cold-tree-sitter-p50-ms" />.
+          </li>
+          <li>
+            <strong>Recovery:</strong> suffix recovery (<FactNumber id="recovery.suffix-vs-tree-sitter" />)
+            and structure recall (<FactNumber id="recovery.recall-vs-tree-sitter" />) are parity, not wins.
+          </li>
+        </ul>
+
+        <h2 id="sources">The receipts this page cites</h2>
+        <table>
+          <thead>
+            <tr><th>date</th><th>repo</th><th>receipt</th><th>engine</th></tr>
+          </thead>
+          <tbody>
+            {factsFile.sources.map((s) => (
+              <tr>
+                <td style="white-space: nowrap">{s.date}</td>
+                <td>{s.repo}</td>
+                <td><a href={s.url}><code>{s.path}</code></a></td>
+                <td>{s.engine ?? '—'}{s.engineCommit ? ` @ ${s.engineCommit.slice(0, 7)}` : ''}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p>
-          The 2026-12-16 load-lane cut (the 1.8.9.1 wheel) then took the official
-          harness to <strong>parsanol-packed 4.1 ms CPU [4.1–4.7] vs tree-sitter 6.2
-          ms [6.2–12.5]</strong> — below a verification-free <code>require</code> while
-          still verifying the checksum (the sha256 gate is 0.055 ms). The honest bound
-          stands: packed-vs-JSON is a wash at this artifact size; the packed win is on
-          real-size artifacts (364 KB: 4.44 → 0.32 ms CPU).
+          Dated receipt files live under <a href={resultsUrl}>parsanol-rs benchmarks/sota/results/</a>,
+          <a href="https://github.com/parsanol/parsanol-python/tree/main/benchmarks/receipts">parsanol-python benchmarks/receipts/</a>
+          and <a href="https://github.com/parsanol/parsanol-ts/tree/main/benchmarks">parsanol-ts benchmarks/</a>.
+          The narrative, caveats and per-round history are on <a href="/performance">Performance</a>;
+          the use-case walkthroughs are under <a href="/use-cases">Use cases</a>.
         </p>
-
-        <h2 id="ruby-scaling">Ruby Thread and Ractor scaling (2026-12-26)</h2>
-        <p>12 parses of 8 MB through one handle, on a 10-core Ruby 4.1.0 host.</p>
-        <table>
-          <thead>
-            <tr><th>workers</th><th style="text-align: right">before (1.8.22.0)</th><th style="text-align: right">after</th></tr>
-          </thead>
-          <tbody>
-            {rubyScaling.map((row) => (
-              <tr>
-                <td>{row.workers}</td>
-                <td style="text-align: right">{row.before}</td>
-                <td style="text-align: right">{row.after}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <h2 id="receipts">The receipts this snapshot cites</h2>
-        <table>
-          <thead>
-            <tr><th>date</th><th>receipt</th><th>what it measured</th></tr>
-          </thead>
-          <tbody>
-            {receipts.map((r) => (
-              <tr>
-                <td style="white-space: nowrap">{r.date}</td>
-                <td><a href={`${resultsUrl}/${r.file}`}><code>{r.file}</code></a></td>
-                <td>{r.what}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
 
         <h2 id="reproducibility">Reproducibility</h2>
         <p>One command reproduces the criterion receipt locally:</p>
@@ -352,9 +497,9 @@ const resultsUrl =
         <p>
           The harnesses, corpora, traces and corrupted cases live in
           <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">benchmarks/sota/</a>
-          — one command per suite, every runner asserting full consumption before a
-          timing counts. Operational receipts (load, parse, incremental, recovery) have
-          their own harness and documented regression budgets:
+          — one command per suite, every runner asserting full consumption before a timing counts.
+          Operational receipts (load, parse, incremental, recovery) have their own harness and
+          documented regression budgets:
           <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/receipts">benchmarks/receipts/</a>.
         </p>
       </div>

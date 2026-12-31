@@ -1,6 +1,8 @@
 ---
-// Ordered documentation path; renders prev/next links on matching pages.
-const order = [
+// Ordered paths; renders prev/next links on matching pages. The use-case
+// pages carry their own short sequence; documentation pages keep the guide
+// order below.
+const docsOrder = [
   { path: '/introduction', label: 'What is Parsanol?' },
   { path: '/installation', label: 'Installation' },
   { path: '/first-parser', label: 'Your First Parser' },
@@ -29,7 +31,18 @@ const order = [
   { path: '/parg/language', label: 'The Language Tour' },
 ]
 
-const pathname = Astro.url.pathname.replace(/\/$/, '')
+const useCaseOrder = [
+  { path: '/use-cases', label: 'Use cases' },
+  { path: '/use-cases/constrained-decoding', label: 'Constrained decoding' },
+  { path: '/use-cases/editors-and-lsp', label: 'Editors & LSP' },
+  { path: '/use-cases/standards-and-models', label: 'Standards & document models' },
+  { path: '/use-cases/multi-runtime-services', label: 'Multi-runtime services' },
+  { path: '/use-cases/browser-and-edge', label: 'Browser & edge' },
+  { path: '/use-cases/migrating', label: 'Migrating' },
+]
+
+const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/'
+const order = pathname.startsWith('/use-cases') ? useCaseOrder : docsOrder
 const index = order.findIndex((s) => s.path === pathname)
 const prev = index > 0 ? order[index - 1] : null
 const next = index >= 0 && index < order.length - 1 ? order[index + 1] : null

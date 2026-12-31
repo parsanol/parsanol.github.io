@@ -211,6 +211,22 @@ const getShortTitle = (title: string): string =>
       </div>
     )}
 
+    <!-- Use cases -->
+    {show('docs') && (
+      <div>
+        <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Use cases</h3>
+        <ul class="space-y-1">
+          <li><a href="/use-cases" class="nav-link text-sm">Start here by job</a></li>
+          <li><a href="/use-cases/constrained-decoding" class="nav-link text-sm">Constrained decoding</a></li>
+          <li><a href="/use-cases/editors-and-lsp" class="nav-link text-sm">Editors &amp; LSP</a></li>
+          <li><a href="/use-cases/standards-and-models" class="nav-link text-sm">Standards &amp; document models</a></li>
+          <li><a href="/use-cases/multi-runtime-services" class="nav-link text-sm">Multi-runtime services</a></li>
+          <li><a href="/use-cases/browser-and-edge" class="nav-link text-sm">Browser &amp; edge</a></li>
+          <li><a href="/use-cases/migrating" class="nav-link text-sm">Migrating</a></li>
+        </ul>
+      </div>
+    )}
+
     <!-- Architecture -->
     {show('architecture') && (
       <div>

@@ -1,0 +1,38 @@
+---
+import { fact, fmt } from '../../lib/facts'
+
+interface Props {
+  id: string
+  label?: string
+  detail?: string
+  showHostLoad?: boolean
+  class?: string
+}
+
+// One receipt-backed number. Every value links to the dated receipt it was
+// extracted from (see scripts/generate-facts.mjs); nothing here is typed.
+const { id, label, detail, showHostLoad = false, class: className } = Astro.props
+const f = fact(id)
+const file = f.receipt.includes('/') ? f.receipt.split('/').pop()! : f.receipt
+const title = [`${f.repo}/${f.receipt}`, f.date, f.note, f.hostLoad]
+  .filter(Boolean)
+  .join(' · ')
+---
+<div class:list={['card flex flex-col', className]}>
+  <div class="text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums leading-none">
+    {fmt(f.value)}{f.unit && <span class="text-base font-semibold ml-1 text-gray-700 dark:text-gray-300">{f.unit}</span>}
+  </div>
+  <div class="font-semibold text-gray-900 dark:text-white mt-2 text-sm">{label ?? f.label}</div>
+  {detail && <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{detail}</p>}
+  <p class="mt-auto pt-3 text-xs text-gray-500 dark:text-gray-400 leading-snug">
+    <a
+      href={f.receiptUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="text-primary-600 dark:text-primary-400 hover:underline"
+      title={title}
+    >{f.repo} · {file}</a>
+    <span> · {f.date}{f.engine ? ` · engine ${f.engine}` : ''}</span>
+    {showHostLoad && f.hostLoad && <span class="block mt-1">{f.hostLoad}</span>}
+  </p>
+</div>

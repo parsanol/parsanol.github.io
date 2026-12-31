@@ -1,0 +1,246 @@
+---
+import UseCasePage from '../../components/UseCasePage.astro'
+import FactNumber from '../../components/atoms/FactNumber.astro'
+import ReceiptLink from '../../components/atoms/ReceiptLink.astro'
+import CodeBlock from '../../components/atoms/CodeBlock.astro'
+
+const exportCmd = `# lower the compiled artifact (not the source) to a decoder wire
+parg export json.artifact.json --target llguidance    # Lark-subset grammar
+parg export json.artifact.json --target xgrammar      # xgrammar grammar`
+
+const maskPython = `from parsanol import _ffi
+
+wire = open("json.artifact.json").read()             # the checksummed artifact
+vocab = [(i, tok) for i, tok in enumerate(tokens)]    # token id -> bytes
+handle = _ffi.mask_open(wire, "main", vocab)          # checksum verified here
+
+mask = _ffi.mask_step(handle, prefix)                 # llguidance-compatible bitmask
+mask = _ffi.mask_advance(handle, token_bytes)         # or extend token by token
+_ffi.mask_free(handle)`
+
+const stats = [
+  { id: 'constrain.published-1.8.40.32k.parsanol', label: 'Official cell, 32k — published 1.8.40.0 wheel (median)' },
+  { id: 'constrain.published-1.8.40.32k.xgrammar', label: 'xgrammar 0.2.9, same session, 32k' },
+  { id: 'constrain.engine-core.32k', label: 'Engine core, 32k — 1.8.41 in-crate' },
+  { id: 'constrain.published-1.8.40.32k.vs-llguidance', label: 'vs llguidance at 32k (median)' },
+]
+---
+<UseCasePage
+  title="Constrained decoding from the same artifact"
+  description="Grammar-valid LLM token masks generated from the checksummed PARG artifact — llguidance-compatible wire, published quiet-host and loaded-host numbers, losses included."
+  eyebrow="LLM serving & structured outputs"
+  lead="If you serve a model with structured outputs, the grammar is already in your build: the same checksummed PARG artifact that parses in Rust, Python, Ruby and wasm drives a token mask at every step. The mask wire is llguidance-compatible; the oracle is the engine's own recovering parse, so the grammar's provenance is verified before the first token is masked."
+  stats={stats}
+  related={[
+    { href: '/python-bindings', label: 'Python bindings' },
+    { href: '/parg/language#export', label: 'PARG export reference' },
+    { href: '/benchmarks#constrained-decoding', label: 'Benchmark receipts' },
+    { href: '/performance#constrain', label: 'The constrained-decoding narrative' },
+  ]}
+>
+  <h2 id="how-it-works">How it works</h2>
+  <p>
+    A PARG artifact carries the compiled grammar, its bindings, its in-file tests and a sha256
+    checksum. The constrained-decoding oracle opens that artifact — verifying the checksum first —
+    and answers, for the current prefix, the set of token bytes that keep the prefix on a path to
+    some accepted string. The state oracle <em>is</em> the recovering envelope's consumed position:
+    a token extends the prefix only if the parse consumes past the boundary, and a relaxed rollout
+    re-masks through fresh oracle parses when the model dead-ends.
+  </p>
+  <ul>
+    <li><strong>llguidance-compatible mask wire.</strong> The bitmask emitter (<code>TokenBitmask</code>) writes the same wire the C ABI and the Python binding consume; the wire is byte-identical across the stateless oracle and every session.</li>
+    <li><strong>Provenance is cryptographic.</strong> xgrammar compiles from an in-memory EBNF/schema and llguidance from a Lark string; here the checksum is verified before the oracle builds, and <code>parg export</code> lowers the artifact — not the source — so every runtime exports the same grammar.</li>
+    <li><strong>Expressive grammars.</strong> PARG states recursive, capture-aware grammars (the pubid identifier fleet, JSON, EXPRESS) that EBNF/schema fragments cannot express; constructs that do not map are rejected by name at export, never silently dropped.</li>
+    <li><strong>Checked every change.</strong> The engine's stateless-wire differential tests (JSON, escapes, advance/rewind, merged class, root index) and the <code>mask_ffi</code> suite run on every change; the benchmark asserts a non-empty mask wire at every step and grammar-valid generations judged by the artifact oracle itself.</li>
+  </ul>
+
+  <div class="not-prose my-6">
+    <CodeBlock lang="bash" code={exportCmd} />
+  </div>
+  <div class="not-prose my-6">
+    <CodeBlock lang="python" code={maskPython} />
+  </div>
+
+  <h2 id="official-cell">The official cell — published 1.8.40.0 wheel (quiet legs)</h2>
+  <p>
+    The official <code>constrained_decode_bench.py</code> cell (28-step JSON byte trajectory, median
+    of the per-step wall times, one subprocess per engine) on the published PyPI wheel
+    <code>parsanol 1.8.40.0</code>, against xgrammar 0.2.9 and llguidance 1.9.1 in the same session.
+    Host load was 36–38 during the 32k legs and 33–67 during the 128k legs (a busy shared host; the
+    receipt discloses per-leg spread). Receipt: <ReceiptLink sourceId="py-mask-step-1.8.40.0" />.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>vocab</th>
+        <th>parsanol 1.8.40.0 (median / min)</th>
+        <th>xgrammar 0.2.9 (median / min)</th>
+        <th>llguidance 1.9.1 (median / min)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>32k</td>
+        <td><FactNumber id="constrain.published-1.8.40.32k.parsanol" /> / <FactNumber id="constrain.published-1.8.40.32k.parsanol-min" /></td>
+        <td><FactNumber id="constrain.published-1.8.40.32k.xgrammar" /> / <FactNumber id="constrain.published-1.8.40.32k.xgrammar-min" /></td>
+        <td><FactNumber id="constrain.published-1.8.40.32k.llguidance" /> / <FactNumber id="constrain.published-1.8.40.32k.llguidance-min" /></td>
+      </tr>
+      <tr>
+        <td>128k</td>
+        <td><FactNumber id="constrain.published-1.8.40.128k.parsanol" /> / <FactNumber id="constrain.published-1.8.40.128k.parsanol-min" /></td>
+        <td><FactNumber id="constrain.published-1.8.40.128k.xgrammar" /> / <FactNumber id="constrain.published-1.8.40.128k.xgrammar-min" /></td>
+        <td><FactNumber id="constrain.published-1.8.40.128k.llguidance" /> / <FactNumber id="constrain.published-1.8.40.128k.llguidance-min" /></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    On this receipt parsanol leads xgrammar on both vocabularies (32k
+    <FactNumber id="constrain.published-1.8.40.32k.parsanol" showUnit={false} /> vs
+    <FactNumber id="constrain.published-1.8.40.32k.xgrammar" showUnit={false} />; 128k
+    <FactNumber id="constrain.published-1.8.40.128k.parsanol" showUnit={false} /> vs
+    <FactNumber id="constrain.published-1.8.40.128k.xgrammar" showUnit={false} />), and is
+    <FactNumber id="constrain.published-1.8.40.32k.vs-llguidance" /> than llguidance at 32k and
+    <FactNumber id="constrain.published-1.8.40.128k.vs-llguidance" /> at 128k. The 128k quiet block
+    (load 41–48) reads <FactNumber id="constrain.published-1.8.40.128k.parsanol-quiet-median" />. The
+    receipt's own verdict: 32k ≤ 1.0 µs/token met; 128k ≤ 1.3 µs/token met on the quiet legs, with the
+    all-24-leg median straddling the box because of host load.
+  </p>
+  <p>
+    Mask compile and peak RSS from the same receipt: parsanol compiles the 32k mask in
+    <FactNumber id="constrain.published-1.8.40.32k.parsanol-compile-ms" /> against xgrammar's
+    <FactNumber id="constrain.published-1.8.40.32k.xgrammar-compile-ms" />, and its peak RSS is
+    <FactNumber id="constrain.published-1.8.40.32k.parsanol-rss-mb" /> vs xgrammar's
+    <FactNumber id="constrain.published-1.8.40.32k.xgrammar-rss-mb" /> and llguidance's
+    <FactNumber id="constrain.published-1.8.40.32k.llguidance-rss-mb" />
+    (128k: <FactNumber id="constrain.published-1.8.40.128k.parsanol-rss-mb" /> vs
+    <FactNumber id="constrain.published-1.8.40.128k.xgrammar-rss-mb" /> and
+    <FactNumber id="constrain.published-1.8.40.128k.llguidance-rss-mb" />).
+  </p>
+
+  <h2 id="same-host-loaded">The same-host table under host load — published 1.8.41.0 wheel</h2>
+  <p>
+    The 2026-12-31 same-host head-to-head measured the published <code>parsanol 1.8.41.0</code>
+    wheel against the same competitors on a shared host whose 1-minute load average during the
+    constrained lane was 183–218. Every row is that session's reading. Receipt:
+    <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>vocab</th>
+        <th>parsanol 1.8.41.0</th>
+        <th>xgrammar 0.2.9</th>
+        <th>llguidance 1.9.1</th>
+        <th>verdict</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>32k</td>
+        <td><FactNumber id="constrain.same-host.32k.parsanol" /></td>
+        <td><FactNumber id="constrain.same-host.32k.xgrammar" /></td>
+        <td><FactNumber id="constrain.same-host.32k.llguidance" /></td>
+        <td>loss vs xgrammar (<FactNumber id="constrain.same-host.32k.vs-xgrammar" />); win vs llguidance (<FactNumber id="constrain.same-host.32k.vs-llguidance" />)</td>
+      </tr>
+      <tr>
+        <td>128k</td>
+        <td><FactNumber id="constrain.same-host.128k.parsanol" /></td>
+        <td><FactNumber id="constrain.same-host.128k.xgrammar" /></td>
+        <td><FactNumber id="constrain.same-host.128k.llguidance" /></td>
+        <td>parity vs xgrammar (<FactNumber id="constrain.same-host.128k.vs-xgrammar" /> of the competitor); win vs llguidance (<FactNumber id="constrain.same-host.128k.vs-llguidance" />)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Mask compile on the loaded host: <FactNumber id="constrain.same-host.32k.parsanol-compile-ms" /> at
+    32k against xgrammar's <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> and
+    <FactNumber id="constrain.same-host.128k.parsanol-compile-ms" /> at 128k against
+    <FactNumber id="constrain.same-host.128k.xgrammar-compile-ms" />. Peak RSS:
+    <FactNumber id="constrain.same-host.32k.parsanol-rss-mb" /> / <FactNumber id="constrain.same-host.128k.parsanol-rss-mb" />
+    (parsanol), <FactNumber id="constrain.same-host.32k.xgrammar-rss-mb" /> / <FactNumber id="constrain.same-host.128k.xgrammar-rss-mb" />
+    (xgrammar), <FactNumber id="constrain.same-host.32k.llguidance-rss-mb" /> / <FactNumber id="constrain.same-host.128k.llguidance-rss-mb" />
+    (llguidance).
+  </p>
+
+  <h2 id="engine-core">The engine core on 1.8.41</h2>
+  <p>
+    Under the published wheel cell sits the in-crate Rust core (<code>SessionOracle::mask_for_wire</code>,
+    28-step JSON trajectory, 1.8.41 engine, host load 149–150). It reads
+    <FactNumber id="constrain.engine-core.32k" /> at 32k and
+    <FactNumber id="constrain.engine-core.128k" /> at 128k — down from
+    <FactNumber id="constrain.engine-core.32k-1.8.32" /> and
+    <FactNumber id="constrain.engine-core.128k-1.8.32" /> on the 1.8.32 line (a
+    <FactNumber id="constrain.engine-core.32k-improvement" /> / <FactNumber id="constrain.engine-core.128k-improvement" />
+    reduction from the persistent session parser and the precomputed class bitmap). Receipt:
+    <ReceiptLink sourceId="rs-mask-engine-core-1.8.41" />. The gap between this core and the published
+    wheel cell is the binding call, the wire fill and the harness — the floor is the core.
+  </p>
+  <p>
+    For reference, the candidate build that became the 1.8.40 release measured
+    <FactNumber id="constrain.persistent-candidate.32k" /> (32k) and
+    <FactNumber id="constrain.persistent-candidate.128k" /> (128k) on the official script with mask
+    compile <FactNumber id="constrain.persistent-candidate.32k-compile-ms" /> /
+    <FactNumber id="constrain.persistent-candidate.128k-compile-ms" />
+    (<ReceiptLink sourceId="rs-mask-step-persistent-parser" />); the published-wheel re-measure is the
+    1.8.40.0 receipt above.
+  </p>
+
+  <h2 id="caveats">The honest caveats</h2>
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The 32k cell is a loss on the loaded host</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        Under host load 183–218 the 1.8.41.0 wheel reads <FactNumber id="constrain.same-host.32k.parsanol" />
+        against xgrammar's <FactNumber id="constrain.same-host.32k.xgrammar" /> —
+        <FactNumber id="constrain.same-host.32k.vs-xgrammar" /> (loss). On the quieter 1.8.40.0
+        receipt it read <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> vs
+        <FactNumber id="constrain.published-1.8.40.32k.xgrammar" />. The host-load gap is tracked in
+        rs#1207; the receipt publishes both readings with the same prominence.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Mask compile is slower than xgrammar</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <FactNumber id="constrain.same-host.32k.parsanol-compile-ms" /> vs
+        <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> at 32k and
+        <FactNumber id="constrain.same-host.128k.parsanol-compile-ms" /> vs
+        <FactNumber id="constrain.same-host.128k.xgrammar-compile-ms" /> at 128k on the 1.8.41.0
+        same-host table (the 1.8.40.0 wheel receipt read
+        <FactNumber id="constrain.published-1.8.40.32k.parsanol-compile-ms" /> vs
+        <FactNumber id="constrain.published-1.8.40.32k.xgrammar-compile-ms" />). A slower compile buys
+        the provenance wire and the expressive grammar; the direct-vocab session open is rs#1206
+        (engine half merged; the binding ride and published wheel follow).
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">128k against xgrammar is parity, not a win</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <FactNumber id="constrain.same-host.128k.vs-xgrammar" /> of the competitor's time — inside the
+        ±10% parity band. The quiet 1.8.40.0 receipt reads
+        <FactNumber id="constrain.published-1.8.40.128k.parsanol" /> vs
+        <FactNumber id="constrain.published-1.8.40.128k.xgrammar" />; both are published.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Memory sits between the two competitors</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        Peak RSS at 32k is <FactNumber id="constrain.published-1.8.40.32k.parsanol-rss-mb" /> for
+        parsanol, far below xgrammar's <FactNumber id="constrain.published-1.8.40.32k.xgrammar-rss-mb" />,
+        but above llguidance's <FactNumber id="constrain.published-1.8.40.32k.llguidance-rss-mb" />.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="reproduce">Reproduce</h2>
+  <div class="not-prose my-6">
+    <CodeBlock lang="bash" code={`python3.10 -m venv venv && . venv/bin/activate
+pip install 'parsanol==1.8.40.0' 'xgrammar==0.2.9' 'llguidance==1.9.1'
+python benchmarks/sota/constrained_decode_bench.py --vocab-size 32768 --steps 28
+python benchmarks/sota/constrained_decode_bench.py --vocab-size 131072 --steps 28`} />
+  </div>
+  <p>
+    Every harness, corpus and receipt lives in
+    <a href="https://github.com/parsanol/parsanol-rs/tree/main/benchmarks/sota">parsanol-rs benchmarks/sota</a>;
+    the claims here are the receipt rows, not summaries of them.
+  </p>
+</UseCasePage>

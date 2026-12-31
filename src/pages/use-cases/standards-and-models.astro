@@ -1,0 +1,179 @@
+---
+import UseCasePage from '../../components/UseCasePage.astro'
+import FactNumber from '../../components/atoms/FactNumber.astro'
+import ReceiptLink from '../../components/atoms/ReceiptLink.astro'
+import CodeBlock from '../../components/atoms/CodeBlock.astro'
+
+const bindingsParg = `bindings iso_identifier {
+  publisher -> publisher (string)
+  number    -> number (integer)
+}`
+
+const canonicalPython = `from parsanol import PargArtifact
+
+artifact = PargArtifact.from_path("iso_identifier.artifact.json")
+bound = artifact.parse_and_bind("ISO 5537:2025", "identifier")
+
+artifact.canonical_sha256(bound)    # the cross-runtime identity (RFC 8785 JCS)
+artifact.render_templates(bound, {"identifier": "ISO {number}"})
+artifact.export_text("abnf")        # normative RFC 5234/7405 ABNF`
+
+const stats = [
+  { id: 'memory.schema-normalized-ratio', label: 'Normalized arena on the EXPRESS schema' },
+  { id: 'incremental.speedup-best', label: 'Edit + normalize + wire vs a fresh full parse (EXPRESS schema)' },
+  { id: 'grammars.examples-checked', label: 'Upstream grammars-v4 examples checked through the sealed artifacts' },
+  { id: 'grammars.parser-ports', label: 'ANTLR grammars-v4 parser-profile PARG ports (ledger-tracked)' },
+]
+---
+<UseCasePage
+  title="Standards and document models"
+  description="One grammar language for the specification and the code: typed bindings, an RFC 8785 canonical identity, a reverse writer, ABNF/EBNF export, and receipted memory and incremental-edit costs on real EXPRESS schemas."
+  eyebrow="Standards & document models"
+  lead="A standard's grammar lives in a PDF, an ABNF appendix, an EXPRESS schema or an XML model — and every consumer re-implements it. PARG makes the grammar an artifact: it compiles once, verifies its checksum, parses and renders the same values in every runtime, and renders back out as the normative ABNF or EBNF a standards reader expects."
+  stats={stats}
+  related={[
+    { href: '/grammars', label: 'Grammar registry & ANTLR port ledger' },
+    { href: '/parg/language#bindings', label: 'Bindings & tables' },
+    { href: '/parg/language#export', label: 'ABNF / EBNF export' },
+    { href: '/parg/language#render', label: 'Render & derive' },
+    { href: '/python-bindings#bind-canonical', label: 'Canonical gate & reverse writer API' },
+    { href: '/architecture', label: 'Architecture & proof layer' },
+  ]}
+>
+  <h2 id="what-standards-teams-get">What standards and document-model teams get</h2>
+  <ul>
+    <li><strong>Typed bindings instead of listeners and visitors.</strong> A <code>bindings</code> section maps captures to typed model fields (<code>string</code>, <code>integer</code>, <code>float</code>, <code>boolean</code>, with cardinalities and one array-grouping level); <code>table_lookup</code>, <code>const_map</code>, <code>default_when_absent</code> and <code>rename</code> are declarative data operations that travel the artifact checksummed. The bound map is the model — no hand-written AST walker per runtime.</li>
+    <li><strong>One canonical identity across runtimes.</strong> The bound value map has an RFC 8785 (JCS) canonical JSON form and sha256; the engine owns it, so Ruby, Python, Rust, TypeScript and wasm reproduce the same hash without porting a canonicalizer.</li>
+    <li><strong>A reverse writer.</strong> <code>render</code> sections compose the bound map back into a string and <code>derive</code> specs are named <code>{'{field}'}</code> templates; both are byte-identical by construction and refuse (never silently drop) a missing field.</li>
+    <li><strong>The normative text, exported.</strong> <code>export_text("abnf")</code> renders the sealed artifact as RFC 5234/7405 ABNF and <code>export_text("ebnf")</code> as W3C XML-notation EBNF — a deterministic function of the verified envelope, header pinning the artifact checksum, grammar name, version and entries, with <code>##</code> doc comments carried as comment lines. Constructs a context-free text cannot state are rejected by name.</li>
+    <li><strong>Imports and lint.</strong> <code>use name</code> merges another <code>.parg</code> file at compile time (namespaced rules, capture names preserved, cycles and missing files rejected); the compiler lints order-dependence and shadowed alternatives as build failures; in-file <code>test</code> blocks ride the artifact and replay on every engine.</li>
+  </ul>
+
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <CodeBlock lang="text" code={bindingsParg} />
+    <CodeBlock lang="python" code={canonicalPython} />
+  </div>
+
+  <h2 id="express">Measured on real EXPRESS schemas</h2>
+  <p>
+    ISO 10303-11 schemas are the largest real grammars in the corpus. Two dated receipts cover the
+    economics a standards toolchain feels:
+  </p>
+  <ul>
+    <li>
+      <strong>Edit + normalize + wire.</strong> On the 408 KB
+      <code>geometric_model_schema.exp</code> (<FactNumber id="incremental.schema-bytes" />), an edit
+      followed by normalize and model-wire serialization takes
+      <FactNumber id="incremental.edit-best-ms" /> — <FactNumber id="incremental.speedup-best" />
+      than the <FactNumber id="incremental.fresh-full-ms" /> fresh full pipeline, with byte-identical
+      wire after every edit (<ReceiptLink sourceId="rs-incremental-normalize" />).
+    </li>
+    <li>
+      <strong>Memory.</strong> On the 21 KB EXPRESS schema the normalized VM arena reads
+      <FactNumber id="memory.schema-normalized-ratio" /> the input after the arena-memory round (it
+      was <FactNumber id="memory.schema-normalized-before-ratio" /> before), raw
+      <FactNumber id="memory.schema-raw-ratio" /> (was <FactNumber id="memory.schema-raw-before-ratio" />);
+      the 136-file SRL corpus reads <FactNumber id="memory.corpus-normalized-ratio" /> normalized (was
+      <FactNumber id="memory.corpus-normalized-before-ratio" />) and
+      <FactNumber id="memory.corpus-raw-ratio" /> raw (was <FactNumber id="memory.corpus-raw-before-ratio" />),
+      with identical content parity (<ReceiptLink sourceId="rs-arena-memory" />).
+    </li>
+    <li>
+      <strong>Parse speed.</strong> The same native VM reads
+      <FactNumber id="raw-parse.parsanol-vm" /> against tree-sitter's
+      <FactNumber id="raw-parse.tree-sitter" /> on the shared JSON corpus in the same-host session
+      (<FactNumber id="raw-parse.vm-vs-tree-sitter" /> faster); the interpreter lane reads
+      <FactNumber id="raw-parse.parsanol-interpreter" />
+      (<ReceiptLink sourceId="rs-same-host-1.8.41" />).
+    </li>
+  </ul>
+
+  <h2 id="registry">The grammar registry and the ANTLR port ledger</h2>
+  <p>
+    <a href="/grammars">parsanol/grammars</a> is the general-purpose PARG registry: the complete port
+    of antlr/grammars-v4 (pinned at the ledger's recorded upstream commit), hand-written flavors
+    (JSON, CSV, INI, TOML, Lua, LML) and the Semalume lite tier — <FactNumber id="grammars.lite-languages" />
+    tokenizer languages. The ledger is honest about what is tracked:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>ledger metric</th>
+        <th>count</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>grammars-v4 units</td>
+        <td><FactNumber id="grammars.units" /></td>
+      </tr>
+      <tr>
+        <td>parser-profile PARG ports</td>
+        <td><FactNumber id="grammars.parser-ports" /></td>
+      </tr>
+      <tr>
+        <td>units that compile and ship</td>
+        <td><FactNumber id="grammars.compile-ok" /></td>
+      </tr>
+      <tr>
+        <td>upstream examples checked through the sealed artifacts</td>
+        <td><FactNumber id="grammars.examples-checked" /></td>
+      </tr>
+      <tr>
+        <td>examples compared against the real ANTLR 4.13.2 oracle</td>
+        <td><FactNumber id="grammars.oracle-compared-examples" /></td>
+      </tr>
+      <tr>
+        <td>units with oracle-compared examples</td>
+        <td><FactNumber id="grammars.oracle-compared-units" /></td>
+      </tr>
+      <tr>
+        <td>units accepting at least one upstream example</td>
+        <td><FactNumber id="grammars.units-accepting-upstream-example" /></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Source: <ReceiptLink sourceId="grammars-ledger" /> and
+    <ReceiptLink sourceId="grammars-lite-manifests" />. The per-unit rule counts, compile status,
+    Semalume coverage and fidelity-gap causes live in the
+    <a href="https://github.com/parsanol/grammars/blob/main/coverage/ledger.md">coverage ledger</a>;
+    mismatches are recorded per unit — no silent claims of equivalence.
+  </p>
+
+  <h2 id="caveats">The honest caveats</h2>
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Not every ported grammar accepts every example</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <FactNumber id="grammars.units-accepting-upstream-example" /> of
+        <FactNumber id="grammars.units" /> ledger units accept at least one upstream example; the
+        rest are tracked gaps with named causes (adaptive-prediction, token-layer, precedence-rewrite
+        and converter residues). The ledger lists every unit — read it before assuming coverage.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Memory is a ratio, still above 1×</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The normalized arena is <FactNumber id="memory.schema-normalized-ratio" /> the 21 KB schema
+        after the round — a large drop from <FactNumber id="memory.schema-normalized-before-ratio" />,
+        not a claim of zero-copy. The corpus sums sit near their box edges.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The incremental receipt predates the release</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        Edit + normalize + wire was measured on <code>feat/incremental-e2e-1169</code> on the 1.8.36
+        base and shipped in 1.8.38; the receipt records its branch, commit and host load.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Generated grammar vs. the standard itself</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        A PARG port is a machine-checked artifact plus an example oracle; it is not a proof of
+        semantic equivalence with the standard's prose. Standards teams should ship the in-file
+        tests they care about — they travel the artifact and replay on every runtime.
+      </p>
+    </div>
+  </div>
+</UseCasePage>

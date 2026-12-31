@@ -1,0 +1,30 @@
+---
+import { fact, fmt } from '../../lib/facts'
+
+interface Props {
+  id: string
+  showUnit?: boolean
+  showDate?: boolean
+  class?: string
+}
+
+// A receipt-backed number rendered inline: the link target is the receipt it
+// was extracted from, the tooltip carries date, engine and host load.
+const { id, showUnit = true, showDate = false, class: className } = Astro.props
+const f = fact(id)
+const title = [
+  `${f.repo}/${f.receipt}`,
+  f.date,
+  f.engine ? `engine ${f.engine}` : null,
+  f.hostLoad,
+]
+  .filter(Boolean)
+  .join(' · ')
+---
+<a
+  href={f.receiptUrl}
+  target="_blank"
+  rel="noopener noreferrer"
+  class:list={['tabular-nums', className]}
+  title={title}
+>{fmt(f.value)}{showUnit && f.unit ? ` ${f.unit}` : ''}{showDate ? ` (${f.date})` : ''}</a>

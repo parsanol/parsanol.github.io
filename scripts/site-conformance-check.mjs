@@ -30,13 +30,55 @@
 //      license link.
 //   3. Internal links resolve: every local href in the built HTML maps to a
 //      file (directory mode) or returns a non-error response (URL mode).
+//   4. Facts drift: when the parsanol checkouts are present (PARSANOL_RS_DIR,
+//      PARSANOL_TS_DIR, PARSANOL_PY_DIR, PARSANOL_GRAMMARS_DIR; default
+//      ./parsanol-rs, ./parsanol-ts, ./parsanol-python, ./grammars), the
+//      committed src/data/facts.json must match what scripts/generate-facts.mjs
+//      derives from the checked-out receipts; otherwise the group is skipped.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const REQUIRED_ROUTES = [
   { id: "home", label: "/", routes: ["/"] },
+  {
+    id: "use-cases",
+    label: "/use-cases/",
+    routes: ["/use-cases/", "/use-cases"],
+  },
+  {
+    id: "use-case-constrained-decoding",
+    label: "/use-cases/constrained-decoding",
+    routes: ["/use-cases/constrained-decoding/", "/use-cases/constrained-decoding"],
+  },
+  {
+    id: "use-case-editors-and-lsp",
+    label: "/use-cases/editors-and-lsp",
+    routes: ["/use-cases/editors-and-lsp/", "/use-cases/editors-and-lsp"],
+  },
+  {
+    id: "use-case-standards-and-models",
+    label: "/use-cases/standards-and-models",
+    routes: ["/use-cases/standards-and-models/", "/use-cases/standards-and-models"],
+  },
+  {
+    id: "use-case-multi-runtime-services",
+    label: "/use-cases/multi-runtime-services",
+    routes: ["/use-cases/multi-runtime-services/", "/use-cases/multi-runtime-services"],
+  },
+  {
+    id: "use-case-browser-and-edge",
+    label: "/use-cases/browser-and-edge",
+    routes: ["/use-cases/browser-and-edge/", "/use-cases/browser-and-edge"],
+  },
+  {
+    id: "use-case-migrating",
+    label: "/use-cases/migrating",
+    routes: ["/use-cases/migrating/", "/use-cases/migrating"],
+  },
   {
     id: "privacy",
     label: "/privacy/ (or /privacy)",
@@ -66,6 +108,15 @@ const MAX_REPORTED_BROKEN = 25;
 const GROUP_ROUTES = "Required routes";
 const GROUP_ELEMENTS = "Home page elements";
 const GROUP_LINKS = "Internal link integrity";
+const GROUP_FACTS = "Facts drift";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const FACTS_CHECKOUTS = [
+  { env: "PARSANOL_RS_DIR", dir: "parsanol-rs", label: "parsanol-rs" },
+  { env: "PARSANOL_TS_DIR", dir: "parsanol-ts", label: "parsanol-ts" },
+  { env: "PARSANOL_PY_DIR", dir: "parsanol-python", label: "parsanol-python" },
+  { env: "PARSANOL_GRAMMARS_DIR", dir: "grammars", label: "grammars" },
+];
 
 const results = [];
 const context = { mode: null, target: null, origin: null };
@@ -302,6 +353,48 @@ function findControl(html, pattern) {
     if (pattern.test(match[0])) return match[0];
   }
   return null;
+}
+
+// Delegate the drift check to the generator so there is one definition of
+// the facts. Guarded on the checkouts being present: without them there is
+// nothing to compare, and the check is skipped with the missing checkouts in
+// the report.
+function checkFactsDrift() {
+  const missing = [];
+  for (const checkout of FACTS_CHECKOUTS) {
+    const dir = process.env[checkout.env]
+      ? resolve(process.env[checkout.env])
+      : join(REPO_ROOT, checkout.dir);
+    if (!existsSync(dir)) missing.push(`${checkout.label} (${dir})`);
+  }
+  if (missing.length > 0) {
+    skip(
+      GROUP_FACTS,
+      "src/data/facts.json matches the checked-out receipts",
+      `checkout not present: ${missing.join(", ")}`,
+    );
+    return;
+  }
+  const generator = join(REPO_ROOT, "scripts", "generate-facts.mjs");
+  try {
+    const output = execFileSync(process.execPath, [generator, "--check"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    pass(
+      GROUP_FACTS,
+      "src/data/facts.json matches the checked-out receipts",
+      output.trim().split("\n").pop(),
+    );
+  } catch (err) {
+    const detail =
+      [err.stdout, err.stderr].filter(Boolean).join("\n").trim() || err.message;
+    fail(
+      GROUP_FACTS,
+      "src/data/facts.json matches the checked-out receipts",
+      detail.slice(0, 4000),
+    );
+  }
 }
 
 function snippet(html, limit = 120) {
@@ -692,6 +785,8 @@ function checkFilesystem() {
       "home page missing; crawl skipped",
     );
   }
+
+  checkFactsDrift();
 }
 
 // ---------------------------------------------------------------------------
@@ -952,6 +1047,8 @@ async function checkRemote() {
       "home page missing; crawl skipped",
     );
   }
+
+  checkFactsDrift();
 }
 
 // ---------------------------------------------------------------------------
