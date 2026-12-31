@@ -188,6 +188,11 @@ const getShortTitle = (title: string): string =>
         <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Documentation</h3>
         <ul class="space-y-1">
           <li>
+            <a href="/report" class:list={['nav-link text-sm font-semibold', { active: pathname === '/report' }]} aria-current={pathname === '/report' ? 'page' : undefined}>
+              2027 Technical Report
+            </a>
+          </li>
+          <li>
             <a href="/architecture" class:list={['nav-link text-sm', { active: pathname === '/architecture' }]} aria-current={pathname === '/architecture' ? 'page' : undefined}>
               Architecture
             </a>

@@ -195,11 +195,15 @@ const stats = [
         <FactNumber id="constrain.same-host.32k.vs-xgrammar" /> (loss). On the quieter 1.8.40.0
         receipt it read <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> vs
         <FactNumber id="constrain.published-1.8.40.32k.xgrammar" />. The host-load gap is tracked in
-        rs#1207; the receipt publishes both readings with the same prominence.
+        rs#1207 (engine merged, rs#1224; binding parsanol-python#199): the candidate's official-shape
+        32k leg reads <FactNumber id="constrain.margin.official-32k-candidate-us" /> vs
+        <FactNumber id="constrain.margin.official-32k-published-us" /> on the published 1.8.40.0 wheel;
+        the load-33–67 acceptance run follows the release train. The receipt publishes both readings
+        with the same prominence.
       </p>
     </div>
     <div class="card">
-      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Mask compile is slower than xgrammar</h3>
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Mask compile is slower than xgrammar on the published wheel</h3>
       <p class="text-sm text-gray-600 dark:text-gray-300">
         <FactNumber id="constrain.same-host.32k.parsanol-compile-ms" /> vs
         <FactNumber id="constrain.same-host.32k.xgrammar-compile-ms" /> at 32k and
@@ -208,8 +212,12 @@ const stats = [
         same-host table (the 1.8.40.0 wheel receipt read
         <FactNumber id="constrain.published-1.8.40.32k.parsanol-compile-ms" /> vs
         <FactNumber id="constrain.published-1.8.40.32k.xgrammar-compile-ms" />). A slower compile buys
-        the provenance wire and the expressive grammar; the direct-vocab session open is rs#1206
-        (engine half merged; the binding ride and published wheel follow).
+        the provenance wire and the expressive grammar. The direct-vocab session open is rs#1206 —
+        merged (engine rs#1217, binding parsanol-python#197) and riding the 1.8.42 train: candidate
+        <FactNumber id="constrain.mask-open.32k.candidate-ms" /> vs
+        <FactNumber id="constrain.mask-open.32k.published-ms" /> on the published 1.8.40.0 wheel at 32k
+        and <FactNumber id="constrain.mask-open.128k.candidate-ms" /> vs
+        <FactNumber id="constrain.mask-open.128k.published-ms" /> at 128k.
       </p>
     </div>
     <div class="card">
