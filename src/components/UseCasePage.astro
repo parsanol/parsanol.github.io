@@ -1,0 +1,68 @@
+---
+import Layout from '../layouts/Layout.astro'
+import FactStat from './molecules/FactStat.astro'
+import PrevNext from './PrevNext.astro'
+
+interface Stat {
+  id: string
+  label?: string
+  detail?: string
+}
+
+interface Related {
+  href: string
+  label: string
+}
+
+interface Props {
+  title: string
+  description: string
+  eyebrow: string
+  lead: string
+  stats?: Stat[]
+  related?: Related[]
+}
+
+const { title, description, eyebrow, lead, stats = [], related = [] } = Astro.props
+---
+<Layout title={`${title} — Parsanol`} description={description}>
+  <section class="bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 border-b border-gray-200 dark:border-gray-700">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <a href="/use-cases" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">← Use cases</a>
+      <div class="mt-4 text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">{eyebrow}</div>
+      <h1 class="mt-2 text-3xl md:text-5xl font-bold text-gray-900 dark:text-white tracking-tight">{title}</h1>
+      <p class="mt-5 text-lg text-gray-600 dark:text-gray-300 max-w-3xl">{lead}</p>
+    </div>
+  </section>
+
+  {stats.length > 0 && (
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 not-prose">
+        {stats.map((stat) => (
+          <FactStat id={stat.id} label={stat.label} detail={stat.detail} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="prose max-w-none">
+      <slot />
+    </div>
+  </div>
+
+  {related.length > 0 && (
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+      <div class="border-t border-gray-200 dark:border-gray-700 pt-6">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Go deeper</h2>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {related.map((link) => (
+            <a href={link.href} class="text-primary-600 dark:text-primary-400 hover:underline">{link.label} →</a>
+          ))}
+        </div>
+      </div>
+    </div>
+  )}
+
+  <PrevNext />
+</Layout>

@@ -1,0 +1,192 @@
+---
+import UseCasePage from '../../components/UseCasePage.astro'
+import FactNumber from '../../components/atoms/FactNumber.astro'
+import ReceiptLink from '../../components/atoms/ReceiptLink.astro'
+import CodeBlock from '../../components/atoms/CodeBlock.astro'
+
+const resyncParg = `# a resync declaration is a recovery policy, not part of the match relation
+resync document = "%" line / ";"`
+
+const recoveringTs = `const r = rt.parseShapeRecovering("ab 4");
+// { ok: false,
+//   error: { offset: 4, expected: [...] },
+//   captures: { text: [{ value: "ab", offset: 0, ... }] },
+//   consumed_upto: 4 }`
+
+const stats = [
+  { id: 'keystroke.quiet-doc0-wall', label: 'doc0 fast-path step, quiet-window pooled A/B (wall p50)' },
+  { id: 'keystroke.doc3-ratio', label: 'doc3 step vs tree-sitter, same host (faster)' },
+  { id: 'incremental.speedup-best', label: 'Edit + normalize + wire vs a fresh full parse (EXPRESS schema)' },
+  { id: 'recovery.diagnostic-vs-tree-sitter', label: 'Diagnostic distance vs tree-sitter (tighter)' },
+]
+---
+<UseCasePage
+  title="Editors, LSP and incremental parsing"
+  description="Keystroke-scale incremental parsing with per-step tree identity, resync-carrying error recovery, and precise diagnostics — receipts included, browser residual named."
+  eyebrow="Editors & LSP"
+  lead="An editor has three demands a batch parser never sees: reparse the edit in keystroke time, prove the tree equals a from-scratch parse, and keep a usable partial tree while the document is half-written. Parsanol's edit-aware session does all three, and the engine ships its own language server (the parsanol-lsp crate)."
+  stats={stats}
+  related={[
+    { href: '/errors', label: 'Error handling & diagnostics' },
+    { href: '/parg/language#resync', label: 'Resync (recovery) reference' },
+    { href: '/typescript-bindings#recovery', label: 'Recovery envelope in TypeScript' },
+    { href: '/benchmarks#keystroke', label: 'Keystroke benchmark receipts' },
+    { href: '/performance#incremental', label: 'The incremental narrative' },
+  ]}
+>
+  <h2 id="how-it-works">What an editor loop needs</h2>
+  <ul>
+    <li><strong>Edit-aware sessions.</strong> <code>VmSession</code> keeps the VM's success-only rule-call memo and its arena across edits: entries wholly before the edit are kept, entries wholly after it are re-keyed by the edit delta, and entries the edit met are dropped. The re-run from the root replays untouched subtrees in one memo lookup per rule call.</li>
+    <li><strong>Incremental normalize.</strong> The shaped/wire derivation uses a normalized-subtree cache keyed by raw arena container identity, so an edit re-normalizes only the changed region and the containers on its path to the root. The wire is byte-identical to a fresh parse after every edit.</li>
+    <li><strong>Tree identity is an assertion, not a hope.</strong> Every keystroke in the incremental suite compares the session's tree against a from-scratch parse of the edited text; a mismatch counts as a failure.</li>
+    <li><strong>Recovery is part of the grammar.</strong> A <code>resync</code> declaration turns failures under a rule into annotated error spans; the recovering call returns the deepest real-content position, the expected set, the partial tree, and the exact spans consumed so parsing resumed — byte-identically on every runtime.</li>
+    <li><strong>A language server in-tree.</strong> The workspace ships the <code>parsanol-lsp</code> crate; PARG grammars carry in-file <code>test</code> blocks, doc comments and a lint, and spans ride the edition-2 named tree.</li>
+  </ul>
+
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <CodeBlock lang="text" code={resyncParg} />
+    <CodeBlock lang="typescript" code={recoveringTs} />
+  </div>
+
+  <h2 id="keystroke">Keystroke-scale editing — same host, 2026-12-31</h2>
+  <p>
+    The 200-edit traces on the shared receipt host, whole trace per leg, both engines in one
+    session (host load 165–210 during this lane). Wall p50 per step in microseconds; the tree
+    identity check ran on every step. Receipt: <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>document</th>
+        <th>parsanol</th>
+        <th>tree-sitter</th>
+        <th>ratio</th>
+        <th>identity</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>doc0 (<FactNumber id="keystroke.doc0-bytes" />)</td>
+        <td><FactNumber id="keystroke.doc0-parsanol" /></td>
+        <td><FactNumber id="keystroke.doc0-tree-sitter" /></td>
+        <td><FactNumber id="keystroke.doc0-ratio" /> faster</td>
+        <td><FactNumber id="keystroke.identity-failures" /></td>
+      </tr>
+      <tr>
+        <td>doc3 (<FactNumber id="keystroke.doc3-bytes" />)</td>
+        <td><FactNumber id="keystroke.doc3-parsanol" /></td>
+        <td><FactNumber id="keystroke.doc3-tree-sitter" /></td>
+        <td><FactNumber id="keystroke.doc3-ratio" /> faster</td>
+        <td><FactNumber id="keystroke.identity-failures" /></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    On the quieter pooled interleaved A/B of 2026-12-30 (10 legs, 2,000 steps per arm, load 57–68),
+    the doc0 fast-path step reads <FactNumber id="keystroke.quiet-doc0-wall" /> wall p50
+    (<FactNumber id="keystroke.quiet-doc0-cpu" /> CPU p50) against
+    <FactNumber id="keystroke.quiet-doc0-base-wall" /> / <FactNumber id="keystroke.quiet-doc0-base-cpu" />
+    before that round, with the same identity assertion. Receipt:
+    <ReceiptLink sourceId="rs-keystroke-step-scan-buckets" />.
+  </p>
+
+  <h2 id="incremental-edit">End-to-end incremental edit — 408 KB EXPRESS schema</h2>
+  <p>
+    Keystroke time is not the whole edit: a consumer normalizes the parse and serializes the model
+    wire. On the ISO 10303-11 <code>geometric_model_schema.exp</code>
+    (<FactNumber id="incremental.schema-bytes" />), an edit followed by normalize + wire takes
+    <FactNumber id="incremental.edit-best-ms" /> (best scenario) against a
+    <FactNumber id="incremental.fresh-full-ms" /> fresh full parse + normalize + wire — a
+    <FactNumber id="incremental.speedup-best" /> speedup (interleaved process-CPU A/B,
+    <FactNumber id="incremental.speedup-median" /> median), with byte-identical wire after every
+    edit. The normalize step alone drops to
+    <FactNumber id="incremental.normalize-per-edit-min-ms" />–<FactNumber id="incremental.normalize-per-edit-max-ms" />
+    per edit. Receipt: <ReceiptLink sourceId="rs-incremental-normalize" /> (measured on the
+    <code>feat/incremental-e2e-1169</code> branch on the 1.8.36 base; shipped in 1.8.38).
+  </p>
+
+  <h2 id="recovery">Recovery quality that an editor can render</h2>
+  <p>
+    The deterministic quality axis runs over a 61-row corrupted-JSON corpus (no timing):
+    suffix recovery, structure recall over node samples, and diagnostic distance on reported-error
+    cases. Receipt: <ReceiptLink sourceId="rs-same-host-1.8.41" />.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>metric</th>
+        <th>parsanol</th>
+        <th>tree-sitter</th>
+        <th>ANTLR</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>suffix recovery (mean)</td>
+        <td><FactNumber id="recovery.suffix-parsanol" /></td>
+        <td><FactNumber id="recovery.suffix-tree-sitter" /></td>
+        <td><FactNumber id="recovery.suffix-antlr" /></td>
+      </tr>
+      <tr>
+        <td>structure recall (48 node-samples)</td>
+        <td><FactNumber id="recovery.recall-parsanol" /></td>
+        <td><FactNumber id="recovery.recall-tree-sitter" /></td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>diagnostic distance (lower is better)</td>
+        <td><FactNumber id="recovery.diagnostic-parsanol-bytes" /></td>
+        <td><FactNumber id="recovery.diagnostic-tree-sitter-bytes" /></td>
+        <td><FactNumber id="recovery.diagnostic-antlr-bytes" /></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Under the verdict rule, suffix recovery (<FactNumber id="recovery.suffix-vs-tree-sitter" /> of the
+    competitor) and structure recall (<FactNumber id="recovery.recall-vs-tree-sitter" />) are both
+    parity inside the ±10% band; the diagnostic distance is a win —
+    <FactNumber id="recovery.diagnostic-vs-tree-sitter" /> tighter than tree-sitter and
+    <FactNumber id="recovery.diagnostic-vs-antlr" /> tighter than ANTLR. Clean parses score
+    <code>—</code>, never <code>|0 − site|</code>.
+  </p>
+
+  <h2 id="caveats">The honest caveats</h2>
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Host state moves the p50</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The same binary's p50 moved several-fold across legs as shared-host load changed; the
+        instrumented quiet-step work is ~1 µs and the p50 is the host's state. The pooled A/B and
+        the per-leg spread are in <ReceiptLink sourceId="rs-keystroke-step-scan-buckets" />.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The tail is the named next lever</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        doc0's p95 reads <FactNumber id="keystroke.doc0-p95" /> and doc3's
+        <FactNumber id="keystroke.doc3-p95" /> on the same-host trace, set by frame
+        compaction/registration cycles and leaf-table materializations. The receipt names those as
+        the next levers if the p95 budgets tighten.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The browser is behind on incremental</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The 1.8.400/1.8.410 wasm receipt still falls back to full reparse on edits
+        (<FactNumber id="wasm.incremental.doc0-fallback-p50-us" /> on doc0,
+        <FactNumber id="wasm.incremental.doc3-fallback-p50-ms" /> on doc3) while web-tree-sitter's
+        wasm lane is incremental (<FactNumber id="wasm.incremental.tree-sitter-doc0-p50-us" /> /
+        <FactNumber id="wasm.incremental.tree-sitter-doc3-p50-us" />). The edit-aware session landed
+        in the engine (parsanol-rs#1208); the TypeScript binding is in flight (parsanol-ts#195).
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The incremental receipts predate the release</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The end-to-end edit receipt was measured on <code>feat/incremental-e2e-1169</code> on the
+        1.8.36 base (shipped in 1.8.38); the quiet-window keystroke receipt is the 1.8.35 round.
+        Every receipt states its engine commit and host load in its header.
+      </p>
+    </div>
+  </div>
+</UseCasePage>

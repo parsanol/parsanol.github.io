@@ -1,0 +1,188 @@
+---
+import UseCasePage from '../../components/UseCasePage.astro'
+import FactNumber from '../../components/atoms/FactNumber.astro'
+import ReceiptLink from '../../components/atoms/ReceiptLink.astro'
+import CodeBlock from '../../components/atoms/CodeBlock.astro'
+
+const browserSnippet = `import initialize, { PargArtifactJs } from "parsanol/browser";
+
+await initialize();                                  // loads the verified wasm binary
+
+// The artifact's sha256 is verified before any parsing
+const parg = new PargArtifactJs(artifactJson);
+const bound = parg.parseAndBind("identifier", "iso 12345");
+// => { publisher: "iso", number: 12345 }
+
+const envelope = JSON.parse(parg.parseShapeRecovering("identifier", input));
+parg.runTests();                                     // replay the artifact's embedded tests`
+
+const workerSnippet = `import wasm from "parsanol/wasm";                 // a Worker cannot fetch relative to the module
+import initialize, { PargRuntime } from "parsanol/browser";
+
+await initialize(wasm);
+const parser = new PargRuntime(artifactJson);
+const shape = parser.parseShape("iso 12345");`
+
+const stats = [
+  { id: 'wasm.raw-parse.speedup-p50', label: 'WASM raw parse vs web-tree-sitter, wall p50 (1.8.400 binary lane)' },
+  { id: 'wasm.raw-parse.parsanol-p50', label: 'WASM raw parse, wall p50 (JSON corpus)' },
+  { id: 'wasm.load.packed-file-p50-us', label: 'Packed artifact load in wasm, wall p50' },
+  { id: 'wasm.binary-bytes-1.8.410', label: 'Shipped wasm binary, npm 1.8.410 (engine 1.8.41)' },
+]
+---
+<UseCasePage
+  title="Browser and edge: the same wasm engine"
+  description="Parse in the browser, Node and Cloudflare Workers with the same verified wasm binary the Rust and Ruby suites validate — with the published raw-parse lead, the named residuals, and the incremental-API status."
+  eyebrow="Browser & edge"
+  lead="The npm parsanol package ships the parsanol wasm engine for Node, for the browser (parsanol/browser) and for Cloudflare Workers (parsanol/wasm). Parsing, bindings, the embedded self-test and the recovery envelope all run locally in the same binary the native suites validate; nothing is uploaded, and the artifact's checksum is verified before the first parse."
+  stats={stats}
+  related={[
+    { href: '/playground', label: 'Open the playground' },
+    { href: '/typescript-bindings#browser', label: 'Browser & Workers reference' },
+    { href: '/typescript-bindings#recovery', label: 'Recovery envelope' },
+    { href: '/parg/language#export', label: 'PARG export' },
+    { href: '/benchmarks#wasm', label: 'WASM benchmark receipts' },
+  ]}
+>
+  <h2 id="what-ships">What ships in the browser</h2>
+  <ul>
+    <li><strong>One verified binary.</strong> <code>parsanol/browser</code> is the same wasm build the conformance suites validate — <FactNumber id="wasm.binary-bytes-1.8.410" /> at npm 1.8.410 (engine 1.8.41); it parses locally in the browser or in Node.</li>
+    <li><strong>Artifact contract.</strong> The browser verifies the artifact's sha256 before parsing; <code>PargArtifactJs</code> exposes <code>parseShape</code>, <code>parseAndBind</code>, <code>parseShapeRecovering</code>, <code>runTests</code>, <code>schemaTypescript</code> and the compatibility/reporter variants.</li>
+    <li><strong>The compiler runs in the browser too.</strong> <code>compileSource(source)</code> compiles PARG text to an artifact with no server — the <a href="/playground">playground</a>'s live grammar mode runs it, with lint rejections and in-file tests surfacing inline.</li>
+    <li><strong>Shape binary wire.</strong> Engine 1.8.40 added the direct AST→JSON shape renderer and the PSW1 binary shaped-tree door (<code>parseShapeBinary</code>); the TypeScript runtime reads it when the engine exposes it, and both lanes are byte-identical to the JSON wire. The engine-side analysis is in <a href="https://github.com/parsanol/parsanol-rs/blob/main/benchmarks/sota/results/2026-12-31-wasm-shape-materialization.md">the shape-materialization receipt</a>.</li>
+    <li><strong>Workers.</strong> A Cloudflare Worker imports the wasm module through <code>parsanol/wasm</code> and hands it to <code>initialize</code>; no relative fetch is needed.</li>
+  </ul>
+
+  <div class="not-prose grid my-6 gap-4">
+    <CodeBlock lang="typescript" code={browserSnippet} />
+    <CodeBlock lang="typescript" code={workerSnippet} />
+  </div>
+
+  <h2 id="raw-parse">Raw parse in wasm — released 1.8.400 binary lane</h2>
+  <p>
+    The wasm head-to-head interleaves parsanol and web-tree-sitter 0.27.3 wasm in the same session
+    over the shared JSON corpus with a full-consumption proof per document. The 1.8.400 capture ran
+    on a quiet host; the 1.8.410 re-check ran on a busy one — the receipt records both load headers.
+    Receipt: <ReceiptLink sourceId="ts-wasm-shape-binary-1.8.400" />.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>lane (wasm)</th>
+        <th>parsanol 1.8.400</th>
+        <th>web-tree-sitter 0.27.3</th>
+        <th>ratio</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>raw parse, wall p50</td>
+        <td><FactNumber id="wasm.raw-parse.parsanol-p50" /></td>
+        <td><FactNumber id="wasm.raw-parse.tree-sitter-p50" /></td>
+        <td><FactNumber id="wasm.raw-parse.ratio-p50" /> (<FactNumber id="wasm.raw-parse.speedup-p50" />)</td>
+      </tr>
+      <tr>
+        <td>raw parse, wall min</td>
+        <td><FactNumber id="wasm.raw-parse.parsanol-min" /></td>
+        <td><FactNumber id="wasm.raw-parse.tree-sitter-min" /></td>
+        <td><FactNumber id="wasm.raw-parse.speedup-min" /></td>
+      </tr>
+      <tr>
+        <td>raw parse, CPU p50</td>
+        <td><FactNumber id="wasm.raw-parse.parsanol-cpu-p50" /></td>
+        <td><FactNumber id="wasm.raw-parse.tree-sitter-cpu-p50" /></td>
+        <td><FactNumber id="wasm.raw-parse.speedup-cpu-p50" /></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    The 1.8.410 re-check (engine 1.8.41, busy host) reads
+    <FactNumber id="wasm.recheck-1.8.410.parsanol-p50" /> wall p50 (min
+    <FactNumber id="wasm.recheck-1.8.410.parsanol-min" />) with a
+    <FactNumber id="wasm.recheck-1.8.410.ratio-min" /> parsanol ÷ web-tree-sitter wall-min ratio —
+    no regression against the quiet capture.
+  </p>
+
+  <h2 id="load">Load and cold start in wasm</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>lane</th>
+        <th>parsanol</th>
+        <th>web-tree-sitter</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>artifact / grammar load, wall p50</td>
+        <td><FactNumber id="wasm.load.packed-file-p50-us" /> (packed file; min <FactNumber id="wasm.load.packed-file-min-us" />)</td>
+        <td><FactNumber id="wasm.load.tree-sitter-path-p50-us" /> (<code>Language.load(path)</code>; min <FactNumber id="wasm.load.tree-sitter-path-min-us" />)</td>
+      </tr>
+      <tr>
+        <td>grammar load from bytes, wall p50</td>
+        <td><FactNumber id="wasm.load.packed-bytes-p50-us" /> (packed bytes)</td>
+        <td><FactNumber id="wasm.load.tree-sitter-bytes-p50-us" /> (<code>Language.load(bytes)</code>)</td>
+      </tr>
+      <tr>
+        <td>load + first parse <code>{'{ }'}</code>, wall p50</td>
+        <td><FactNumber id="wasm.load.packed-plus-first-parse-p50-us" /></td>
+        <td><FactNumber id="wasm.load.tree-sitter-plus-first-parse-p50-us" /></td>
+      </tr>
+      <tr>
+        <td>cold start (fresh process, ready to parse), p50</td>
+        <td><FactNumber id="wasm.load.cold-parsanol-p50-ms" /></td>
+        <td><FactNumber id="wasm.load.cold-tree-sitter-p50-ms" /></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Parsanol's packed-file load is at parity with <code>Language.load(path)</code>.
+    <code>Language.load(bytes)</code> is faster (<FactNumber id="wasm.load.tree-sitter-bytes-p50-us" />
+    against parsanol's <FactNumber id="wasm.load.packed-bytes-p50-us" />) because the bytes path skips
+    the checksum to verify on the tree-sitter side. The JSON-text load reads
+    <FactNumber id="wasm.load.json-text-p50-us" />.
+  </p>
+
+  <h2 id="caveats">The honest caveats</h2>
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Small documents favor tree-sitter</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The smallest document is the one size class where web-tree-sitter is ahead:
+        <FactNumber id="wasm.raw-parse.doc2-parsanol-p50" /> vs
+        <FactNumber id="wasm.raw-parse.doc2-tree-sitter-p50" /> wall p50, a
+        <FactNumber id="wasm.raw-parse.doc2-ratio" /> fixed-overhead gap. The per-byte cost is flat
+        on the larger documents.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Cold start and load-plus-first-parse trail</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        A fresh process takes <FactNumber id="wasm.load.cold-parsanol-p50-ms" /> to be ready against
+        web-tree-sitter's <FactNumber id="wasm.load.cold-tree-sitter-p50-ms" />, and load + first parse
+        reads <FactNumber id="wasm.load.packed-plus-first-parse-p50-us" /> against
+        <FactNumber id="wasm.load.tree-sitter-plus-first-parse-p50-us" /> — the checksum verification
+        and the larger binary are the cost of the provenance contract.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">WASM incremental sessions are still landing</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The 1.8.400/1.8.410 receipt found no incremental session API in the wasm surface, so its
+        keystroke lane is a full reparse: <FactNumber id="wasm.incremental.doc0-fallback-p50-us" /> on
+        doc0 and <FactNumber id="wasm.incremental.doc3-fallback-p50-ms" /> on doc3, against
+        web-tree-sitter's incremental <FactNumber id="wasm.incremental.tree-sitter-doc0-p50-us" /> and
+        <FactNumber id="wasm.incremental.tree-sitter-doc3-p50-us" />. The edit-aware session landed in
+        the engine (parsanol-rs#1208); the TypeScript binding is in flight (parsanol-ts#195). Until it
+        ships, browser editors should treat wasm parsing as batch.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Host load is disclosed, not controlled</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The 1.8.400 capture ran on a quiet host and the 1.8.410 re-check on a busy one; the receipt
+        compares same-session ratios as primary and discloses cross-load absolutes as such.
+      </p>
+    </div>
+  </div>
+</UseCasePage>

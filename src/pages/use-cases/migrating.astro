@@ -1,0 +1,227 @@
+---
+import UseCasePage from '../../components/UseCasePage.astro'
+import FactNumber from '../../components/atoms/FactNumber.astro'
+import ReceiptLink from '../../components/atoms/ReceiptLink.astro'
+import CodeBlock from '../../components/atoms/CodeBlock.astro'
+
+const parsletSteps = `# 1. Gemfile: replace parslet with parsanol
+-gem 'parslet'
++gem 'parsanol'
+
+# 2. require: the compatibility layer keeps Parslet::Parser unchanged
+-require 'parslet'
++require 'parsanol/parslet'
+
+# 3. existing parsers work as-is; the same grammars run on the native engine`
+
+const stats = [
+  { id: 'raw-parse.vm-vs-tree-sitter', label: 'Parsanol VM vs tree-sitter, raw parse (same host)' },
+  { id: 'keystroke.doc3-ratio', label: 'Incremental step on doc3 vs tree-sitter (same host)' },
+  { id: 'recovery.diagnostic-vs-tree-sitter', label: 'Diagnostic distance vs tree-sitter (tighter)' },
+  { id: 'grammars.parser-ports', label: 'ANTLR grammars-v4 parser-profile PARG ports (ledger)' },
+]
+---
+<UseCasePage
+  title="Migrating from Parslet, Pest, ANTLR or tree-sitter"
+  description="A Parslet-compatibility layer, a ledger-tracked ANTLR grammars-v4 port, Rust migration guides, and the tree-sitter comparison with the losses kept in."
+  eyebrow="Migrating"
+  lead="You do not have to rewrite your grammar from scratch to get a checksummed artifact, five runtimes and receipted performance. Ruby parsers can run on the compatibility layer unchanged; ANTLR grammars have a tracked conversion ledger; Rust migration guides exist; and the tree-sitter comparison is published with its numbers — wins and losses — so you can decide on evidence."
+  stats={stats}
+  related={[
+    { href: '/migration', label: 'Migrating from Parslet' },
+    { href: '/ruby-comparison', label: 'Ruby parser comparison' },
+    { href: '/rust-comparison', label: 'Rust parser comparison' },
+    { href: '/rust-migration', label: 'Migrating Rust parsers' },
+    { href: '/feature-comparison', label: 'Architecture comparison' },
+    { href: '/grammars', label: 'Grammar registry' },
+  ]}
+>
+  <h2 id="from-parslet">From Parslet (Ruby)</h2>
+  <p>
+    Parsanol ships a Parslet-compatibility layer: point the require at <code>parsanol/parslet</code>
+    and existing <code>Parslet::Parser</code> subclasses run on the native engine. The common surface
+    — <code>str</code>, <code>match</code>, <code>any</code>, sequence and choice, <code>repeat</code>,
+    <code>maybe</code>, <code>as</code>, lookahead, <code>Parslet::Transform</code> — is supported;
+    <code>capture</code>, <code>scope</code> and <code>dynamic</code> blocks stay Ruby-side only. The
+    materialized <code>slice</code> objects keep position information, and the native path adds the
+    cut operator and streaming. Details and the full compatibility table:
+    <a href="/migration">Migrating from Parslet</a> and
+    <a href="/ruby-bindings#migration">Ruby bindings — migration</a>; the measured comparison is
+    <a href="/ruby-comparison">Ruby parser comparison</a>.
+  </p>
+  <div class="not-prose my-6">
+    <CodeBlock lang="ruby" code={parsletSteps} />
+  </div>
+
+  <h2 id="from-antlr">From ANTLR</h2>
+  <p>
+    <a href="/grammars">parsanol/grammars</a> carries the complete port of
+    <a href="https://github.com/antlr/grammars-v4">antlr/grammars-v4</a> through the ANTLR4
+    meta-grammar: parser rules, atomic lexer rules, <code>skip = trivia</code> from
+    <code>-&gt; skip</code>/<code>channel(...)</code>, <code>%i</code>/<code>%s</code> case folding,
+    direct left recursion (the ANTLR 4 model, rewritten at compile time into precedence tiers), and
+    EOF assertions. The ledger is the record of what converted and what did not:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>ledger metric</th>
+        <th>count</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>grammars-v4 units</td>
+        <td><FactNumber id="grammars.units" /></td>
+      </tr>
+      <tr>
+        <td>parser-profile PARG ports</td>
+        <td><FactNumber id="grammars.parser-ports" /></td>
+      </tr>
+      <tr>
+        <td>units that compile and ship</td>
+        <td><FactNumber id="grammars.compile-ok" /></td>
+      </tr>
+      <tr>
+        <td>units accepting at least one upstream example</td>
+        <td><FactNumber id="grammars.units-accepting-upstream-example" /></td>
+      </tr>
+      <tr>
+        <td>examples checked against the real ANTLR 4.13.2 oracle</td>
+        <td><FactNumber id="grammars.oracle-compared-examples" /></td>
+      </tr>
+      <tr>
+        <td>units with oracle-compared examples</td>
+        <td><FactNumber id="grammars.oracle-compared-units" /></td>
+      </tr>
+      <tr>
+        <td>Semalume lite-tier languages (tokenizer grammars)</td>
+        <td><FactNumber id="grammars.lite-languages" /></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Source: <ReceiptLink sourceId="grammars-ledger" /> and
+    <ReceiptLink sourceId="grammars-lite-manifests" />. The
+    <a href="https://github.com/parsanol/grammars/blob/main/coverage/ledger.md">coverage ledger</a>
+    records per-unit rule counts, compile status and fidelity-gap causes; mismatches against the
+    ANTLR oracle are per unit. PARG grammars do not need code generation — the artifact is the
+    compiled form — and typed bindings replace the listener/visitor layer.
+  </p>
+
+  <h2 id="from-pest-and-rust">From Pest, nom, chumsky or lalrpop (Rust)</h2>
+  <p>
+    Rust migration guidance lives on <a href="/rust-migration">Migrating Rust parsers</a>; the
+    feature-by-feature matrix against nom, chumsky, pest and lalrpop is on
+    <a href="/rust-comparison">Rust parser comparison</a>. PARG grammars compile once to an artifact
+    that loads without generated Rust code, and the Rust crate remains available directly through
+    the same combinator surface (<a href="/rust">Rust guide</a>,
+    <a href="/parsers">Parsers</a>, <a href="/transforms">Transforms</a>).
+  </p>
+
+  <h2 id="from-tree-sitter">From tree-sitter</h2>
+  <p>
+    Both parse incrementally for editors, and the 2026-12-31 same-host head-to-head measures them
+    side by side (both columns from the same session; host load disclosed in the receipt):
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>axis</th>
+        <th>parsanol</th>
+        <th>tree-sitter</th>
+        <th>verdict</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>raw parse (JSON corpus)</td>
+        <td><FactNumber id="raw-parse.parsanol-vm" /></td>
+        <td><FactNumber id="raw-parse.tree-sitter" /></td>
+        <td><FactNumber id="raw-parse.vm-vs-tree-sitter" /> faster</td>
+      </tr>
+      <tr>
+        <td>keystroke step, doc0</td>
+        <td><FactNumber id="keystroke.doc0-parsanol" /></td>
+        <td><FactNumber id="keystroke.doc0-tree-sitter" /></td>
+        <td><FactNumber id="keystroke.doc0-ratio" /> faster</td>
+      </tr>
+      <tr>
+        <td>keystroke step, doc3</td>
+        <td><FactNumber id="keystroke.doc3-parsanol" /></td>
+        <td><FactNumber id="keystroke.doc3-tree-sitter" /></td>
+        <td><FactNumber id="keystroke.doc3-ratio" /> faster</td>
+      </tr>
+      <tr>
+        <td>suffix recovery (mean)</td>
+        <td><FactNumber id="recovery.suffix-parsanol" /></td>
+        <td><FactNumber id="recovery.suffix-tree-sitter" /></td>
+        <td>parity (<FactNumber id="recovery.suffix-vs-tree-sitter" />)</td>
+      </tr>
+      <tr>
+        <td>structure recall (node-samples)</td>
+        <td><FactNumber id="recovery.recall-parsanol" /></td>
+        <td><FactNumber id="recovery.recall-tree-sitter" /></td>
+        <td>parity (<FactNumber id="recovery.recall-vs-tree-sitter" />)</td>
+      </tr>
+      <tr>
+        <td>diagnostic distance (lower is better)</td>
+        <td><FactNumber id="recovery.diagnostic-parsanol-bytes" /></td>
+        <td><FactNumber id="recovery.diagnostic-tree-sitter-bytes" /></td>
+        <td><FactNumber id="recovery.diagnostic-vs-tree-sitter" /> tighter</td>
+      </tr>
+      <tr>
+        <td>artifact load (process CPU min)</td>
+        <td><FactNumber id="load.parsanol-packed-ms" /></td>
+        <td><FactNumber id="load.tree-sitter-ms" /></td>
+        <td><FactNumber id="load.packed-vs-tree-sitter" /> (loss)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Receipt: <ReceiptLink sourceId="rs-same-host-1.8.41" />. What changes beyond speed: the parse
+    returns a typed AST shaped by the grammar's bindings (not a flat CST), one artifact serves Rust,
+    Python, Ruby, TypeScript and wasm (not a generated C source per grammar), and error recovery
+    comes from the grammar's own <code>resync</code> policy. The wasm comparison is on
+    <a href="/use-cases/browser-and-edge">Browser &amp; edge</a>.
+  </p>
+
+  <h2 id="caveats">The honest caveats</h2>
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Artifact load is a loss vs tree-sitter</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <FactNumber id="load.parsanol-packed-ms" /> packed vs tree-sitter's verification-free
+        <code>require</code> at <FactNumber id="load.tree-sitter-ms" /> —
+        <FactNumber id="load.packed-vs-tree-sitter" />. Parsanol still verifies the artifact
+        checksum; the load-lane cut is tracked in rs#1216.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The ANTLR port is tracked, not universal</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <FactNumber id="grammars.units-accepting-upstream-example" /> of
+        <FactNumber id="grammars.units" /> units accept at least one upstream example; the rest carry
+        named gap causes. Check the ledger for your language before porting.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The Parslet compatibility layer is not the whole Parslet</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <code>capture</code>, <code>scope</code>, <code>dynamic</code> blocks and some transform
+        patterns stay on the Ruby side; the native fast path covers the static grammar surface. The
+        compatibility table on <a href="/migration">Migrating from Parslet</a> lists every row.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Constrained decoding still has a loaded-host loss</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        If you are migrating a serving stack, read the constrained-decoding page first: the quiet
+        1.8.40.0 receipt reads <FactNumber id="constrain.published-1.8.40.32k.parsanol" /> vs
+        xgrammar's <FactNumber id="constrain.published-1.8.40.32k.xgrammar" /> at 32k, but the loaded
+        same-host table reads a <FactNumber id="constrain.same-host.32k.vs-xgrammar" /> loss
+        (<a href="/use-cases/constrained-decoding">Constrained decoding</a>).
+      </p>
+    </div>
+  </div>
+</UseCasePage>

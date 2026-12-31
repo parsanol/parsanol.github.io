@@ -1,0 +1,219 @@
+---
+import UseCasePage from '../../components/UseCasePage.astro'
+import FactNumber from '../../components/atoms/FactNumber.astro'
+import ReceiptLink from '../../components/atoms/ReceiptLink.astro'
+import CodeTabs from '../../components/molecules/CodeTabs.astro'
+import { engine } from '../../lib/facts'
+
+const parg = `# demo.parg
+grammar Demo version "1.0.0" {
+  skip = trivia
+  trivia = 1*" "
+  digit = %x30-39
+  number = 1*digit
+  publisher = %i"iso" / %i"ieee"
+  origin = publisher as publisher
+  serial = number as number
+  iso_identifier = origin serial
+}
+bindings iso_identifier {
+  publisher -> publisher (string)
+  number -> number (integer)
+}
+entry identifier: iso_identifier`
+
+const rust = `use parsanol::PargArtifact;
+
+// from_path loads JSON or packed .pargc; the checksum is verified on load
+let artifact = PargArtifact::from_path("demo.artifact.pargc")?;
+let bound = artifact.parse_and_bind("identifier", "iso 12345")?;
+let shape = artifact.parse_shape("identifier", "iso 12345")?;`
+
+const python = `from parsanol import PargArtifact
+
+artifact = PargArtifact.from_path("demo.artifact.json")   # verifies sha256
+bound = artifact.parse_and_bind("iso 12345", "identifier")
+tree = artifact.parse("iso 12345", "identifier")`
+
+const ruby = `require "parsanol"
+
+artifact = Parsanol::PARG::Artifact.load("demo.artifact.json")
+artifact.parse_and_bind("identifier", "iso 12345")
+# => { publisher: "iso", number: 12345 }`
+
+const typescript = `import { PargRuntime } from "parsanol";
+
+const rt = PargRuntime.load("demo", undefined, process.env.PARG_ARTIFACT_DIR);
+const bound = rt.parseAndBind("iso 12345");   // bound capture map
+const shape = rt.parseShape("iso 12345");     // parsanol-shape tree`
+
+const stats = [
+  { id: 'raw-parse.vm-vs-tree-sitter', label: 'Parsanol VM vs tree-sitter, raw parse (same host)' },
+  { id: 'load.parsanol-packed-ms', label: 'Packed artifact load, process CPU min' },
+  { id: 'load.packed-vs-antlr', label: 'Packed artifact load vs ANTLR' },
+  { id: 'engine.version', label: `One engine version across the fleet (${engine.runtimes.crates} crates · ${engine.runtimes.npm} npm · ${engine.runtimes.pypi} PyPI · ${engine.runtimes.rubygems} RubyGems)` },
+]
+---
+<UseCasePage
+  title="One grammar in every runtime"
+  description="Compile a PARG grammar once into a checksummed artifact and parse byte-identically in Rust, Python, Ruby, TypeScript and the browser — with the same canonical value hash and the same recovery envelope."
+  eyebrow="Multi-runtime services"
+  lead="Most polyglot stacks port the same grammar into five parsers and drift apart at the edges. Here the grammar is compiled once into a checksummed artifact: the Rust crate, the Python wheel, the Ruby gem, the TypeScript/wasm runtime and the C ABI all load the same bytes, verify the same checksum, and build the same tree — with a conformance corpus, differentials and fuzzing keeping 'identical' an enforced property."
+  stats={stats}
+  related={[
+    { href: '/rust', label: 'Rust guide' },
+    { href: '/python-bindings', label: 'Python bindings' },
+    { href: '/ruby-bindings', label: 'Ruby bindings' },
+    { href: '/typescript-bindings', label: 'TypeScript bindings' },
+    { href: '/architecture#contract', label: 'The contract stack' },
+    { href: '/benchmarks', label: 'Benchmark receipts' },
+  ]}
+>
+  <h2 id="runtimes">The five runtimes, one release train</h2>
+  <p>
+    Every engine update releases all runtimes together, on one engine version
+    (<code>{engine.version}</code>, released {engine.releasedAt.slice(0, 10)}): crates.io
+    <code>{engine.runtimes.crates}</code>, npm <code>{engine.runtimes.npm}</code>, PyPI
+    <code>{engine.runtimes.pypi}</code>, RubyGems <code>{engine.runtimes.rubygems}</code>, wasm
+    <code>{engine.runtimes.wasm}</code>. The artifact — <code>parsanol-tree/v2</code>, edition 2 — is
+    the contract: an artifact loads on every runtime, and an engine that does not know an edition or
+    binding version refuses it loudly rather than mis-executing it.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>runtime</th>
+        <th>package</th>
+        <th>binding</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Rust</td>
+        <td>crates.io <code>{engine.runtimes.crates}</code></td>
+        <td>the native crate (packrat VM + interpreter front door)</td>
+      </tr>
+      <tr>
+        <td>Python</td>
+        <td>PyPI <code>{engine.runtimes.pypi}</code></td>
+        <td>compiled PyO3 abi3 wheels (<code>cp39-abi3</code>), ctypes fallback</td>
+      </tr>
+      <tr>
+        <td>Ruby</td>
+        <td>RubyGems <code>{engine.runtimes.rubygems}</code></td>
+        <td>native Magnus extension, prebuilt platform gems, ffi cdylib tier, pure-Ruby interpreter</td>
+      </tr>
+      <tr>
+        <td>TypeScript / Node</td>
+        <td>npm <code>{engine.runtimes.npm}</code></td>
+        <td>vendored wasm engine behind <code>PargRuntime</code></td>
+      </tr>
+      <tr>
+        <td>Browser / Workers</td>
+        <td>npm <code>parsanol/browser</code>, <code>parsanol/wasm</code></td>
+        <td>the same verified wasm binary</td>
+      </tr>
+      <tr>
+        <td>C ABI</td>
+        <td><code>libparsanol</code> cdylib</td>
+        <td>the portable C ABI (<code>parsanol_parg_*</code>, <code>parsanol_mask_*</code>) the other tiers call</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="same-artifact">The same grammar, compiled once, in every runtime</h2>
+  <p>
+    The PARG source below compiles once (<code>parg compile demo.parg</code>) into a checksummed
+    envelope — <code>demo.artifact.json</code>, or the packed <code>.pargc</code> carrier. Each tab
+    loads that same artifact: no grammar code lives in any runtime, and every runtime verifies the
+    checksum before parsing.
+  </p>
+  <div class="not-prose my-6">
+    <CodeTabs
+      tabs={[
+        { name: 'parg', label: 'demo.parg', lang: 'text', code: parg },
+        { name: 'rust', label: 'Rust', lang: 'rust', badge: 'rust', code: rust },
+        { name: 'python', label: 'Python', lang: 'python', badge: 'python', code: python },
+        { name: 'ruby', label: 'Ruby', lang: 'ruby', badge: 'ruby', code: ruby },
+        { name: 'typescript', label: 'TypeScript', lang: 'typescript', badge: 'js', code: typescript },
+      ]}
+    />
+  </div>
+  <ul>
+    <li><strong>Byte-identical trees.</strong> The shaped wire (<code>parsanol-tree/v2</code>) is inert data with named rules and spans; the Rust crate, the Python binding, the Ruby gem, the TypeScript runtime and wasm produce the same bytes for the same input.</li>
+    <li><strong>Same canonical value hash.</strong> The bound map has one RFC 8785 (JCS) canonical form and sha256, computed by the engine, so cross-runtime identity is a hash comparison — see <a href="/python-bindings#bind-canonical">the canonical gate</a>.</li>
+    <li><strong>Same recovery envelope.</strong> Deepest failure position, expected set, partial tree and resync spans are byte-identical across engines (see <a href="/errors">Error handling</a>).</li>
+    <li><strong>Packed artifacts.</strong> <code>.pargc</code> (PARGBIN1, format v2) carries the same envelope as MessagePack with lazy grammar blocks; the JSON envelope stays loadable forever. On the largest real artifact the engine's load drops by an order of magnitude, and in Python by nearly two (<a href="/python-bindings#packed">Packed artifacts</a>).</li>
+  </ul>
+
+  <h2 id="conformance">Why “identical” stays true</h2>
+  <p>
+    A conformance corpus, a nightly five-engine differential fuzz — including a reference walker with
+    every optimization switched off — and shipped-artifact audits keep the contract enforced; the
+    proof layer is described on <a href="/architecture#proof">Architecture</a> and the comparison
+    matrix on <a href="/feature-comparison">Engine comparison</a>. Fuzzing has already earned its
+    keep: a differential run found a real panic on a shipped artifact and the fix became a regression
+    test.
+  </p>
+
+  <h2 id="performance">What the shared engine costs</h2>
+  <p>
+    One engine underneath every runtime means one set of numbers. On the 2026-12-31 same-host
+    head-to-head (<ReceiptLink sourceId="rs-same-host-1.8.41" />) the Rust VM reads
+    <FactNumber id="raw-parse.parsanol-vm" /> against tree-sitter's
+    <FactNumber id="raw-parse.tree-sitter" /> (<FactNumber id="raw-parse.vm-vs-tree-sitter" /> faster),
+    and the interpreter front door reads <FactNumber id="raw-parse.parsanol-interpreter" />
+    (<FactNumber id="raw-parse.interpreter-vs-tree-sitter" /> faster than tree-sitter).
+  </p>
+  <p>
+    Artifact load (process CPU, min over legs): parsanol packed
+    <FactNumber id="load.parsanol-packed-ms" />, JSON artifact
+    <FactNumber id="load.parsanol-json-ms" />, against ANTLR's
+    <FactNumber id="load.antlr-ms" />, Lark's <FactNumber id="load.lark-ms" /> and tree-sitter's
+    verification-free <code>require</code> at <FactNumber id="load.tree-sitter-ms" /> — a
+    <FactNumber id="load.packed-vs-tree-sitter" /> loss versus tree-sitter, while still verifying the
+    checksum, and a <FactNumber id="load.packed-vs-antlr" /> win over ANTLR and
+    <FactNumber id="load.packed-vs-lark" /> over Lark. Peak RSS for the packed load is
+    <FactNumber id="load.parsanol-packed-rss-mb" /> vs tree-sitter's
+    <FactNumber id="load.tree-sitter-rss-mb" />.
+  </p>
+
+  <h2 id="caveats">The honest caveats</h2>
+  <div class="not-prose grid md:grid-cols-2 gap-4 my-6">
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Artifact load is behind tree-sitter</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <FactNumber id="load.parsanol-packed-ms" /> vs <FactNumber id="load.tree-sitter-ms" /> — a
+        <FactNumber id="load.packed-vs-tree-sitter" /> loss on the loaded same-host table (tree-sitter's
+        <code>require</code> loads no artifact and verifies no checksum). The load-lane cut is tracked
+        in rs#1216; the packed carrier remains the win on real-size artifacts.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Runtime-specific edges stay runtime-specific</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        Python has no sdist — the wheel vendors the engine. Ruby's dynamic grammars keep the GVL,
+        while static grammars release it around the native parse. The browser wasm surface is still
+        catching up on incremental sessions (<a href="/use-cases/browser-and-edge">Browser &amp; edge</a>).
+        The artifact contract holds across all of them.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Version lockstep is a policy, not a guarantee</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        Every engine update releases all runtimes together, but a service may still be on an older
+        line. Check the artifact's edition and binding version — newer artifacts are refused loudly
+        by older engines, never silently mis-executed.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="font-semibold text-gray-900 dark:text-white mb-2">The shared engine is still one implementation</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        The runtimes share the engine; the surfaces differ. Each binding page documents its own
+        boundaries (the <a href="/python-bindings#boundaries">Python boundaries</a>, the
+        <a href="/ruby-bindings#when-to-use">Ruby three modes</a>, the
+        <a href="/typescript-bindings#guards">TypeScript resource guards</a>).
+      </p>
+    </div>
+  </div>
+</UseCasePage>
