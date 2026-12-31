@@ -1,5 +1,5 @@
 ---
-import { fact, fmt } from '../../lib/facts'
+import { fact, fmt, receiptDisplayPath } from '../../lib/facts'
 
 interface Props {
   id: string
@@ -13,7 +13,7 @@ interface Props {
 const { id, showUnit = true, showDate = false, class: className } = Astro.props
 const f = fact(id)
 const title = [
-  `${f.repo}/${f.receipt}`,
+  `${f.repo}/${receiptDisplayPath(f.receipt)}`,
   f.date,
   f.engine ? `engine ${f.engine}` : null,
   f.hostLoad,

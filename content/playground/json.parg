@@ -1,5 +1,5 @@
 grammar BenchJson version "1.0.0" edition "v2" {
-  ## JSON (RFC 8259) for the SOTA benchmark suite: acceptance-only,
+  ## JSON (RFC 8259) for the benchmark suite: acceptance-only,
   ## no captures — the parse contract every harness shares.
   hexdig = ( %x30-39 / %x41-46 / %x61-66 )
   escaped = ( %x5C ( %x22 / %x5C / %x2F / %x62 / %x66 / %x6E / %x72 / %x74 / ( %x75 4*4hexdig ) ) )

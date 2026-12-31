@@ -1088,7 +1088,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Every number below is a dated, reproducible receipt in parsanol-rs `benchmarks/sota/results/` — the harness, corpora, and corrupted cases are committed, and the losses publish with the same prominence as the wins. The full tables live on the Performance page."
+        "text": "Every number below is a dated, reproducible receipt in the parsanol-rs benchmark receipts — the harness, corpora, and corrupted cases are committed, and the losses publish with the same prominence as the wins. The full tables live on the Performance page."
       },
       {
         "type": "heading",
@@ -1097,7 +1097,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The JSON corpus is 447,801 bytes of JSON across four documents. Every engine runs through its canonical native binding — the parsanol runner takes a compiled artifact and a VM or interpreter engine, tree-sitter runs through its Rust binding, Lark through its Python binding, ANTLR 4.13.2 through its python3 target over the grammars-v4 JSON grammar. Each cell is tied to a dated receipt under benchmarks/sota/results/, and the receipts are immutable: a new hardware or engine revision produces a new receipt rather than overwriting the old one. The suite's own honesty clause is the reason this post prints its losses — a benchmark suite that only shows victories is marketing, not measurement."
+        "text": "The JSON corpus is 447,801 bytes of JSON across four documents. Every engine runs through its canonical native binding — the parsanol runner takes a compiled artifact and a VM or interpreter engine, tree-sitter runs through its Rust binding, Lark through its Python binding, ANTLR 4.13.2 through its python3 target over the grammars-v4 JSON grammar. Each cell is tied to a dated receipt in the parsanol-rs benchmark receipts, and the receipts are immutable: a new hardware or engine revision produces a new receipt rather than overwriting the old one. The suite's own honesty clause is the reason this post prints its losses — a benchmark suite that only shows victories is marketing, not measurement."
       },
       {
         "type": "heading",
@@ -3636,57 +3636,183 @@
   {
     "id": "2027-technical-report",
     "date": "2026-12-31T16:00:00Z",
-    "title": "The 2027 technical report: one grammar, every runtime, the same tree — fast",
-    "summary": "The Parsanol 2027 technical report is live: one page that makes the case — sameness across five runtimes, speed against tree-sitter, safety with dated receipts, and grammar-valid token masks from the same checksummed artifact. Every figure is rendered from the receipt-generated facts layer.",
+    "title": "Parsanol in 2027: one grammar, every runtime, the same tree — the 2026 review and the programme for the year",
+    "summary": "The Parsanol team thanks the community and wishes a happy New Year. The year 2026 turned a grammar into one checksummed parsanol-tree/v2 artifact that loads in Rust, Python, Ruby, TypeScript and the browser (wasm) and over the C ABI, closed the speed gaps against tree-sitter, and published the 2027 technical report: 337 receipt-backed facts from 17 dated sources. The 2027 programme, tracked in six issues and one binding issue, covers JSON Schema and regex input, the MaskBench ruler, forced tokens, multi-core mask concurrency, dynamic grammar updates, the grammar corpus and serving adapters — with the current losses named beside the wins.",
     "tags": [
       "report",
       "technical-report",
       "benchmarks",
       "conformance",
       "constrained-decoding",
-      "parg"
+      "parg",
+      "2027"
     ],
     "featured": true,
     "content": [
       {
         "type": "paragraph",
-        "text": "Parsanol's [2027 technical report](https://www.parsanol.org/report) is live: one page that states the case for the project — one grammar, every runtime, the same tree, fast — with every figure rendered from the receipt-generated facts layer and linked to the dated receipt that measured it. Nothing on the page is hand-typed: the report reads `src/data/facts.json`, and the site conformance check fails when that file drifts from the checked-out receipts."
-      },
-      {
-        "type": "paragraph",
-        "text": "The report is organised around four pillars: **sameness** across runtimes, **speed**, **safety with receipts**, and **the constrained-decoding oracle from the same artifact**. It also publishes the registries — 733 Semalume lite-tier languages and 556 ANTLR grammars-v4 units — the comparison tables, and an honest column that lists the current losses beside the wins."
+        "text": "As 2026 closes and 2027 begins, the Parsanol team thanks everyone who used the engine and its bindings, tested a release, reported an issue and contributed a change during the year, and wishes the community a happy New Year. The year 2026 took the project from a parser library to one grammar language, PARG, whose compiler bakes a grammar, its typed bindings, its in-file tests and a sha256 checksum into one `parsanol-tree/v2` artifact; the same bytes load in Rust, Python, Ruby, TypeScript and the browser (wasm) and over the C ABI, produce the same named tree and bound value map, and drive a grammar-valid token mask for LLM serving. This post reviews what shipped in 2026, states the programme for 2027, and records the boundaries that remain."
       },
       {
         "type": "heading",
         "level": 2,
-        "text": "The four pillars"
+        "text": "The year 2026 has made the grammar one checksummed artifact"
+      },
+      {
+        "type": "paragraph",
+        "text": "The engine line reached 1.8.41 on 2026-12-31 — crates `1.8.41`, npm `1.8.410`, PyPI `1.8.41.0`, RubyGems `1.8.41.0`, the wasm build `1.8.410` — all released together on one engine. PARG was announced in October 2026 as the language-independent grammar language: a `.parg` source compiles once, with `parg compile`, into an envelope that carries the compiled grammar, typed bindings, in-file tests, a semantics hash, a validation receipt and a byte checksum. No grammar code lives in any runtime; an engine that does not know an artifact's edition or binding version refuses it by name."
+      },
+      {
+        "type": "paragraph",
+        "text": "Three release spans carried the year's work. The 0.1–0.4 line opened the year (0.1.0 on 2026-02-20, 0.4.0 on 2026-03-19), and the Ruby package reached its native-first 1.3 line in August (`Parsanol::PARG` on the Magnus extension, prebuilt platform gems and a vendored cdylib tier). The autumn added packed `.pargc` carriers, `byte_checksum` loads, `use` grammar composition, binding records as declared artifacts, the semantics hash, `parg export --target xgrammar|llguidance`, and the constrained-decoding mask over the compiled artifact. And the December trains — engine 1.7.5, the 1.8.0–1.8.20 span of twenty-one releases between 2026-12-12 and 2026-12-22, then 1.8.21–1.8.25 and the 1.8.41 release — taught a sealed artifact to render its own normative ABNF or EBNF text on every tier (`PargArtifact::export_text`), took the RFC 8785 canonical gate native inside every engine, closed the constrained-decoding mask from 6,000–8,600 µs/token at a 128k vocabulary to parity with llguidance at 32k and about twice its speed at 128k, released the GVL in the Ruby binding, and added the incremental wire splice, proof-carrying recovery, and the grammar corpus: 556 ANTLR grammars-v4 units ported through the ANTLR4 meta-grammar, 552 sealed artifacts, and 505 of 552 deep grammars carrying accept tests."
+      },
+      {
+        "type": "paragraph",
+        "text": "The year also published its receipts and its losses. The [benchmark page](/benchmarks) prints every table from a committed facts layer, each cell tied to a dated receipt carrying its engine commit and host load; the [2027 technical report](/report) collects them; and the losses — artifact load, the loaded-host 32k mask step, the WASM incremental fallback, prefix-edit latency, recovery parity — are named beside the wins."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The 2027 technical report has published the evidence"
+      },
+      {
+        "type": "paragraph",
+        "text": "The [2027 technical report](/report) went live on 2026-12-31 as the sixth edition of the benchmark report. Every number on it is one of 337 receipt-backed facts generated from 17 dated sources by `scripts/generate-facts.mjs`; the facts file is committed and audited by `generate-facts.mjs --check` inside the site conformance check, so a page that drifts from a checked-out receipt fails the build. The report is organised around four pillars."
       },
       {
         "type": "list",
         "items": [
-          "**Sameness across runtimes** — one checksummed `parsanol-tree/v2` artifact loads in Rust, Python, Ruby, TypeScript and the browser (wasm), and over the C ABI, producing the same named tree, the same bound value map and the same RFC 8785 canonical hash.",
-          "**Speed** — faster than tree-sitter on raw parse and keystroke-scale editing on one host in one session; the 2026-12-31 wire-splice round (rs#1212) takes an edit + normalize + wire on the 408 KB EXPRESS schema to 4.21 ms, 36.0× the fresh full pipeline at best.",
-          "**Safety with receipts** — every claim links to a dated receipt carrying its engine commit and host load, and the losses publish with the same prominence: artifact load vs tree-sitter, the loaded-host 32k mask step, WASM cold start, and recovery parity are all named in the honest column.",
-          "**The constrained-decoding oracle** — grammar-valid token masks from the same artifact on the llguidance-compatible wire. rs#1206's direct-vocab session open is merged (engine rs#1217, binding parsanol-python#197) and rides the 1.8.42 train: the candidate `mask_open` is 6.7 ms / 24.9 ms against the published 1.8.40.0 wheel's 55.1 ms / 212.5 ms at 32k / 128k."
+          "**Sameness across runtimes.** One checksummed `parsanol-tree/v2` artifact loads in Rust, Python (PyO3 abi3), Ruby, TypeScript, the browser wasm build and over the C ABI, and every tier builds the same named tree, the same bound value map and the same RFC 8785 canonical hash. The conformance corpus, a nightly five-engine differential fuzz (including a reference walker with every optimization switched off) and shipped-artifact audits keep that enforced; the fuzzing gate found a real panic on its first run.",
+          "**Speed, on one host in one session.** On the 2026-12-31 same-host receipt an engine 1.8.41 measures 0.017 µs/B for the Rust VM raw parse against tree-sitter's 0.031 µs/B (1.88× faster; the interpreter front door reads 0.016 µs/B, 1.89× faster). Keystroke-scale editing reads 7.5 vs 12.9 µs on doc0 (1.73× faster) and 12.6 vs 99.6 µs on doc3 (7.9× faster), with 0 identity failures across 400 steps. The end-to-end incremental edit + normalize + wire on the 408 KB EXPRESS schema reads 11.6 ms against 211.3 ms for a fresh full pipeline (17.3× faster best, 17× median), and the wire-splice round takes a middle insert to 4.21 ms. Normalized arena memory is 19.3× the input on the EXPRESS schema, down from 90×, and the WASM raw parse is 1.17× faster than web-tree-sitter in wall p50 on the released 1.8.400 binary shape lane.",
+          "**Safety with receipts.** Every claim links to a dated receipt that records its engine version, engine commit, host and host load, and the losses publish with the same prominence as the wins. The current losses are collected in the report's honest column.",
+          "**The constrained-decoding oracle.** The same checksummed artifact drives a grammar-valid token mask on the llguidance-compatible wire. On the published 1.8.40.0 wheel the official cell reads 0.92 µs/token at 32k (xgrammar 1.08, llguidance 7.5) and 1.35 µs/token at 128k (xgrammar 1.42, llguidance 20.62); the engine core on 1.8.41 reads 0.583 / 0.708 µs/token, and the `mask_open` compile candidate reads 6.7 ms at 32k and 24.9 ms at 128k against the published wheel's 55.1 ms and 212.5 ms."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "The report also publishes the grammar registries: 733 Semalume lite-tier languages, 556 ANTLR grammars-v4 ledger units (554 parser-profile PARG ports; 552 compile and ship; 417 accept at least one upstream example; 4,589 examples checked through the sealed artifacts), and the comparison tables against tree-sitter, ANTLR 4, pest, Lark and Lezer."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "The programme for 2027"
+      },
+      {
+        "type": "paragraph",
+        "text": "The programme is tracked in parsanol/parsanol-rs as the sixth-edition issues, with the serving binding in parsanol/parsanol-python. Each issue states the work and the acceptance criteria under which it closes; a feature ships when its acceptance criteria pass in continuous integration and its documentation and site pages land in the same change."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": "JSON Schema and regex grammar front door (parsanol/parsanol-rs#1227)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Today the front door is PARG: `parg export` lowers a PARG artifact to EBNF or Lark, but a caller holding a JSON Schema or a regex has no direct path. The issue covers JSON Schema and regex input, the interface xgrammar and llguidance offer as their default. Acceptance: JSON Schema in, mask out, on the all-runtimes train; a dated receipt and the matching `docs/BENCHMARKS.md` row."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": "The industry ruler: MaskBench (parsanol/parsanol-rs#1228)"
+      },
+      {
+        "type": "paragraph",
+        "text": "The report's constrained-decoding cell is a 28-step JSON trajectory. The issue adopts MaskBench's time-to-first-mask and time-between-masks measurements on JSONSchemaBench's 10k schemas (2.5M tokens, 128k vocabulary) as the ruler, so the numbers compare like for like with the ecosystem. Acceptance: a dated MaskBench receipt and the report's table rendered from it."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": "Forced tokens (parsanol/parsanol-rs#1229)"
+      },
+      {
+        "type": "paragraph",
+        "text": "llguidance forces 12.1–12.7% of MaskBench tokens and xgrammar implements jump-forward tokens; Parsanol currently computes a full mask at every step. The issue adds forced-token emission on the llguidance-compatible wire. Acceptance: the forced-token rate is reported on the same MaskBench run, and a step that forces tokens costs less than a full mask step."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": "Multi-core mask concurrency (parsanol/parsanol-rs#1230)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Every mask receipt today is a single-session measurement, and the landscape survey notes that no constrained-decoding engine scales across cores. The issue covers concurrent mask sessions across cores, with identical masks and bounded memory. Acceptance: a dated multi-core receipt showing how the mask step scales with cores and a stated limit where it does not."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": "Dynamic grammar updates (parsanol/parsanol-rs#1231)"
+      },
+      {
+        "type": "paragraph",
+        "text": "An agentic tool call changes the schema mid-generation. The landscape survey records first-seen grammar update p50 of 42–53 ms for llguidance and 360–560 ms for xgrammar against its own 3.1–3.9 ms; Parsanol today does `mask_free` plus `mask_open` plus prefix replay. The issue makes a tool-schema change update a live mask session in millisecond order. Acceptance: a dated receipt for the update path, benchmarked beside the open and replay path."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": "The 2027 grammar corpus and distribution (parsanol/parsanol-rs#1232, parsanol/grammars#74)"
+      },
+      {
+        "type": "paragraph",
+        "text": "The corpus is 556 hand-ported ANTLR grammars-v4 units (422 language groups) against tree-sitter-language-pack's 426 languages and tree-sitter 0.27.3. The issue grows the corpus and turns the 733-language lite tier and the 556 grammars-v4 units into installable distribution rather than source repositories. Acceptance: the new units carry accept tests in the coverage ledger, and the registry installs as a package."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": "Serving adapters (parsanol/parsanol-python#198)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Parsanol's constrained decoding reaches vLLM today through the `parsanol.contrib.vllm` logits-processor contribution. The issue covers the structured-output backends the field ships in 2026 — vLLM v1, SGLang and the guidance interpreter — from the same artifact. Acceptance: a serving-path receipt on a released wheel, with the mask numbers measured through the adapter."
+      },
+      {
+        "type": "paragraph",
+        "text": "Acceptance for the wave is shared: each issue closes with a dated receipt and the matching `docs/BENCHMARKS.md` row updated to a win or an explicit, explained parity; engine PRs ride the normal all-runtimes train; and every number on the website comes from the facts layer with a receipt link."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": "Boundaries: what remains outside the current receipts"
+      },
+      {
+        "type": "paragraph",
+        "text": "The project states its limits in the same place as its results. The current ones are:"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Artifact load is behind tree-sitter.** Packed load reads 7.9 ms against tree-sitter's verification-free `require` at 5.5 ms — 1.44× slower on the loaded same-host table — while still verifying the checksum (rs#1216 in flight). Against ANTLR the packed load is 1.94× faster.",
+          "**Constrained decoding under host load is a loss at 32k.** The published 1.8.41.0 wheel reads 1.78× slower than xgrammar on the loaded same-host 32k table; 128k is parity. The quiet-leg 1.8.40.0 receipt reads 0.92 vs 1.08 µs/token, and rs#1207 is merged in the engine (rs#1224; binding parsanol-python#199); its load-33–67 acceptance run follows the release train.",
+          "**Mask compile on the published wheel is behind xgrammar at 32k.** rs#1206 is merged (engine rs#1217, binding parsanol-python#197) and rides the 1.8.42 train: the candidate `mask_open` is 6.7 ms / 24.9 ms against the published 1.8.40.0 wheel's 55.1 ms / 212.5 ms at 32k / 128k. The published-wheel confirmation follows the release train.",
+          "**WASM incremental editing is a fallback reparse, and WASM cold start is not at target.** The 1.8.400/1.8.410 wasm receipt reads 760 µs on doc0 for a full reparse against web-tree-sitter's 39.3 µs incremental step. The session landed in the engine (rs#1208); the TypeScript binding is in flight (ts#195). The 4 ms cold-ready target was not demonstrated on the shared host.",
+          "**Incremental prefix edits stay above the 5 ms box.** The wire-splice round meets it on middle and append edits (4.21 ms middle insert) but not on offset-0 inserts, prepends or first-half declaration renames; the A/B ratio of 36× best is under the ≥40× target, and cold session open is above the ~10% target.",
+          "**Recovery is parity on two of three axes.** Suffix recovery (1.02×) and structure recall (1.00×) sit inside the ±10% parity band with tree-sitter, and the diagnostic distance is a win — 3.61× tighter than tree-sitter and 1.14× tighter than ANTLR.",
+          "**The ANTLR port is tracked, not universal.** 417 of 556 ledger units accept at least one upstream example; the rest carry named gap causes in the coverage ledger.",
+          "**Memory is a ratio, not zero-copy.** The normalized arena is 19.3× the 408 KB EXPRESS schema — down from 90×, not a claim of zero-copy."
         ]
       },
       {
         "type": "heading",
         "level": 2,
-        "text": "The facts layer"
+        "text": "The Parsanol team thanks the community and wishes a happy New Year"
       },
       {
         "type": "paragraph",
-        "text": "Every number on the report is one of 337 receipt-backed facts generated from 17 dated sources by `scripts/generate-facts.mjs`; the facts file is committed and audited by `generate-facts.mjs --check` inside the site conformance check. The sources include the 2026-12-31 same-host head-to-head, mask-engine-core, mask-step, mask_open compile, mask-cell margin, WASM small-document and wire-splice receipts."
+        "text": "Parsanol is a community project, and the 2026 release trains reflect the work of many hands: everyone who filed an issue, reproduced a failure, tested a wheel or a platform gem on their own machine, ported a grammar, and sent a pull request across the engine, the bindings, the grammar corpus and this site. The team wishes the community a happy New Year and a productive 2027. The work will continue with the rule that has guided the year: every claim is a dated, reproducible receipt, and the losses are published with the wins."
       },
       {
         "type": "heading",
         "level": 2,
-        "text": "Read it"
+        "text": "Where to start"
       },
       {
-        "type": "paragraph",
-        "text": "The report is at [parsanol.org/report](https://www.parsanol.org/report). The full tables and per-lane methodology are on [Benchmarks](https://www.parsanol.org/benchmarks), the registry numbers are on [Grammars](https://www.parsanol.org/grammars), and the live playground now runs the published `parsanol` npm 1.8.410 package."
+        "type": "list",
+        "items": [
+          "The [2027 technical report](/report) and its [honest column](/report#honest); the full tables and per-lane methodology are on [Benchmarks](/benchmarks).",
+          "Install the engine: crates.io `parsanol` 1.8.41, npm `parsanol` / `@parsanol/wasm` 1.8.410, PyPI `parsanol` 1.8.41.0, RubyGems `parsanol` 1.8.41.0 (the report's [sameness pillar](/report#pillar-sameness) lists every package).",
+          "Write a grammar: [PARG](/parg) and the [language tour](/parg/language), the [playground](/playground), and the [grammar registries](/grammars).",
+          "Reproduce a measurement: the harnesses, corpora and dated receipts live in the parsanol-rs benchmark directory, and the facts layer is regenerated with `npm run generate:facts` and verified with `npm run check:facts`.",
+          "Source: [parsanol-rs](https://github.com/parsanol/parsanol-rs), [parsanol-ruby](https://github.com/parsanol/parsanol-ruby), [parsanol-python](https://github.com/parsanol/parsanol-python), [parsanol-ts](https://github.com/parsanol/parsanol-ts), [grammars](https://github.com/parsanol/grammars) and this site."
+        ]
       }
     ]
   }

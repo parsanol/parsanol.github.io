@@ -2,12 +2,12 @@
 id: fuzzing-receipts-and-parg-fmt
 date: 2026-11-13T09:00:00Z
 title: "Proof infrastructure: scheduled fuzzing, published receipts, and parg fmt"
-summary: The 0.20.17 round ships the SOTA-proof layer — a weekly hours-long fuzz gate that found a real panic on its first run, published benchmark receipts with a regression gate, and the canonical formatter for PARG sources. Plus the full platform wheel matrix for the Python runtime.
+summary: The 0.20.17 round ships the proof layer — a weekly hours-long fuzz gate that found a real panic on its first run, published benchmark receipts with a regression gate, and the canonical formatter for PARG sources. Plus the full platform wheel matrix for the Python runtime.
 tags: [release, rust, ruby, python, typescript, tooling, fuzzing]
 featured: true
 ---
 
-SOTA is a claim until it publishes evidence. The 0.20.17 round ships
+A performance claim is only as good as the evidence behind it. The 0.20.17 round ships
 the proof layer: three gates that make the engine's claims checkable,
 and one tool the grammar authors asked for.
 

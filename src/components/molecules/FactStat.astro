@@ -1,5 +1,5 @@
 ---
-import { fact, fmt } from '../../lib/facts'
+import { fact, fmt, receiptDisplayPath } from '../../lib/facts'
 
 interface Props {
   id: string
@@ -14,7 +14,7 @@ interface Props {
 const { id, label, detail, showHostLoad = false, class: className } = Astro.props
 const f = fact(id)
 const file = f.receipt.includes('/') ? f.receipt.split('/').pop()! : f.receipt
-const title = [`${f.repo}/${f.receipt}`, f.date, f.note, f.hostLoad]
+const title = [`${f.repo}/${receiptDisplayPath(f.receipt)}`, f.date, f.note, f.hostLoad]
   .filter(Boolean)
   .join(' · ')
 ---
