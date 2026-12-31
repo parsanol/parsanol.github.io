@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/generate-facts.mjs",
   "engine": {
-    "version": "1.8.41",
-    "releaseCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+    "version": "1.8.42",
+    "releaseCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
     "measuredCommit": "f50ecf98a041237662ad90ffee360070c1cacac7",
-    "releasedAt": "2026-12-31T02:19:01.116157Z",
+    "releasedAt": "2026-12-31T15:38:56.297159Z",
     "runtimes": {
-      "crates": "1.8.41",
-      "npm": "1.8.410",
-      "pypi": "1.8.41.0",
-      "rubygems": "1.8.41.0",
-      "wasm": "1.8.410"
+      "crates": "1.8.42",
+      "npm": "1.8.420",
+      "pypi": "1.8.42.1",
+      "rubygems": "1.8.42.0",
+      "wasm": "1.8.420"
     }
   },
   "sources": [
@@ -21,8 +21,8 @@
       "path": "ENGINE-COMPAT.json",
       "url": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
@@ -32,8 +32,8 @@
       "path": "Cargo.toml",
       "url": "https://github.com/parsanol/parsanol-rs/blob/main/Cargo.toml",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
@@ -130,7 +130,7 @@
       "repo": "grammars",
       "path": "coverage/ledger.json",
       "url": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
@@ -141,7 +141,7 @@
       "repo": "grammars",
       "path": "lite/manifests",
       "url": "https://github.com/parsanol/grammars/tree/main/lite/manifests",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
@@ -205,107 +205,107 @@
   ],
   "facts": {
     "engine.version": {
-      "value": "1.8.41",
+      "value": "1.8.42",
       "unit": "",
       "label": "Parsanol engine version (workspace.package version)",
       "repo": "parsanol-rs",
       "receipt": "Cargo.toml",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/Cargo.toml",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null,
       "note": "date is the release date recorded in ENGINE-COMPAT.json"
     },
     "engine.release-commit": {
-      "value": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "value": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "unit": "",
       "label": "Engine release commit (ENGINE-COMPAT.json engine_commit)",
       "repo": "parsanol-rs",
       "receipt": "ENGINE-COMPAT.json",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
     "engine.crates": {
-      "value": "1.8.41",
+      "value": "1.8.42",
       "unit": "",
       "label": "crates.io crate version",
       "repo": "parsanol-rs",
       "receipt": "ENGINE-COMPAT.json",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
     "engine.npm": {
-      "value": "1.8.410",
+      "value": "1.8.420",
       "unit": "",
       "label": "npm package version",
       "repo": "parsanol-rs",
       "receipt": "ENGINE-COMPAT.json",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
     "engine.pypi": {
-      "value": "1.8.41.0",
+      "value": "1.8.42.1",
       "unit": "",
       "label": "PyPI wheel version",
       "repo": "parsanol-rs",
       "receipt": "ENGINE-COMPAT.json",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
     "engine.rubygems": {
-      "value": "1.8.41.0",
+      "value": "1.8.42.0",
       "unit": "",
       "label": "RubyGems gem version",
       "repo": "parsanol-rs",
       "receipt": "ENGINE-COMPAT.json",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
     "engine.wasm": {
-      "value": "1.8.410",
+      "value": "1.8.420",
       "unit": "",
       "label": "wasm build version",
       "repo": "parsanol-rs",
       "receipt": "ENGINE-COMPAT.json",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
     "engine.released-at": {
-      "value": "2026-12-31T02:19:01.116157Z",
+      "value": "2026-12-31T15:38:56.297159Z",
       "unit": "",
       "label": "Release timestamp",
       "repo": "parsanol-rs",
       "receipt": "ENGINE-COMPAT.json",
       "receiptUrl": "https://github.com/parsanol/parsanol-rs/blob/main/ENGINE-COMPAT.json",
       "date": "2026-12-31",
-      "engine": "1.8.41",
-      "engineCommit": "7b451c8cee93e3f414e5543138a45e8976c9c124",
+      "engine": "1.8.42",
+      "engineCommit": "e8abb4a2b21e4dab083aa6170a16d710d2bee3cb",
       "host": null,
       "hostLoad": null
     },
@@ -2653,12 +2653,12 @@
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.parser-ports": {
       "value": 554,
@@ -2667,12 +2667,12 @@
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.tokenizer-ports": {
       "value": 2,
@@ -2681,12 +2681,12 @@
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.compile-ok": {
       "value": 552,
@@ -2695,12 +2695,12 @@
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.examples-checked": {
       "value": 4589,
@@ -2709,12 +2709,12 @@
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.oracle-compared-examples": {
       "value": 3510,
@@ -2723,12 +2723,12 @@
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.oracle-compared-units": {
       "value": 418,
@@ -2737,26 +2737,26 @@
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.units-accepting-upstream-example": {
-      "value": 417,
+      "value": 419,
       "unit": "units",
       "label": "Units accepting at least one upstream example",
       "repo": "grammars",
       "receipt": "coverage/ledger.json",
       "receiptUrl": "https://github.com/parsanol/grammars/blob/main/coverage/ledger.json",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00."
     },
     "grammars.lite-languages": {
       "value": 733,
@@ -2765,12 +2765,12 @@
       "repo": "grammars",
       "receipt": "lite/manifests",
       "receiptUrl": "https://github.com/parsanol/grammars/tree/main/lite/manifests",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "engine": null,
       "engineCommit": null,
       "host": null,
       "hostLoad": null,
-      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-30T12:15:30+00:00. Counted from lite/manifests/*.json at the checked-out grammars main."
+      "note": "Upstream antlr/grammars-v4 pinned at 7f7aa9e10e45596fd3620718409fc998b3664ec7 (2026-12-18); ledger generated 2026-12-31T18:04:36+00:00. Counted from lite/manifests/*.json at the checked-out grammars main."
     },
     "constrain.mask-open.32k.candidate-ms": {
       "value": 6.7,
