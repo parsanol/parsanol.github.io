@@ -679,7 +679,7 @@
           "No engine code change since 1.8.20 — the release carries the train housekeeping only.",
           "Ruby 1.8.21.0 (ruby#716) drops the Opal support (ruby#713) and renames the glibc Linux platform gems `-linux-gnu` (ruby#711, fixing ruby#710: a bare `-linux` gem also matched a musl host, so Alpine resolved the glibc build).",
           "Ruby 1.8.21.1 (ruby#717) is the Ractor audit: shareable global content, `Set` at load, a Context-backed class-level DSL and config overrides, and the Visitor walk.",
-          "Ruby 1.8.21.2 (ruby#735) drops the rake-compiler-derived `< 4.1.dev` cap from the platform gems (they now carry the gemspec’s `>= 3.2.0`, so Ruby 4.1 installs them and runs the ffi cdylib tier) and fixes the ffi-tier expressibility and `IncrementalSession` paths; 1.8.21.3 (ruby#744) makes `Parallel.parse_batch` work and turns `StreamingParser`’s `NoMethodError` into a named `NotImplementedError`; 1.8.21.4 keeps the unconsumed-input annotation off the shared trivia cause.",
+          "Ruby 1.8.21.2 (ruby#735) drops the rake-compiler-derived `< 4.1.dev` cap from the platform gems (they now carry the gemspec’s `>= 3.2.0`, so you can install them on Ruby 4.1 and run the ffi cdylib tier) and fixes the ffi-tier expressibility and `IncrementalSession` paths; 1.8.21.3 (ruby#744) makes `Parallel.parse_batch` work and turns `StreamingParser`’s `NoMethodError` into a named `NotImplementedError`; 1.8.21.4 keeps the unconsumed-input annotation off the shared trivia cause.",
           "Ruby 1.8.21.5 and 1.8.21.6 (ruby#758, ruby#750): the Ruby 4.1 native library — compiled natively on the four runner platforms, then cross-built on the rake-compiler-dock 1.13.0.rc2 base for every Linux and macOS platform gem (musl and arm-linux included). Windows keeps 3.2–4.0: magnus does not compile against Ruby 4.1’s 64-bit `rb_len_t` there. The dock’s Rust toolchain is pinned to 1.100.1 (1.101.0 segfaults the x64-mingw-ucrt extension).",
           "npm `parsanol` 1.8.210 (ts#171; both wasm tiers rebuilt from the release commit — the `wasm` field names the npm package version since the ts#166 retirement of `@parsanol/wasm`) and PyPI 1.8.21.0 (py#160)."
         ]
@@ -751,7 +751,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The site rides 1.8.25.0: all 46 playground artifacts re-baked (producer drift only, semantics unchanged) and the npm pin moved to `parsanol` 1.8.250. The performance and benchmark pages carry the 12-26 and 12-27 receipts."
+        "text": "The site rides 1.8.25.0: all 46 playground artifacts re-baked (producer drift only, semantics unchanged) and the npm pin moved to `parsanol` 1.8.250. If you want to check any number in this post, the performance and benchmark pages carry the 12-26 and 12-27 receipts."
       }
     ]
   },
@@ -787,7 +787,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The generator is grammar-directed rather than example-directed. `tools/antlr/gen_tests.py` parses a PARG grammar source, then synthesizes candidate inputs by bounded derivation from the entry rule: representatives for alternatives, for character classes and literals, the minimum repetition count, optional elements taken and skipped, and an SCC fixpoint so that left-recursive rules terminate. It also tries hand-written snippets for well-known languages and the unit's own grammars-v4 examples files, then checks each candidate against the compiled artifact through the example runner and writes a deterministic manifest of the accepted inputs."
+        "text": "The generator is grammar-directed rather than example-directed. `tools/antlr/gen_tests.py` parses a PARG grammar source, then synthesizes candidate inputs by bounded derivation from the entry rule: representatives for alternatives, for character classes and literals, the minimum repetition count, optional elements taken and skipped, and an SCC fixpoint so that left-recursive rules terminate. It also tries hand-written snippets for well-known languages and the unit's own grammars-v4 examples files, then checks each candidate against the compiled artifact through the example runner and writes a deterministic manifest of the accepted inputs. You can run it against a grammars-v4 checkout with the grammar, artifact and corpus directories, the unit's oracle results and a manifest path; `--only` restricts it to named units and `--jobs` parallelises it. The limitation is the one the remaining 47 units show: a grammar that derives no accepted input still ends without a test."
       },
       {
         "type": "paragraph",
@@ -854,7 +854,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The re-bake re-ran the converter over the pinned upstream checkout — antlr/grammars-v4 at the 2026-12-18 pin — and rebuilt every unit's derived material: the grammar source, the report the converter writes per unit, the sealed artifact, the corpus, and the ledger entry that records tier, rule counts, compile status and the Semalume lite match. The conversion report is where a construct the converter cannot express is named, and the ledger where a unit that does not compile is marked — so the two upstream-invalid bcpl units stay visible as gaps rather than disappearing."
+        "text": "The re-bake re-ran the converter over the pinned upstream checkout — antlr/grammars-v4 at the 2026-12-18 pin — and rebuilt every unit's derived material: the grammar source, the report the converter writes per unit, the sealed artifact, the corpus, and the ledger entry that records tier, rule counts, compile status and the Semalume lite match. The conversion report is where a construct the converter cannot express is named, and the ledger where a unit that does not compile is marked — so the two upstream-invalid bcpl units stay visible as gaps rather than disappearing. You can repeat the pass on a registry checkout with the tools in `tools/antlr/` — antlr_to_parg.py, batch.py and build_corpora.py — against the same grammars-v4 pin."
       },
       {
         "type": "heading",
@@ -885,7 +885,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The corpus and artifact checksum freeze agrees on 506 of 506 corpora. Embedded tests were spot-checked with parsanol 1.8.18.3 parg test on the re-baked grammars that carry them — alef, golang, uxn, sgf, sexpression, glsl_glsl, glsl_glslpre, objc, lark, pest, spl, sql_mariadb and others — all green; the grammar gate compiles all 552 grammars and runs their embedded tests, and the rust and wasm replay gates replay every artifact's suite and corpus cases."
+        "text": "The corpus and artifact checksum freeze agrees on 506 of 506 corpora. Embedded tests were spot-checked with parsanol 1.8.18.3 parg test on the re-baked grammars that carry them — alef, golang, uxn, sgf, sexpression, glsl_glsl, glsl_glslpre, objc, lark, pest, spl, sql_mariadb and others — all green; the grammar gate compiles all 552 grammars and runs their embedded tests, and the rust and wasm replay gates replay every artifact's suite and corpus cases. You can repeat the spot check on any unit with `parsanol parg test grammars/<id>.parg` under the 1.8.18.3 compiler; the known limitations of the pass stay recorded in the ledger and issue #9."
       },
       {
         "type": "heading",
@@ -972,7 +972,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The conversion rules are where the port's honesty lives. ANTLR's adaptive prediction has no PEG equivalent, so the converter reproduces the precedence ANTLR's lexer would get from longest match: keyword and identifier rules exclude the keyword literals with a lookahead, token-literal choices order the longer literal first, and a token whose mandatory core extends its neighbour is ordered ahead of it. A parser alternative that is a bare rule reference and a proper prefix of a longer alternative is reordered so the longer one is tried first; left-recursive rules keep their top-level alternative order, because PARG's left-recursion rewrite relies on the non-recursive alternatives coming first. Lexer rules declared inside a lexer mode are excluded from the skip declaration, because they are only active after a mode switch and folding them into an always-on skip lets a catch-all token swallow arbitrary input. The full rule list is in tools/antlr/README.md."
+        "text": "The conversion rules are where the port's honesty lives. ANTLR's adaptive prediction has no PEG equivalent, so the converter reproduces the precedence ANTLR's lexer would get from longest match: keyword and identifier rules exclude the keyword literals with a lookahead, token-literal choices order the longer literal first, and a token whose mandatory core extends its neighbour is ordered ahead of it. A parser alternative that is a bare rule reference and a proper prefix of a longer alternative is reordered so the longer one is tried first; left-recursive rules keep their top-level alternative order, because PARG's left-recursion rewrite relies on the non-recursive alternatives coming first. Lexer rules declared inside a lexer mode are excluded from the skip declaration, because they are only active after a mode switch and folding them into an always-on skip lets a catch-all token swallow arbitrary input. The full rule list is in tools/antlr/README.md, so you can check a port against the same rules."
       },
       {
         "type": "paragraph",
@@ -985,7 +985,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The ledger is the port's scoreboard and its limits. Of 556 grammar units, 554 were ported — one is not a language, one case-insensitive id collides — 552 compile and 2 are upstream-invalid; 270 of 554 accept at least one upstream example through the compiled artifact, and 345 carry an embedded test block. The ANTLR 4.13.2 oracle ran 456 of 556 units over 3,528 examples, so agreement with the upstream tool is a measured quantity and not a claim, and the per-unit numbers live in coverage/ledger.json plus coverage/ANTLR-DIAGNOSTICS.md."
+        "text": "The ledger is the port's scoreboard and its limits. Of 556 grammar units, 554 were ported — one is not a language, one case-insensitive id collides — 552 compile and 2 are upstream-invalid; 270 of 554 accept at least one upstream example through the compiled artifact, and 345 carry an embedded test block. The ANTLR 4.13.2 oracle ran 456 of 556 units over 3,528 examples, so agreement with the upstream tool is a measured quantity and not a claim, and you can read the per-unit numbers in coverage/ledger.json plus coverage/ANTLR-DIAGNOSTICS.md."
       },
       {
         "type": "paragraph",
@@ -1025,7 +1025,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The impact was not confined to a CLI. Consumers that parse on the host's main thread hit the same overflow in process: the magnus extension inside Ruby and the PyO3 module have no subprocess boundary, so on Windows a deep schema could take the host interpreter down. Every embedded consumer would otherwise have had to wrap each parse in a deep-stack thread."
+        "text": "The impact was not confined to a CLI. Consumers that parse on the host's main thread hit the same overflow in process: the magnus extension inside Ruby and the PyO3 module have no subprocess boundary, so on Windows a deep schema could take the host interpreter down. Without it, you would have had to wrap each parse in a deep-stack thread."
       },
       {
         "type": "heading",
@@ -1064,7 +1064,7 @@
       },
       {
         "type": "paragraph",
-        "text": "On Windows, a deep schema that crashed a 1.7.x process now parses: the derivation runs on a stack the engine controls, sized below Rust's spawned-thread default on every target, and the host interpreter is no longer at risk when the parse runs on its main thread. On other platforms nothing changes by default — the caller's stack is still the stack, because 8 MiB defaults hold the budget and the timed paths do not pay for a worker they do not need. A caller who wants the worker, or the caller's stack, everywhere says so with the StackDispatch policy."
+        "text": "On Windows, a deep schema that crashed a 1.7.x process now parses: the derivation runs on a stack the engine controls, sized below Rust's spawned-thread default on every target, and the host interpreter is no longer at risk when the parse runs on its main thread. On other platforms nothing changes by default — the caller's stack is still the stack, because 8 MiB defaults hold the budget and the timed paths do not pay for a worker they do not need. If you want the worker, or the caller's stack, everywhere, you say so with the StackDispatch policy."
       },
       {
         "type": "paragraph",
@@ -1088,7 +1088,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Every number below is a dated, reproducible receipt in the parsanol-rs benchmark receipts — the harness, corpora, and corrupted cases are committed, and the losses publish with the same prominence as the wins. The full tables live on the Performance page."
+        "text": "Every number below is a dated, reproducible receipt in the parsanol-rs benchmark receipts — the harness, corpora and corrupted cases are committed, so you can re-run them, and the losses publish with the same prominence as the wins. The full tables live on the Performance page."
       },
       {
         "type": "heading",
@@ -1151,7 +1151,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For the reader the claim is narrow and auditable: on this corpus, with this harness, at this date, the artifact lane parses JSON faster than tree-sitter and recovers from corruption with closer diagnostics — and every loss the same harness found is printed next to the win. The mask at this point was still far behind the FSM compilers at a 32k vocabulary — ~1.3 ms/token against xgrammar's 1.25 µs — and the post says so: that is the baseline the later rounds were measured against. What the harness will not do is score a competitor's recovery by writing one for it: a tool that raises on bad input stays unscored rather than being handed a resume loop of the suite's own invention, because that would measure our own algorithm on someone else's parser."
+        "text": "When you read the tables, the claim is narrow and auditable: on this corpus, with this harness, at this date, the artifact lane parses JSON faster than tree-sitter and recovers from corruption with closer diagnostics — and every loss the same harness found is printed next to the win. The mask at this point was still far behind the FSM compilers at a 32k vocabulary — ~1.3 ms/token against xgrammar's 1.25 µs — and the post says so: that is the baseline the later rounds were measured against. What the harness will not do is score a competitor's recovery by writing one for it: a tool that raises on bad input stays unscored rather than being handed a resume loop of the suite's own invention, because that would measure our own algorithm on someone else's parser."
       },
       {
         "type": "paragraph",
@@ -1219,7 +1219,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The measurements come from a rotated A/B with three arms — the previous release's JSON load, the branch's JSON load (the control) and the branch's packed load — six rotated rounds of eleven loads on a host at load 13–17. The largest artifact, ieee at 364,001 bytes, loaded in 4.44 ms of CPU as JSON and 0.32 ms packed (−93%); nist went 1.94 → 0.18 ms (−91%), iso 2.07 → 0.28 ms (−87%), bsi 1.40 → 0.13 ms (−90%) and iec 1.09 → 0.11 ms (−90%). The trade is that a packed load moves each entry's grammar decode to that entry's first use — on ieee, first use goes from 2.76 to 4.65 ms — so load plus the first use of every entry still drops 31–37%: 7.20 → 4.96 ms on ieee, 2.93 → 1.84 on nist, 3.04 → 1.99 on iso, 2.06 → 1.30 on bsi and 1.67 → 1.12 on iec. A consumer that loads an artifact and uses one of several entries pays less still; at about 0.9 µs per KB a 3 MB artifact loads in about 2.7 ms."
+        "text": "The measurements come from a rotated A/B with three arms — the previous release's JSON load, the branch's JSON load (the control) and the branch's packed load — six rotated rounds of eleven loads on a host at load 13–17. The largest artifact, ieee at 364,001 bytes, loaded in 4.44 ms of CPU as JSON and 0.32 ms packed (−93%); nist went 1.94 → 0.18 ms (−91%), iso 2.07 → 0.28 ms (−87%), bsi 1.40 → 0.13 ms (−90%) and iec 1.09 → 0.11 ms (−90%). The trade is that a packed load moves each entry's grammar decode to that entry's first use — on ieee, first use goes from 2.76 to 4.65 ms — so load plus the first use of every entry still drops 31–37%: 7.20 → 4.96 ms on ieee, 2.93 → 1.84 on nist, 3.04 → 1.99 on iso, 2.06 → 1.30 on bsi and 1.67 → 1.12 on iec. If you load an artifact and use one of several entries, you pay less still; at about 0.9 µs per KB a 3 MB artifact loads in about 2.7 ms."
       },
       {
         "type": "heading",
@@ -1228,7 +1228,7 @@
       },
       {
         "type": "paragraph",
-        "text": "On the real pubid-grammar artifacts, load drops **87–93%** (the largest, 364 KB: **4.44 → 0.32 ms of CPU**); load plus the first use of every entry still drops 31–37%. The trade is stated: a consumer that touches one entry pays the decode for that entry only."
+        "text": "On the real pubid-grammar artifacts, load drops **87–93%** (the largest, 364 KB: **4.44 → 0.32 ms of CPU**); load plus the first use of every entry still drops 31–37%. The trade is stated: if you touch one entry, you pay the decode for that entry only."
       },
       {
         "type": "heading",
@@ -1573,7 +1573,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Concretely, a document that fails to parse still returns the deepest clean prefix shaped exactly as the root rule would have shaped it, the deepest real-content failure position with its expected set, and — where the grammar declares a resync policy — the exact spans consumed to resume. Because every engine returns those spans byte-for-byte and the nightly differential fuzz replays the corpus, a recovery result is portable: the same artifact and the same input answer the same on Ruby, Rust, wasm and TypeScript."
+        "text": "Concretely, when your document fails to parse, you still get the deepest clean prefix shaped exactly as the root rule would have shaped it, the deepest real-content failure position with its expected set, and — where the grammar declares a resync policy — the exact spans consumed to resume. Because every engine returns those spans byte-for-byte and the nightly differential fuzz replays the corpus, a recovery result is portable: the same artifact and the same input answer the same on Ruby, Rust, wasm and TypeScript."
       },
       {
         "type": "heading",
@@ -1582,7 +1582,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The [playground](/playground) now ships an error-recovery grammar: break the input and the engine shows the strict failure, the partial tree, and the exact resync span side by side — produced by the same `@parsanol/wasm` binary the conformance suites validate."
+        "text": "The [playground](/playground) now ships an error-recovery grammar: break the input and you see the strict failure, the partial tree, and the exact resync span side by side — produced by the same `@parsanol/wasm` binary the conformance suites validate."
       },
       {
         "type": "paragraph",
@@ -1914,7 +1914,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The result was verified on the build-gems run across ten platform legs: linux and musl produce libparsanol.so, darwin produces libparsanol.dylib, mingw produces parsanol.dll, each present at lib/parsanol/native/ inside its platform gem — while the ruby source gem carries zero binaries. `Parsanol::Native::Parser.extension_loaded?` tells a caller which tier is active."
+        "text": "The result was verified on the build-gems run across ten platform legs: linux and musl produce libparsanol.so, darwin produces libparsanol.dylib, mingw produces parsanol.dll, each present at lib/parsanol/native/ inside its platform gem — while the ruby source gem carries zero binaries. `Parsanol::Native::Parser.extension_loaded?` tells you which tier is active."
       },
       {
         "type": "heading",
@@ -1976,7 +1976,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The triples covered are the ones the build matrix can actually produce: x86_64 and aarch64 linux on glibc and musl, 32-bit armv7 linux, arm64 and x86_64 darwin, and the mingw ucrt targets for Windows — plus a legacy x64-mingw32 stub, because Ruby 3.0 is below the floor. The source gem is the row for everything else, including JRuby. What a consumer sees on each platform is the same: the gem installs, the extension loads on MRI, and the cdylib sits next to it under the gem's native directory."
+        "text": "The triples covered are the ones the build matrix can actually produce: x86_64 and aarch64 linux on glibc and musl, 32-bit armv7 linux, arm64 and x86_64 darwin, and the mingw ucrt targets for Windows — plus a legacy x64-mingw32 stub, because Ruby 3.0 is below the floor. The source gem is the row for everything else, including JRuby. What you see on each platform is the same: the gem installs, the extension loads on MRI, and the cdylib sits next to it under the gem's native directory."
       },
       {
         "type": "paragraph",
@@ -1989,7 +1989,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For a normal `gem install parsanol` on a supported platform, nothing changes — the extension still loads and is still the default. What the cdylib buys is coverage: a ruby that cannot load a C extension (TruffleRuby) now gets native parsing, an MRI on an exotic libc falls back to native parsing instead of pure Ruby, and a platform gem remains self-contained: one install, no compiler, no Rust toolchain. The source gem stays the portable fallback it always was."
+        "text": "When you run `gem install parsanol` on a supported platform, nothing changes — the extension still loads and is still the default. What the cdylib buys is coverage: a ruby that cannot load a C extension (TruffleRuby) now gets native parsing, an MRI on an exotic libc falls back to native parsing instead of pure Ruby, and a platform gem remains self-contained: one install, no compiler, no Rust toolchain. The source gem stays the portable fallback it always was."
       },
       {
         "type": "paragraph",
@@ -2029,7 +2029,7 @@
       },
       {
         "type": "paragraph",
-        "text": "That is why \"including its data loss\" is a compatibility contract rather than a recommendation: a repetition whose iterations mix maps and non-maps keeps the maps and drops the rest. The stable idiom is to capture every structural iteration so the map rule applies uniformly — the bar is that parsanol reproduces parslet's behaviour, not that it improves on it. Each law is pinned case by case in the differential corpus rather than described and hoped for."
+        "text": "That is why \"including its data loss\" is a compatibility contract rather than a recommendation: a repetition whose iterations mix maps and non-maps keeps the maps and drops the rest. If you want the map rule to apply uniformly, capture every structural iteration — the bar is that parsanol reproduces parslet's behaviour, not that it improves on it. Each law is pinned case by case in the differential corpus rather than described and hoped for."
       },
       {
         "type": "paragraph",
@@ -2042,7 +2042,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Coradoc-style dispatch grammars — mutually recursive rules keyed on captures — now work natively end to end:"
+        "text": "If you have coradoc-style dispatch grammars — mutually recursive rules keyed on captures — they now work natively end to end:"
       },
       {
         "type": "list",
@@ -2077,7 +2077,7 @@
       },
       {
         "type": "paragraph",
-        "text": "`Parsanol::TreeDiff.why(a, b)` reports the first divergence with a path — the debugging tool we used to chase the remaining edge cases ourselves."
+        "text": "`Parsanol::TreeDiff.why(a, b)` reports the first divergence with a path — the debugging tool we used to chase the remaining edge cases ourselves, and the first one to reach for when your trees differ."
       },
       {
         "type": "paragraph",
@@ -2112,7 +2112,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The backend guide's decision tree is short: nested repetition goes to the packrat backend, expressions and recursive structures go to the bytecode VM, and a configuration file or a simple token grammar answers to either. The bench harness ships with the guide, so a grammar's own numbers can be re-run on the target machine rather than taken on trust."
+        "text": "The backend guide's decision tree is short: nested repetition goes to the packrat backend, expressions and recursive structures go to the bytecode VM, and a configuration file or a simple token grammar answers to either. The bench harness ships with the guide, so you can re-run your grammar's own numbers on the target machine rather than taking them on trust."
       },
       {
         "type": "paragraph",
@@ -2178,7 +2178,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Nothing here changes a grammar or a tree — the two backends are required to produce identical parsing results, and the bytecode VM is an opt-in backend that the auto selector will also pick for linear patterns. What changes is the shape of the cost: expression-heavy and recursive grammars get their 4–32×, a packrat grammar keeps its O(n) floor and its safety net for nested repetition, and the incremental session is the door for editors — an edit re-runs only the dirty span, with per-edit tree equality against a full reparse enforced in CI."
+        "text": "Nothing here changes a grammar or a tree — the two backends are required to produce identical parsing results, and the bytecode VM is an opt-in backend that the auto selector will also pick for linear patterns. What changes is the shape of the cost: if your grammar is expression-heavy or recursive, you get the 4–32×; a packrat grammar keeps its O(n) floor and its safety net for nested repetition; and the incremental session is the door for editors — an edit re-runs only the dirty span, with per-edit tree equality against a full reparse enforced in CI."
       }
     ]
   },
@@ -2293,7 +2293,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For a consumer the switch is invisible when things work and loud when they do not: a grammar that cannot be serialised to the native engine fails fast at registration with an explicit unsupported-grammar error and is routed to the Ruby engine instead of silently diverging. Position information is the default return of every parse rather than an opt-in slice mode, so an editor or a linter gets offsets, lengths and lazily computed line and column without asking for them. And because the Ruby engine remains underneath as the portable floor, the gem still installs and parses on a platform where no prebuilt native extension exists."
+        "text": "If you are a consumer, the switch is invisible when things work and loud when they do not: a grammar that cannot be serialised to the native engine fails fast at registration with an explicit unsupported-grammar error and is routed to the Ruby engine instead of silently diverging. Position information is the default return of every parse rather than an opt-in slice mode, so an editor or a linter gets offsets, lengths and lazily computed line and column without asking for them. And because the Ruby engine remains underneath as the portable floor, the gem still installs and parses on a platform where no prebuilt native extension exists."
       },
       {
         "type": "paragraph",
@@ -2301,7 +2301,7 @@
       },
       {
         "type": "paragraph",
-        "text": "What this does to a grammar author's day-to-day: the default parse runs the Rust engine and returns Slice values, so nothing needs a mode switch; the pure-Ruby engine is still one argument away for debugging a grammar or for a ruby without the extension; and position information — byte offset, length, and a line and column computed lazily — is the default return of every parse rather than an opt-in slice mode. A parser that worked on the pure-Ruby engine keeps the same trees on the native one: that identity is the contract, and the differential tests are what police it."
+        "text": "What this does to your day-to-day as a grammar author: the default parse runs the Rust engine and returns Slice values, so nothing needs a mode switch; the pure-Ruby engine is still one argument away for debugging a grammar or for a ruby without the extension; and position information — byte offset, length, and a line and column computed lazily — is the default return of every parse rather than an opt-in slice mode. A parser that worked on the pure-Ruby engine keeps the same trees on the native one: that identity is the contract, and the differential tests are what police it."
       },
       {
         "type": "paragraph",
@@ -3003,7 +3003,7 @@
       },
       {
         "type": "paragraph",
-        "text": "An edition is the shape of the tree the compiler bakes into the artifact — nothing else. The grammar text is unchanged apart from the header: the rules, the terminals, the skip declaration and the tests all read exactly as they did. What changes is what a consumer sees when the artifact parses. Under edition 1 a rule reference that produces no capture contributes nothing to the tree; under edition 2 it contributes a named leaf. That is why moving between editions means recompiling and redistributing the artifact rather than flipping a flag on the consumer side."
+        "text": "An edition is the shape of the tree the compiler bakes into the artifact — nothing else. The grammar text is unchanged apart from the header: the rules, the terminals, the skip declaration and the tests all read exactly as they did. What changes is what you see when the artifact parses. Under edition 1 a rule reference that produces no capture contributes nothing to the tree; under edition 2 it contributes a named leaf. That is why moving between editions means recompiling and redistributing the artifact rather than flipping a flag on the consumer side."
       },
       {
         "type": "heading",
@@ -3021,7 +3021,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The tool for the move is the migration radar: run the lint with the captures flag against an edition-1 grammar and it reports exactly which reference sites edition 2 would wrap — the complete list of tree nodes whose shape changes. Glue is not reported, because glue does not change. Each radar entry is a node a tree reader will see as a named value instead of a bare value, and the two recurring cases are the ones to expect: whitespace glue, which stays anonymous, and character runs, where a named character rule repeats as an array of named captures and a builder that joined the raw text should concatenate the values."
+        "text": "The tool for the move is the migration radar: run the lint with the captures flag against an edition-1 grammar and it reports exactly which reference sites edition 2 would wrap — the complete list of tree nodes whose shape changes. Glue is not reported, because glue does not change. Each radar entry is a node you will see as a named value instead of a bare value, and the two recurring cases are the ones to expect: whitespace glue, which stays anonymous, and character runs, where a named character rule repeats as an array of named captures and a builder that joined the raw text should concatenate the values."
       },
       {
         "type": "heading",
@@ -3039,7 +3039,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For a consumer reading trees, an edition is a statement about the shape of the answer: the same grammar and the same input produce different trees depending on the edition the artifact was baked with. For a grammar author it is a choice with a documented cost — recompile, re-release, and re-freeze any recorded tree expectations. And because the wrap lowers to ordinary named atoms at compile time, nothing new crosses the wire: the engines that run edition-2 artifacts are the engines that ran edition-1 ones, and edition-2 trees are byte-identical on every engine."
+        "text": "If you read trees, an edition is a statement about the shape of the answer: the same grammar and the same input produce different trees depending on the edition the artifact was baked with. If you write grammars, it is a choice with a documented cost — recompile, re-release, and re-freeze any recorded tree expectations. And because the wrap lowers to ordinary named atoms at compile time, nothing new crosses the wire: the engines that run edition-2 artifacts are the engines that ran edition-1 ones, and edition-2 trees are byte-identical on every engine."
       },
       {
         "type": "paragraph",
@@ -3107,7 +3107,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The practical change is that a consumer gate can compare behaviour instead of bytes: warn on producer drift, fail on a real grammar change. That is the difference between a gate a team reads and a gate a team mutes, and it is what makes an automatic re-bake on every release compatible with an automatic check that still means something. The same split is what lets a registry publish re-baked artifacts on a compiler release without asking every downstream consumer to re-review a grammar that did not change."
+        "text": "The practical change is that your gate can compare behaviour instead of bytes: warn on producer drift, fail on a real grammar change. That is the difference between a gate a team reads and a gate a team mutes, and it is what makes an automatic re-bake on every release compatible with an automatic check that still means something. The same split is what lets a registry publish re-baked artifacts on a compiler release without asking every downstream consumer to re-review a grammar that did not change."
       },
       {
         "type": "paragraph",
@@ -3123,11 +3123,11 @@
       },
       {
         "type": "paragraph",
-        "text": "A note on what the hash is not: it is not a signature and it does not authenticate anything. It tells a consumer whether the grammar's behaviour changed between two bakes of the same source; it does not tell them who baked it, or that the source is the one they intended. Those questions belong to the checksum and to the chain that delivered the file."
+        "text": "A note on what the hash is not: it is not a signature and it does not authenticate anything. It tells a consumer whether the grammar's behaviour changed between two bakes of the same source; it does not tell you who baked it, or that the source is the one you intended. Those questions belong to the checksum and to the chain that delivered the file."
       },
       {
         "type": "paragraph",
-        "text": "Guidance for consumers: gate on `semantics_hash` to answer *\"did the grammar's behavior change\"*, and keep the checksum for *\"is this exactly the artifact that producer baked\"*. This site's own playground freshness gate works that way since today."
+        "text": "When you gate an artifact, use `semantics_hash` to answer *\"did the grammar's behavior change\"*, and keep the checksum for *\"is this exactly the artifact that producer baked\"*. This site's own playground freshness gate works that way since today."
       }
     ]
   },
@@ -3194,7 +3194,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The migration is one word: replace the old keyword with edition in the grammar header, and recompile. The value does not change — the same quoted v1 or v2 the grammar already carries is the value edition takes. What changes is that the grammar now states its axis in the language's canonical spelling, so the next reader, the next lint and the next compiler release all agree on what the header says."
+        "text": "The migration is one word: replace the old keyword with edition in your grammar header, and recompile. The value does not change — the same quoted v1 or v2 your grammar already carries is the value edition takes. What changes is that the grammar now states its axis in the language's canonical spelling, so the next reader, the next lint and the next compiler release all agree on what the header says."
       },
       {
         "type": "paragraph",
@@ -3211,7 +3211,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For a grammar author, if a grammar stops compiling with a parse error naming the removed keyword, the fix is the rename and nothing else. For a consumer of artifacts there is nothing to do, because the artifact surface did not change: the envelope has carried the edition field since the earlier consolidation, and the loaders still read artifacts baked before it. And for anyone reading the language documentation there is now one word for the axis, which is the whole point of removing the alias."
+        "text": "If your grammar stops compiling with a parse error naming the removed keyword, the fix is the rename and nothing else. For a consumer of artifacts there is nothing to do, because the artifact surface did not change: the envelope has carried the edition field since the earlier consolidation, and the loaders still read artifacts baked before it. And for anyone reading the language documentation there is now one word for the axis, which is the whole point of removing the alias."
       },
       {
         "type": "paragraph",
@@ -3264,7 +3264,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The remaining shape a consumer has to know about is the character run. A named character rule repeats as an array of named captures, so a builder that joined the raw text should concatenate the values; the flatten laws keep a single-iteration case scalar, so a run of one reads as a scalar and a run of many as an array. That is documented behaviour rather than a surprise, and it is the same on every engine because the tree is the same on every engine."
+        "text": "The remaining shape you have to know about is the character run. A named character rule repeats as an array of named captures, so a builder that joined the raw text should concatenate the values; the flatten laws keep a single-iteration case scalar, so a run of one reads as a scalar and a run of many as an array. That is documented behaviour rather than a surprise, and it is the same on every engine because the tree is the same on every engine."
       },
       {
         "type": "heading",
@@ -3282,7 +3282,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For a grammar author still on edition 1, this is the change that makes edition 2 adoptable: a capture keeps its value across the move, so the models, builders and mappers that read the tree keep working, and the added named leaves are additive information about the grammar's structure. For an author already on edition 2, it restores the expected text where a capture had started returning leaves, with no change to the grammar and no change to the capture's name."
+        "text": "If your grammar is still on edition 1, this is the change that makes edition 2 adoptable: a capture keeps its value across the move, so the models, builders and mappers that read the tree keep working, and the added named leaves are additive information about the grammar's structure. If you already moved to edition 2, it restores the expected text where a capture had started returning leaves, with no change to the grammar and no change to the capture's name."
       },
       {
         "type": "paragraph",
@@ -3294,7 +3294,7 @@
       },
       {
         "type": "paragraph",
-        "text": "One way to read the invariant is as a promise about diffs: recompile an edition-1 grammar at edition 2 and diff the two trees for the same input, and every difference is an added named leaf — no value that existed before has changed. If a diff shows anything else, the invariant is broken and the case belongs in the conformance corpus."
+        "text": "One way to read the invariant is as a promise about diffs: recompile your edition-1 grammar at edition 2 and diff the two trees for the same input, and every difference is an added named leaf — no value that existed before has changed. If a diff shows anything else, the invariant is broken and the case belongs in the conformance corpus."
       },
       {
         "type": "paragraph",
@@ -3357,7 +3357,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The migration is mechanical, and the reason it is safe is the additive rule: change the header to edition 2, recompile, re-release. Edition 2's tree is the capture tree plus named leaves for non-captured references, so capture expectations hold unchanged — the only new nodes are the named leaves, and the migration radar lists them before the move. Every grammar on this site was re-baked at edition 2, which is the check that the migration is as mechanical as it claims to be."
+        "text": "If your grammar declares edition 1, the migration is mechanical, and the reason it is safe is the additive rule: change the header to edition 2, recompile, re-release. Edition 2's tree is the capture tree plus named leaves for non-captured references, so capture expectations hold unchanged — the only new nodes are the named leaves, and the migration radar lists them before the move. Every grammar on this site was re-baked at edition 2, which is the check that the migration is as mechanical as it claims to be."
       },
       {
         "type": "heading",
@@ -3366,11 +3366,11 @@
       },
       {
         "type": "paragraph",
-        "text": "A consumer that loads an artifact and reads captures sees the same values it did before. A consumer that reads the whole tree sees more nodes, named after the grammar's rules, and never a changed capture. An old artifact fails at load with an instruction rather than silently parsing — which is the behaviour the whole edition axis was designed to guarantee, and the reason the rejection happens before the checksum rather than after."
+        "text": "If you load an artifact and read captures, you see the same values you did before. If you read the whole tree, you see more nodes, named after the grammar's rules, and never a changed capture. An old artifact fails at load with an instruction rather than silently parsing — which is the behaviour the whole edition axis was designed to guarantee, and the reason the rejection happens before the checksum rather than after."
       },
       {
         "type": "paragraph",
-        "text": "An artifact that fails its checksum is stale; an artifact that carries a removed edition is wrong. Those are different failures and they deserve different answers, so the loader checks the edition first: an edition-1 artifact is rejected with the recompile instruction before any digest is computed. A consumer sees the instruction that helps — recompile this grammar — rather than a checksum mismatch that would send them hunting a corrupted file."
+        "text": "An artifact that fails its checksum is stale; an artifact that carries a removed edition is wrong. Those are different failures and they deserve different answers, so the loader checks the edition first: an edition-1 artifact is rejected with the recompile instruction before any digest is computed. You see the instruction that helps — recompile this grammar — rather than a checksum mismatch that would send you hunting a corrupted file."
       },
       {
         "type": "paragraph",
@@ -3378,7 +3378,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The other spellings fail too, and the message is the same: a quoted v1, a bare 1, or any other value the axis never had. One message for every wrong answer is deliberate — a consumer does not need to know which spelling the compiler rejected, only what to write instead."
+        "text": "The other spellings fail too, and the message is the same: a quoted v1, a bare 1, or any other value the axis never had. One message for every wrong answer is deliberate — you do not need to know which spelling the compiler rejected, only what to write instead."
       },
       {
         "type": "paragraph",
@@ -3423,7 +3423,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Composition could have been a link step — a consumer resolving imports at load time, chasing files through an import path. Baking the expansion into the artifact instead keeps the artifact self-contained: a consumer never resolves an import, so an imported grammar's behaviour is exactly the merged grammar's behaviour, and the artifact's checksum covers the whole expansion rather than a promise to fetch the rest."
+        "text": "Composition could have been a link step — a consumer resolving imports at load time, chasing files through an import path. Baking the expansion into the artifact instead keeps the artifact self-contained: you never resolve an import, so an imported grammar's behaviour is exactly the merged grammar's behaviour, and the artifact's checksum covers the whole expansion rather than a promise to fetch the rest."
       },
       {
         "type": "paragraph",
@@ -3454,7 +3454,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For a grammar author, the import declaration is the end of copy-pasted token rules: a helper's rules arrive namespaced, its captures keep their names, and the expansion is baked into the artifact. For a consumer, the artifact is unchanged in kind — still one file, one checksum — and the bindings payload beside it is optional and inspectable. For anyone shipping a grammar as a dependency, the pairing pin is the guard: a bindings artifact that does not match its grammar fails to pair rather than applying the wrong records."
+        "text": "If you write grammars, the import declaration is the end of copy-pasted token rules: a helper's rules arrive namespaced, its captures keep their names, and the expansion is baked into the artifact. For a consumer, the artifact is unchanged in kind — still one file, one checksum — and the bindings payload beside it is optional and inspectable. If you ship a grammar as a dependency, the pairing pin is the guard: a bindings artifact that does not match its grammar fails to pair rather than applying the wrong records."
       },
       {
         "type": "paragraph",
@@ -3612,7 +3612,7 @@
       },
       {
         "type": "paragraph",
-        "text": "That is worth pausing on, because a release is only as good as its edges. A compat manifest that names which engine version understands which feature is what lets a consumer plan an upgrade; a corpus that pins envelope membership is what makes a format change visible before it ships; a lint that names a capture nothing reads is what keeps a grammar from carrying dead weight into every artifact; and a CLI whose errors arrive on the right stream in a machine-readable shape is what makes the tool usable from a script."
+        "text": "That is worth pausing on, because a release is only as good as its edges. A compat manifest that names which engine version understands which feature is what lets you plan an upgrade; a corpus that pins envelope membership is what makes a format change visible before it ships; a lint that names a capture nothing reads is what keeps a grammar from carrying dead weight into every artifact; and a CLI whose errors arrive on the right stream in a machine-readable shape is what makes the tool usable from a script."
       },
       {
         "type": "heading",
@@ -3621,7 +3621,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For anyone using an LLM with structured output, the practical effect is that a grammar written once in PARG can constrain a decoder without a second grammar in the decoder's own format, and the artifact is the single source for both. For a team, the round around the export means the release is checkable rather than trustworthy-by-assertion — which is the same standard the rest of the artifact format is held to, from the checksum on load to the test block that rides inside."
+        "text": "If you use an LLM with structured output, the practical effect is that a grammar written once in PARG can constrain a decoder without a second grammar in the decoder's own format, and the artifact is the single source for both. For a team, the round around the export means the release is checkable rather than trustworthy-by-assertion — which is the same standard the rest of the artifact format is held to, from the checksum on load to the test block that rides inside."
       },
       {
         "type": "paragraph",
@@ -3668,7 +3668,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The year also published its receipts and its losses. The [benchmark page](/benchmarks) prints every table from a committed facts layer, each cell tied to a dated receipt carrying its engine commit and host load; the [2027 technical report](/report) collects them; and the losses — artifact load, the loaded-host 32k mask step, the WASM incremental fallback, prefix-edit latency, recovery parity — are named beside the wins."
+        "text": "The year also published its receipts and its losses. The [benchmark page](/benchmarks) prints every table from a committed facts layer, each cell tied to a dated receipt carrying its engine commit and host load, so you can check any number against its source; the [2027 technical report](/report) collects them; and the losses — artifact load, the loaded-host 32k mask step, the WASM incremental fallback, prefix-edit latency, recovery parity — are named beside the wins."
       },
       {
         "type": "heading",
@@ -3797,7 +3797,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Parsanol is a community project, and the 2026 release trains reflect the work of many hands: everyone who filed an issue, reproduced a failure, tested a wheel or a platform gem on their own machine, ported a grammar, and sent a pull request across the engine, the bindings, the grammar corpus and this site. The team wishes the community a happy New Year and a productive 2027. The work will continue with the rule that has guided the year: every claim is a dated, reproducible receipt, and the losses are published with the wins."
+        "text": "Parsanol is a community project, and the 2026 release trains reflect the work of many hands: if you filed an issue, reproduced a failure, tested a wheel or a platform gem on your own machine, ported a grammar, or sent a pull request across the engine, the bindings, the grammar corpus or this site, thank you. The team wishes the community a happy New Year and a productive 2027. The work will continue with the rule that has guided the year: every claim is a dated, reproducible receipt, and the losses are published with the wins."
       },
       {
         "type": "heading",
@@ -3810,7 +3810,7 @@
           "The [2027 technical report](/report) and its [honest column](/report#honest); the full tables and per-lane methodology are on [Benchmarks](/benchmarks).",
           "Install the engine: crates.io `parsanol` 1.8.41, npm `parsanol` / `@parsanol/wasm` 1.8.410, PyPI `parsanol` 1.8.41.0, RubyGems `parsanol` 1.8.41.0 (the report's [sameness pillar](/report#pillar-sameness) lists every package).",
           "Write a grammar: [PARG](/parg) and the [language tour](/parg/language), the [playground](/playground), and the [grammar registries](/grammars).",
-          "Reproduce a measurement: the harnesses, corpora and dated receipts live in the parsanol-rs benchmark directory, and the facts layer is regenerated with `npm run generate:facts` and verified with `npm run check:facts`.",
+          "Reproduce a measurement: the harnesses, corpora and dated receipts live in the parsanol-rs benchmark directory, so you can re-run any table, and the facts layer is regenerated with `npm run generate:facts` and verified with `npm run check:facts`.",
           "Source: [parsanol-rs](https://github.com/parsanol/parsanol-rs), [parsanol-ruby](https://github.com/parsanol/parsanol-ruby), [parsanol-python](https://github.com/parsanol/parsanol-python), [parsanol-ts](https://github.com/parsanol/parsanol-ts), [grammars](https://github.com/parsanol/grammars) and this site."
         ]
       }
